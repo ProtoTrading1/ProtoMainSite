@@ -217,7 +217,7 @@ export default function WorldClassPortal() {
               <span>Logged-in wholesale portal</span>
               <h1>Build a quote-ready order from fast-moving trade stock.</h1>
               <p>Search, browse categories, add quantities, and send a clean wholesale request to Proto Trading.</p>
-              <div className="wc-metrics"><b>5,000+ lines</b><b>R1,000 minimum</b><b>SA-wide support</b></div>
+              <div className="wc-metrics"><b>7,000+ lines</b><b>R1,000 minimum</b><b>SA-wide support</b></div>
             </div>
             <img src="/hero-cluster.png" alt="Proto Trading wholesale products" />
           </section>

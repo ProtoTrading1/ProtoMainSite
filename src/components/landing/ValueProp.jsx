@@ -8,7 +8,7 @@ const props = [
   },
   { 
     Icon: Layers,      
-    title: '5,000+ Active SKUs',       
+    title: '7,000+ Active SKUs',
     body: 'Consolidate your inventory sourcing across 12 diverse categories. One supplier for all your retail needs.' 
   },
   { 

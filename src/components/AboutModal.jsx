@@ -27,7 +27,7 @@ export default function AboutModal({ onClose }) {
 
           <div className="about-modal-stats">
             <div><strong>1987</strong><span>Established</span></div>
-            <div><strong>5,000+</strong><span>Product lines</span></div>
+            <div><strong>7,000+</strong><span>Product lines</span></div>
             <div><strong>SA-wide</strong><span>Delivery</span></div>
             <div><strong>40 yrs</strong><span>Experience</span></div>
           </div>
