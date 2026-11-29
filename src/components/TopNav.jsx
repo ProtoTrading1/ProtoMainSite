@@ -15,7 +15,7 @@ function AboutModal({ onClose }) {
           independent retailers and trade buyers across the country.
         </p>
         <p>
-          We stock over 5,000 catalogue lines — from household goods to seasonal specials —
+          We stock over 7,000 catalogue lines — from household goods to seasonal specials —
           with competitive trade pricing, reliable stock, and a sales team that actually
           picks up the phone.
         </p>
@@ -25,7 +25,7 @@ function AboutModal({ onClose }) {
         </p>
         <div className="topnav-modal-stat-row">
           <div><strong>1987</strong><span>Est.</span></div>
-          <div><strong>5,000+</strong><span>Lines</span></div>
+          <div><strong>7,000+</strong><span>Lines</span></div>
           <div><strong>SA-wide</strong><span>Delivery</span></div>
         </div>
       </div>

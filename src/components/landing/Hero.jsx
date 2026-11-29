@@ -69,7 +69,7 @@ export default function Hero({ onLogin, onApply }) {
             fontWeight: '500',
             letterSpacing: '-0.2px'
           }}>
-            Proto Trading provides verified retailers with immediate access to over 5,000 high-volume product lines across 12 core categories.
+            Proto Trading provides verified retailers with immediate access to over 7,000 high-volume product lines across 12 core categories.
           </p>
 
           <div className="hero-btns" style={{ display: 'flex', gap: '20px', marginBottom: '32px', flexWrap: 'wrap' }}>
@@ -97,7 +97,7 @@ export default function Hero({ onLogin, onApply }) {
           <div className="hero-stats-grid" style={{ display: 'flex', justifyContent: 'space-between', gap: '40px', flexWrap: 'wrap' }}>
             {[
               { Icon: Calendar, val: 'Since 1987', label: 'Legacy of Trade Trust' },
-              { Icon: Package, val: '5,000+ SKUs', label: 'High-Volume Inventory' },
+              { Icon: Package, val: '7,000+ SKUs', label: 'High-Volume Inventory' },
               { Icon: LayoutGrid, val: '12 Categories', label: 'Strategic Product Mix' },
             ].map(({ Icon, val, label }) => (
               <div key={label} style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
