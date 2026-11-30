@@ -19,6 +19,16 @@ test('ordinary secondary photos preserve main/base order, all order metadata and
  for(const key of ['colourOptions','variants','isVariantGroup','preferredColour','preferredStyle'])assert.equal(Object.hasOwn(result,key),false);
 });
 
+for(const sku of ['8775770029','8775770048'])test('reviewed board '+sku+' appends a receipt-bound photo with main and all stock/order fields unchanged',async()=>{
+ const p={...product,id:sku,sku,barcode:'',stockQty:3,stockOnHand:3};
+ const e=envelope();e.galleries[0].sku=sku;
+ const c=client(e),[result]=await attach([p],c,{generation:'42'});
+ assert.deepEqual(result,{...p,images:e.galleries[0].imageUrls});
+ assert.deepEqual(c.calls[0].body,{p_body:{skus:[sku]}});
+ const invalid=envelope();invalid.galleries[0].sku=sku;invalid.galleries[0].mainUrl='https://example.test/changed.jpg';
+ assert.deepEqual(await attach([p],client(invalid),{generation:'42'}),[p]);
+});
+
 test('cached managed photos are stripped on absent, revoked, failed or malformed reader without losing legacy gallery',async()=>{
  const cached={...product,images:[primary,base2,extra(),root+'malformed.png']};
  for(const c of [client({...envelope(),galleries:[]}),client(null),{rpc(){throw Error('unavailable');}},client({...envelope(),generation:'41'})])assert.deepEqual(await attach([cached],c,{generation:'42'}),[product]);
