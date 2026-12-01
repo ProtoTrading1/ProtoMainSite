@@ -1,7 +1,29 @@
 import { withDeadline } from './requestDeadline.mjs';
 
-function signInError(code) {
-  return Object.assign(new Error('Sign-in could not finish safely.'), { code });
+function signInError(code, supportCode) {
+  return Object.assign(new Error('Sign-in could not finish safely.'), { code, ...(supportCode ? { supportCode } : {}) });
+}
+
+// Fixed identifiers only: never expose provider text, tokens, or credentials.
+function sessionSupportCode(session, now) {
+  try {
+    const { exp, sub } = JSON.parse(atob(session.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    if (sub !== session.user?.id) return 'SI-TOKEN-IDENTITY';
+    if (!Number.isFinite(exp)) return 'SI-TOKEN-EXPIRY';
+    if (exp <= now / 1000 + 60) return 'SI-TOKEN-TIME';
+    if (!session.refresh_token?.trim()) return 'SI-TOKEN-REFRESH';
+  } catch { return 'SI-TOKEN-FORMAT'; }
+  return 'SI-TOKEN-SESSION';
+}
+
+function commitSupportCode(error) {
+  if (/^SI-[A-Z-]+$/.test(error?.supportCode || '')) return error.supportCode;
+  if (error?.code === 'SIGN_IN_SESSION_CHANGED') return 'SI-COMMIT-CHANGED';
+  if (error?.code === 'REQUEST_TIMEOUT' || error?.name === 'RequestTimeoutError') return 'SI-COMMIT-TIMEOUT';
+  if (error?.name === 'SecurityError' || error?.name === 'QuotaExceededError') return 'SI-COMMIT-STORAGE';
+  if (/LockAcquireTimeout/.test(error?.name || '')) return 'SI-COMMIT-LOCK';
+  if (error?.name === 'TypeError') return 'SI-COMMIT-TYPE';
+  return 'SI-COMMIT';
 }
 
 export function hasFreshSignInSession(session, now = Date.now()) {
@@ -49,7 +71,7 @@ export function createSignInCommitTransport(fetchImpl, { timeoutMs = 15000, refr
       assertOwnership = guards.assertOwnership;
     },
     async commit(session, saveSession, assertOwnership) {
-      if (active) throw signInError('SIGN_IN_COMMIT_FAILED');
+      if (active) throw signInError('SIGN_IN_COMMIT_FAILED', 'SI-COMMIT-BUSY');
       const owner = { token: session.access_token, assertOwnership, active: true, failure: null };
       owners.set(owner.token, owner);
       active = owner;
@@ -59,8 +81,8 @@ export function createSignInCommitTransport(fetchImpl, { timeoutMs = 15000, refr
         if (owner.failure) throw owner.failure;
         owners.delete(owner.token);
         return result;
-      } catch {
-        throw signInError('SIGN_IN_COMMIT_FAILED');
+      } catch (error) {
+        throw signInError('SIGN_IN_COMMIT_FAILED', commitSupportCode(error));
       } finally { owner.active = false; active = null; }
     },
     async fetch(input, init = {}) {
@@ -134,13 +156,15 @@ export function createIsolatedSignIn({ createProvisional, prepare, captureOwners
       }, { signal, timeoutMs });
       check();
       if (response.error) throw response.error;
-      if (!hasFreshSignInSession(response.data?.session, now())) throw signInError('SIGN_IN_INVALID_SESSION');
+      if (!hasFreshSignInSession(response.data?.session, now())) throw signInError('SIGN_IN_INVALID_SESSION', sessionSupportCode(response.data?.session, now()));
       onCommit?.();
       check();
       const result = await commitSession(response.data.session, check);
-      if (result.error || !hasFreshSignInSession(result.data?.session, now())
-        || result.data.session.user.id !== response.data.session.user.id) throw signInError('SIGN_IN_COMMIT_FAILED');
+      if (result.error) throw signInError('SIGN_IN_COMMIT_FAILED', commitSupportCode(result.error));
+      if (!hasFreshSignInSession(result.data?.session, now())) throw signInError('SIGN_IN_COMMIT_FAILED', 'SI-SAVED-SESSION');
+      if (result.data.session.user.id !== response.data.session.user.id) throw signInError('SIGN_IN_COMMIT_FAILED', 'SI-SAVED-IDENTITY');
       return result.data;
     } finally { void Promise.resolve(provisional?.auth.stopAutoRefresh()).catch(() => {}); }
   };
 }
+
