@@ -24,9 +24,8 @@
   opacity: 0.58;
 }
 
-.product-card--unavailable .pc-product-img {
-  filter: grayscale(0.72);
-}
+/* Keep product photos in full colour, including while live stock is checked.
+   Availability is communicated by the stock label and ordering controls. */
 
 .product-grid {
   align-items: stretch;
