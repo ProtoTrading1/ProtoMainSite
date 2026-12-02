@@ -1,3 +1,4 @@
+import { isNewShowroomArrival } from '../lib/showroom-new-arrivals.mjs';
 import {attachBallsProducts} from './_834-family.js';
 import {stockUnitComparisonKey} from '../lib/stock-unit-comparison.mjs';
 import {refreshCatalogueStock} from './_catalogue-stock.js';
@@ -410,7 +411,7 @@ export function adapt(row, tree, salesByBarcode = new Map(), placementPaths = nu
     badges: [],
     // Honour the admin's "Add to New Arrivals" flag so the storefront's New
     // Stock collection reflects what the admin curated (source of truth).
-    isNew: !!row.is_new_arrival,
+    isNew: isNewShowroomArrival(row),
     isSpecial: false,
     isArchived: false,
     sortOrder: 0,
@@ -545,8 +546,8 @@ export default async function handler(req, res) {
       }
     }
     if (isFullCatalog && version) {
-      const baseEtag = `W/"cat-${version.stamp}-christmas-pens-serviettes-galleries-floral-live-v3${MOVE_GALLERY_CACHE_TAG}"`;
-      const etag = `W/"cat-${version.stamp}-christmas-pens-serviettes-galleries-floral-live-v3${MOVE_GALLERY_CACHE_TAG}-${Math.floor(Date.now() / FLORAL_REFRESH_MS)}"`;
+      const baseEtag = `W/"cat-${version.stamp}-christmas-pens-serviettes-galleries-floral-live-automatic-arrivals-v4${MOVE_GALLERY_CACHE_TAG}"`;
+      const etag = `W/"cat-${version.stamp}-christmas-pens-serviettes-galleries-floral-live-automatic-arrivals-v4${MOVE_GALLERY_CACHE_TAG}-${Math.floor(Date.now() / FLORAL_REFRESH_MS)}"`;
       res.setHeader('ETag', etag);
       // Freshness signal: how old the newest catalogue row is, so staleness
       // (e.g. a stalled ERP sync) is observable rather than silent.
@@ -616,7 +617,7 @@ export default async function handler(req, res) {
       return attachPreservedMoveGalleries(await attachArchivePublicationGalleries(products,()=>createStockClient({legacyServiceRole:true}),'website'));
     };
     const products = isFullCatalog && version
-      ? await catalogueBuild.get(`W/"cat-${version.stamp}-christmas-pens-serviettes-galleries-floral-live-v3${MOVE_GALLERY_CACHE_TAG}"`, buildProducts)
+      ? await catalogueBuild.get(`W/"cat-${version.stamp}-christmas-pens-serviettes-galleries-floral-live-automatic-arrivals-v4${MOVE_GALLERY_CACHE_TAG}"`, buildProducts)
       : await buildProducts();
     res.setHeader('Content-Type', 'application/json');
     return res.status(200).json(await refreshCatalogueStock(await attachBallsProducts(await applyFloralLiveStock(products),{client:()=>createStockClient({legacyServiceRole:true})})));
