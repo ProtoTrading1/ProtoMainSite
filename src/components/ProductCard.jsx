@@ -2,6 +2,7 @@ import { isSarongiInstoreRequest, sarongiRequestAvailability, instoreQuantityLim
 import {customerProductDescription} from '../../lib/instore-website-content.mjs';
 import {excelStockConfirmed} from '../../lib/supplier-stock-confirmation.mjs';
 import ShowroomStockReadout from './ShowroomStockReadout.jsx';
+import {colourControlFor,selectedColourDetails} from '../../lib/catalogue-colour-controls.mjs';
 import { trackShoppingPreview, closeShoppingPreview, releaseUnmountedPreview } from '../lib/shoppingAnalytics';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -120,6 +121,7 @@ function catalogStockQty(product) {
 }
 
 function availabilityForProduct(product) {
+  if(product?.colourUnavailable)return {state:'out_of_stock',label:`${product.selectedColourLabel||'This colour'} unavailable`,guidance:'Choose another colour',canOrder:false};
   const availability = product?.availability?.state
     ? product.availability
     : resolveProductAvailability({
@@ -189,7 +191,7 @@ function StockBadge({ product, onVerifiedUnit, onShowroomRetry }) {
   if (!product) return null;
   const availability = catalogStockState(product);
   const guidance = showroomAvailabilityGuidance(product, availability);
-  const supplierAvailable = sarongiStockAvailable(product);
+  const supplierAvailable = !product.colourUnavailable && sarongiStockAvailable(product);
   const badgeClass = supplierAvailable ? 'in' : STOCK_BADGE_CLASS[availability.state] || 'out';
 
   return (
@@ -476,7 +478,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
   const [unitObservation,setUnitObservation]=useState(null);
   const [braceletColour, setBraceletColour] = useState(() => TURTLE_BRACELET_COLOURS.find(option => option.label === initialBraceletColour || option.image === sourceProduct?.localImage)?.label || 'Brown');
   const [colourChoice, setColourChoice] = useState('');
-  const product=useMemo(()=>withReviewedColourPhoto(withTurtleBraceletPhoto(withReviewedPlateGallery(withPositillObservation(observedSourceProduct,unitObservation)), braceletColour),colourChoice),[observedSourceProduct,unitObservation,braceletColour,colourChoice]);
+  const product=useMemo(()=>{const p=withReviewedColourPhoto(withTurtleBraceletPhoto(withReviewedPlateGallery(withPositillObservation(observedSourceProduct,unitObservation)), braceletColour),colourChoice);return isTurtleBracelet(p)?selectedColourDetails(p,braceletColour):p;},[observedSourceProduct,unitObservation,braceletColour,colourChoice]);
   const colourOptions = reviewedColourOptions(product);
   const selectedColour = colourOptions.find(option => option.label === colourChoice);
   const needsColourChoice = colourOptions.length > 1 && !selectedColour;
@@ -485,7 +487,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
     <label style={{ display: 'block', margin: '12px 0' }}>
       Preferred colour
       <select aria-label="Preferred bracelet colour" value={braceletColour} onChange={event => setBraceletColour(event.target.value)} style={{ display: 'block', width: '100%', marginTop: 4 }}>
-        {TURTLE_BRACELET_COLOURS.map(option => <option key={option.label} value={option.label}>{option.label}{supplierNamedOptionAvailable('KBRA2013',option.label) ? ' — Stock available' : ''}</option>)}
+        {TURTLE_BRACELET_COLOURS.map(option => <option key={option.label} value={option.label}>{option.label}{colourControlFor(product,option.image)?.unavailable?' — Unavailable':supplierNamedOptionAvailable('KBRA2013',option.label) ? ' — Stock available' : ''}</option>)}
       </select>
       <small>Colour is subject to availability. All colours share one stock balance.</small>
     </label>
@@ -522,7 +524,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
           className={`pc-colour-option${selectedColour?.label === option.label ? ' pc-colour-option--selected' : ''}`}
           onClick={() => { setColourChoice(option.label); setActiveImageIdx(0); }}>
           <img src={optimizedImageUrl(option.image)} alt="" loading="lazy" />
-          <span>{option.label}</span>
+          <span>{option.label}{option.unavailable?' — Unavailable':''}</span>
           {option.stockAvailable && <small className="pc-supplier-stock">Stock available</small>}
         </button>)}
       </div>
@@ -811,6 +813,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
           {!isBracelet && !colourOptions.length && preferenceSlot}
           {colourSelector}
           {reviewedColourSelector}
+          {product.colourDescription&&<p className="product-stock-policy">{product.colourDescription}{product.colourUnavailable?' — Currently unavailable':''}</p>}
           {supplierBadge}
           <div className={`buy-row${isVariantGroup ? ' buy-row--options' : ''}`}>
             {isVariantGroup ? (
@@ -943,8 +946,8 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
                       key={idx}
                       type="button"
                       className={`pz-gallery-thumb${idx === activeImageIdx ? ' pz-gallery-thumb--active' : ''}`}
-                      onClick={(e) => { e.stopPropagation(); const option = colourOptions.find(p => p.image === img); if (option) { setColourChoice(option.label); setActiveImageIdx(0); } else if (colourOptions.length && img === sourceProduct.image) { setColourChoice(''); setActiveImageIdx(0); } else setActiveImageIdx(idx); }}
-                      aria-label={colourOptions.find(p => p.image === img)?.label ? `View ${colourOptions.find(p => p.image === img).label}` : `View image ${idx + 1}`}
+                      onClick={(e) => { e.stopPropagation(); const option = colourOptions.find(p => p.image === img || p.images?.includes(img)); if (option) { setColourChoice(option.label); setActiveImageIdx(0); } else if (colourOptions.length) { setColourChoice(''); setActiveImageIdx(Math.max(0,sourceProduct.images?.indexOf(img)??0)); } else setActiveImageIdx(idx); }}
+                      aria-label={colourOptions.find(p => p.image === img || p.images?.includes(img))?.label ? `View ${colourOptions.find(p => p.image === img || p.images?.includes(img)).label}` : `View image ${idx + 1}`}
                     >
                       <img src={optimizedImageUrl(img)} alt={`${activeProduct.name} ${idx + 1}`} />
                     </button>
@@ -972,9 +975,10 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
                 </div>
                 <h2 className="pz-name" id={`pz-name-${activeProduct.id || product.id}`}>{displayProductText(activeProduct.name)}</h2>
 
-                {customerProductDescription(activeProduct) && (
-                  <p className="pz-desc">{displayProductText(customerProductDescription(activeProduct))}</p>
+                {(activeProduct.colourDescription||customerProductDescription(activeProduct)) && (
+                  <p className="pz-desc">{displayProductText(activeProduct.colourDescription||customerProductDescription(activeProduct))}</p>
                 )}
+                {activeProduct.colourUnavailable&&<p role="status" className="pz-stock-advisory">{activeProduct.selectedColourLabel} is currently unavailable. Choose another colour.</p>}
 
                 {/* Specs */}
                 {(product.colour || product.packDescription || product.leadTime) && (

@@ -8,7 +8,8 @@ import { mergeWebsiteOnlyIndex } from './_website-only-index.js';
 import { runtimeWebsiteOnlyProvider, websiteOnlyRequestOrigin } from './_website-only-runtime.js';
 import { sarongiInstoreGallery } from '../lib/sarongi-instore-gallery.mjs';
 import { attachPrivateReviewGalleries } from '../lib/private-review-galleries.mjs';
-import { sendInstoreResponse } from './_instore-response.js';
+import { sendInstoreResponse as baseSendInstoreResponse } from './_instore-response.js';
+import {attachCatalogueColourControls} from '../lib/catalogue-colour-controls.mjs';
 import {arrivedStockEnabled,overlayArrivedStock} from './_arrived-stock.js';
 import {reviewedLegacyLowStockEligible} from '../lib/reviewed-legacy-low-stock.mjs';
 import {attachVerifiedCat07Rows,cat07RowProof} from './_cat07-family.js';
@@ -481,6 +482,11 @@ return async function handler(req, res) {
     }
     const includeStaged = false;
     const client = getClient();
+    const sendInstoreResponse=async(response,body,maintenance,options)=>{
+      const products=Array.isArray(body.products)?body.products:[],catalogue=Array.isArray(body.catalogue)?body.catalogue:[];
+      const enriched=await attachCatalogueColourControls([...products,...catalogue],client,'instore');
+      return baseSendInstoreResponse(response,{...body,...(body.products?{products:enriched.slice(0,products.length)}:{}),...(body.catalogue?{catalogue:enriched.slice(products.length)}:{})},maintenance,options);
+    };
     const generationOnly=req.query?.content==='generation';
     const contentSnapshot=await readInstoreWebsiteContent(client,generationOnly?[]:null);
     if(generationOnly)return sendInstoreResponse(res,{contentGeneration:contentSnapshot.generation});
@@ -518,7 +524,7 @@ return async function handler(req, res) {
       if(hasCatalogue)body.catalogue=enriched.slice(productCount);
       res.setHeader('Cache-Control', 'private, no-store');
       res.setHeader('Vary', 'Authorization');
-      return res.status(200).json({ source: SOURCE_LABEL,contentGeneration:contentSnapshot.generation, ...body });
+      return sendInstoreResponse(res,{ source: SOURCE_LABEL,contentGeneration:contentSnapshot.generation, ...body });
     }
 
     // One caller rebuilds the stored collection; the rest just serve. Claiming

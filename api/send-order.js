@@ -8,6 +8,9 @@ import PDFDocument from 'pdfkit';
 import { assertMatchingOrder, assertOrderReplaySchemaReady, checkoutRequestHash, deliverOrderChannel, findMatchingOrder, OrderReplayError } from './_order-replay.js';
 import { itemPreferenceFields, normalizeItemPreference } from '../lib/item-preference.mjs';
 import { reviewedColourOrderImage } from '../lib/reviewed-colour-options.mjs';
+import { withReviewedColourPhoto } from '../lib/reviewed-colour-options.mjs';
+import { attachArchivePublicationGalleries } from '../lib/archive-publication-galleries.mjs';
+import {attachCatalogueColourControls,colourControlFor} from '../lib/catalogue-colour-controls.mjs';
 import { reviewedPlateOrderImage } from '../lib/reviewed-plate-gallery.mjs';
 import {readCompletedCat07Receipt,cat07CurrentSource} from './_cat07-family.js';
 import {resolveCat07OrderPreview} from '../lib/cat07-order-preview.mjs';
@@ -657,7 +660,7 @@ export async function resolveAuthoritativePrices(items, { classify = null, websi
     // including unknown primary SKUs. Conflicting identities need a fresh card.
     if(ballsItems.some(item=>identities(item).some(value=>textId(value)!=='8-34')))throw orderError('Christmas ball product identifiers disagree. Refresh the product before ordering.',409);
     const canonical=ballsItems.map(item=>({...item,product:{...item.product,sku:'8-34',id:'8-34',code:'8-34',barcode:'8-34'}}));
-    const resolved=await resolveBallsPrices(canonical,{client:index||getStockClient(),fetchBridge,bridgeEnv,publicTransport});
+    const resolved=await applyPublishedColourChoices(await resolveBallsPrices(canonical,{client:index||getStockClient(),fetchBridge,bridgeEnv,publicTransport}),index||(()=>getStockClient()));
     const others=items.filter(item=>!ballsItems.includes(item));let rest=[];
     try{if(others.length)rest=await resolveAuthoritativePrices(others,{classify,websiteOnlyProvider,index,fetchBridge,bridgeEnv,publicTransport,readStock});}
     catch(error){const match=/^(Product on order line|Invalid quantity on order line) (\d+)/.exec(error?.message||'');if(match){const original=items.indexOf(others[Number(match[2])-1]);if(original>=0)error.message=error.message.replace(`line ${match[2]}`,`line ${original+1}`);}throw error;}
@@ -687,7 +690,27 @@ export async function resolveAuthoritativePrices(items, { classify = null, websi
     throw error;
   }
   let instoreIndex = 0; let standardIndex = 0;
-  return items.map((item) => isInstore(item) ? resolvedInstore[instoreIndex++] : resolvedStandard[standardIndex++]);
+  const resolved=items.map((item) => isInstore(item) ? resolvedInstore[instoreIndex++] : resolvedStandard[standardIndex++]);
+  return applyPublishedColourChoices(resolved,index||(()=>getStockClient()));
+}
+
+// Re-read published photo choices using server credentials. Browser image URLs
+// and cached choice manifests never authorize the saved order's photo.
+export async function applyPublishedColourChoices(items,client){
+  const groups=await Promise.all(['website','instore'].map(async destination=>{
+    const selected=items.filter(item=>(item.product.isExtendedRange===true?'instore':'website')===destination&&item.preference);
+    const unique=[...new Map(selected.map(item=>[item.product.sku,item.product])).values()];
+    return attachCatalogueColourControls(await attachArchivePublicationGalleries(unique,client,destination),client,destination,{allowSelected:true,includeSingle:true,strict:true});
+  }));
+  const bySku=new Map(groups.flat().map(product=>[`${product.isExtendedRange===true?'instore':'website'}:${product.sku}`,product]));
+  return items.map(item=>{
+    const product=bySku.get(`${item.product.isExtendedRange===true?'instore':'website'}:${item.product.sku}`);
+    if(!product)return item;
+    const chosen=product.publicationColourGallery?withReviewedColourPhoto(product,item.preference):{...item.product,colourControls:product.colourControls};
+    const control=colourControlFor(chosen,chosen.image);
+    if(control?.unavailable){const error=Error(`${item.preference} is currently unavailable for ${item.product.name||item.product.sku}. Choose another colour; your basket has been kept.`);error.status=409;throw error;}
+    return chosen.image===item.product.image&&!control?.description?item:{...item,product:{...item.product,image:chosen.image,remoteImage:chosen.image,...(control?.description?{description:control.description}:{})}};
+  });
 }
 
 function estimatedTotal(subtotal, discountAmount) {

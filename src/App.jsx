@@ -156,6 +156,7 @@ function productCanOrderWhenOos(product) {
 
 function cartQtyCapForProduct(product) {
   if (!product) return 0;
+  if (product.colourUnavailable) return 0;
   // Exact matched Sarongi families are picked before payment. Other Instore
   // products retain their recorded-stock ceiling.
   if (product.isExtendedRange === true) return instoreQuantityLimit(product);

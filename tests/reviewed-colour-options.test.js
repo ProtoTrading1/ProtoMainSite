@@ -105,7 +105,7 @@ test('authoritative checkout rebuilds selected images from approved photos and p
   globalThis.fetch=async input=>{
     const url=new URL(typeof input==='string'?input:input.url);
     assert.equal(url.hostname,'synthetic-checkout.invalid');
-    const data=url.pathname.endsWith('/website_stock')?[stock]:url.pathname.endsWith('/get_website_product_availability')?[]:null;
+    const data=url.pathname.endsWith('/website_stock')?[stock]:url.pathname.endsWith('/get_website_product_availability')||url.pathname.endsWith('/website_colour_controls_v1')?[]:null;
     assert.notEqual(data,null);return new Response(JSON.stringify(data),{headers:{'content-type':'application/json'}});
   };
   try {

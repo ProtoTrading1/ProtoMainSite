@@ -29,8 +29,8 @@ test('catalogue refreshes are coalesced, throttled and replace visible caches', 
 test('this catalogue-contract release cannot reload the previous persistent snapshot', async () => {
   const products = await readFile(productsUrl, 'utf8');
 
-  assert.match(products, /const LS_KEY = 'proto_catalog_v14'/);
-  assert.match(products, /const IDB_VERSION = 5/);
-  assert.match(products, /const IDB_KEY = 'approved-customer-v5'/);
+  assert.match(products, /const LS_KEY = 'proto_catalog_v15'/);
+  assert.match(products, /const IDB_VERSION = 6/);
+  assert.match(products, /const IDB_KEY = 'approved-customer-v6'/);
   assert.match(products, /request\.transaction\.objectStore\(IDB_STORE\)\.clear\(\)/);
 });
