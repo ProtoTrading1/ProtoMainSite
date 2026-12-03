@@ -1,6 +1,7 @@
 import { isSarongiInstoreRequest, sarongiRequestAvailability, instoreQuantityLimit } from '../../lib/sarongi-instore-requests.mjs';
 import {customerProductDescription} from '../../lib/instore-website-content.mjs';
 import {excelStockConfirmed} from '../../lib/supplier-stock-confirmation.mjs';
+import ShowroomStockReadout from './ShowroomStockReadout.jsx';
 import { trackShoppingPreview, closeShoppingPreview, releaseUnmountedPreview } from '../lib/shoppingAnalytics';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -181,11 +182,6 @@ function orderQuantityLabel(product) {
   const parts = [`Minimum ${minimum}`];
   parts.push(unit.label);
   return parts.join(' · ');
-}
-
-function ShowroomStockReadout({product,onRetry}){
-  const observation=product.showroomStockObservation;
-  return <div className="stock-check"><span className="stock-result" role="status" aria-live="polite">{observation?.status==='verified'?`Live stock: ${observation.qty}`:observation?.status==='checking'?'Checking live stock…':'Stock unavailable'} {observation?.status!=='checking'&&<button type="button" className="stock-retry" onClick={onRetry}>Check live stock</button>}</span></div>;
 }
 
 function StockBadge({ product, onVerifiedUnit, onShowroomRetry }) {
