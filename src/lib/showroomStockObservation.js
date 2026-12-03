@@ -1,5 +1,5 @@
 import {normalizeUnitsOfIssue} from '../../lib/selling-unit.mjs';
-import {resolveProductAvailability} from '../../lib/product-availability.mjs';
+import {normalizeIncomingAvailability,resolveProductAvailability} from '../../lib/product-availability.mjs';
 
 export const SHOWROOM_STOCK_MAX_AGE = 30000;
 const code=value=>String(value||'').trim().toUpperCase();
@@ -16,7 +16,9 @@ export function showroomStockTargets(product){
 export function validateShowroomStock(data,target,now=Date.now()){
   const checked=Date.parse(data?.checked_at);
   if(data?.stock_source!=='positill_live'||code(data?.sku)!==target.sku||code(data?.source_code)!==target.sourceCode||!Number.isSafeInteger(data?.qty)||data.qty<0||data.available_stock!==data.qty||typeof data.checked_at!=='string'||!Number.isFinite(checked)||now-checked< -1000||now-checked>SHOWROOM_STOCK_MAX_AGE)throw Error('Current stock unavailable');
-  return {status:'verified',sourceCode:target.sourceCode,qty:data.qty,checkedAt:data.checked_at,receivedAt:now};
+  const incoming=data.availability&&Object.hasOwn(data.availability,'incomingStatus')
+    ? {incoming:normalizeIncomingAvailability(data.availability),incomingSku:target.sku}:{};
+  return {status:'verified',sourceCode:target.sourceCode,qty:data.qty,checkedAt:data.checked_at,receivedAt:now,...incoming};
 }
 export function applyShowroomStock(product,records,now=Date.now()){
   if(product?.isVariantGroup)return {...product,variants:(product.variants||[]).map(row=>applyShowroomStock(row,records,now))};
@@ -24,7 +26,8 @@ export function applyShowroomStock(product,records,now=Date.now()){
   const saved=records?.[target.pool],fresh=saved?.sourceCode===target.sourceCode&&saved?.status==='verified'&&now-Date.parse(saved.checkedAt)>=-1000&&now-Date.parse(saved.checkedAt)<SHOWROOM_STOCK_MAX_AGE;
   const observation=fresh?saved:{status:saved?.status==='checking'?'checking':'unavailable',sourceCode:target.sourceCode,qty:null,checkedAt:null};
   const qty=fresh?saved.qty:null;
-  const availability=resolveProductAvailability({stockQty:qty,toOrder:Boolean(product.toOrder||product.to_order||product.orderableWhenOutOfStock||product.orderable_when_out_of_stock),incoming:{...product,...product.availability}});
+  const incoming=fresh&&saved.incomingSku===target.sku&&saved.incoming?saved.incoming:{...product,...product.availability};
+  const availability=resolveProductAvailability({stockQty:qty,toOrder:Boolean(product.toOrder||product.to_order||product.orderableWhenOutOfStock||product.orderable_when_out_of_stock),incoming});
   if(qty===null&&!availability.canOrder){availability.label='Stock unavailable';availability.guidance='Please check again. Availability is confirmed when packing.';}
   return {...product,stockQty:qty,stockOnHand:qty,stock_qty:qty,available_stock:qty,availability,showroomStockObservation:observation};
 }

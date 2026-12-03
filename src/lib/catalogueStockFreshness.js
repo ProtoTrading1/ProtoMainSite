@@ -1,5 +1,6 @@
 import {resolveProductAvailability} from '../../lib/product-availability.mjs';
 import {isFloralLiveCode} from '../../lib/floral-live-stock.mjs';
+import {visibleSupplierProducts} from '../../lib/supplier-customer-visibility.mjs';
 
 export const CATALOGUE_STOCK_MAX_AGE = 30000;
 const text=value=>String(value||'').trim().toUpperCase();
@@ -24,5 +25,6 @@ export function scrubCachedShowroomProduct(product,now=Date.now()){
 export function scrubCachedShowroomStock(products,now=Date.now()){
   if(!Array.isArray(products))return [];
   const scrubbed=products.map(product=>scrubCachedShowroomProduct(product,now));
-  return scrubbed.every((product,index)=>product===products[index])?products:scrubbed;
+  const visible=visibleSupplierProducts(scrubbed,{now});
+  return visible.length===products.length&&visible.every((product,index)=>product===products[index])?products:visible;
 }

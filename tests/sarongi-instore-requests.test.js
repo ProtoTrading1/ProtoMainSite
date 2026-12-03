@@ -8,6 +8,7 @@ import { resolveInstoreOrderLine } from '../api/send-order.js';
 import { stockAdvisoryForQty } from '../src/lib/stockAdvisory.js';
 import { withPositillObservation } from '../lib/positill-selling-unit.mjs';
 
+import {excelStockConfirmed} from '../lib/supplier-stock-confirmation.mjs';
 const sku = 'KBRA3014';
 const row = (code = sku, quantity = 0) => ({ sku: code, title: 'EXISTING TITLE', image_source: 'nutstore', image_url: 'https://example.test/synthetic.png', image_review_status: 'verified', visibility_status: 'search_only', is_active: true, price: 10, available_stock: quantity });
 const bridge = (code = sku, quantity = 0) => ({ CODE: code, UNITS: code === sku ? '4PC' : 'EACH', DESCR: 'EXISTING TITLE', PRICE_A: 10, ONHAND: quantity, BOOKED: 0 });
@@ -15,7 +16,7 @@ const item = (code = sku, qty = 20, preference = 'Purple') => ({ qty, preference
 
 test('only the exact 300 reviewed supplier families receive the request policy', () => {
   assert.equal(new Set(SARONGI_REQUEST_SKUS).size, 300);
-  for (const code of ['KBRA2013', 'KBRA4024', 'KEAR1041', 'KDIS1003', 'KDIS2004', 'KDIS3004', 'L-TON1104', 'KBRA3014PUR', 'OTHER']) assert.equal(isSarongiRequestSku(code), false);
+  for (const code of ['KBRA2013', 'KBRA4024', 'KEAR1041', 'KDIS1003', 'KDIS2004', 'KDIS3004', 'L-TON1104', 'KBRA3014PUR', 'OTHER']) assert.equal(isSarongiRequestSku(code), excelStockConfirmed(code));
   assert.equal(isSarongiInstoreRequest({ sku, isExtendedRange: false }), false);
   assert.equal(isSarongiInstoreRequest({ sku, isExtendedRange: true }), true);
 });
@@ -29,7 +30,7 @@ test('all 300 reviewed, active image-index rows survive discovery at zero, negat
       assert.equal(p.price, 10);
       assert.equal(p.name, 'EXISTING TITLE');
       assert.equal(p.stockQty, quantity === undefined ? 0 : quantity === null || quantity === '' ? null : quantity);
-      assert.equal(p.availability.canOrder, true);
+      assert.equal(p.availability.canOrder, excelStockConfirmed(p)||Number(p.stockQty)>0);
     }
   }
 });
@@ -45,7 +46,7 @@ test('live refresh retains actual negative/unknown quantities and existing text,
   for (const quantity of [0, -80, 1, 300]) {
     const result = validateInstoreBridgeStock(sku, bridge(sku, quantity));
     assert.equal(result.qty, quantity);
-    assert.equal(result.availability.canOrder, true);
+    assert.equal(result.availability.canOrder, excelStockConfirmed(sku)||quantity>0);
     assert.equal(result.unitsOfIssue, '4PC');
     const product = withPositillObservation({ sku, isExtendedRange: true }, result);
     assert.equal(product.stockQty, quantity);
@@ -53,7 +54,7 @@ test('live refresh retains actual negative/unknown quantities and existing text,
   }
   const unknown = validateInstoreBridgeStock(sku, { ...bridge(), ONHAND: null });
   assert.equal(unknown.qty, null);
-  assert.equal(unknown.availability.canOrder, true);
+  assert.equal(unknown.availability.canOrder, excelStockConfirmed(sku));
   assert.throws(() => validateInstoreBridgeStock(sku, { ...bridge(), CODE: 'OTHER' }));
   assert.throws(() => validateInstoreBridgeStock(sku, { ...bridge(), UNITS: '' }));
   assert.throws(() => validateInstoreBridgeStock('OTHER', { ...bridge('OTHER'), ONHAND: null }));
@@ -61,7 +62,7 @@ test('live refresh retains actual negative/unknown quantities and existing text,
 
 test('existing availability copy and real quantities are preserved; only canOrder changes', () => {
   const original = { state: 'out_of_stock', label: 'Out of stock', guidance: 'Existing guidance', stockQty: -3, canOrder: false };
-  assert.deepEqual(sarongiRequestAvailability(sku, original), { ...original, canOrder: true });
+  assert.deepEqual(sarongiRequestAvailability(sku, original), { ...original, ...(excelStockConfirmed(sku)?{label:'Stock available'}:{state:'out_of_stock',label:'Out of stock',guidance:'Not currently orderable'}), canOrder: excelStockConfirmed(sku) });
   assert.equal(original.canOrder, false);
   assert.strictEqual(sarongiRequestAvailability('OTHER', original), original);
 });
@@ -74,7 +75,7 @@ test('basket and card limits allow supplier requests while ordinary positive/zer
   }
   assert.equal(instoreQuantityLimit({ sku: 'OTHER', isExtendedRange: true, stockQty: 2 }), 2);
   assert.equal(instoreQuantityLimit({ sku: 'OTHER', isExtendedRange: true, stockQty: -1 }), 0);
-  assert.equal(stockAdvisoryForQty({ sku, isExtendedRange: false, stockQty: 2 }, 40).isOverOrder, true);
+  assert.equal(stockAdvisoryForQty({ sku, isExtendedRange: false, stockQty: 2 }, 40).isOverOrder, !excelStockConfirmed(sku));
 });
 
 test('arrival allocation caps are skipped only for the exact supplier scope, including repeated colour lines', () => {

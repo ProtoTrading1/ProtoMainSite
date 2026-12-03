@@ -36,7 +36,7 @@ export function validateInstoreBridgeStock(sku, row) {
     const complete = ['ONHAND', 'BOOKED'].every(field => ['number', 'string'].includes(typeof row?.[field]) && String(row[field]).trim() !== '' && Number.isFinite(Number(row[field]))) && Number(row.BOOKED) >= 0;
     const qty = complete ? Math.floor(Number(row.ONHAND) - Number(row.BOOKED)) : null;
     const availability = qty !== null && qty > 0 ? { state: 'in_stock', label: 'In stock', canOrder: true } : { state: 'out_of_stock', label: 'Out of stock', canOrder: false };
-    return { ...unit, qty, availability: sarongiRequestAvailability(sku, availability) };
+    return { ...unit, qty, availability: sarongiRequestAvailability(sku, availability, qty) };
   }
   for (const field of ['ONHAND', 'BOOKED']) {
     const value = row?.[field];
@@ -96,7 +96,7 @@ export async function readFreshInstoreStock(sku, { includeStaged = false, websit
   const row = (await response.json())?.row;
   const current = isSarongiRequestSku(sku) ? validateInstoreBridgeStock(sku, row)
     : effectiveArrivedStock(sku,row,arrivals.get(sku))||validateInstoreBridgeStock(sku, row);
-  return { ...current, availability: sarongiRequestAvailability(sku, current.availability) };
+  return { ...current, availability: sarongiRequestAvailability(sku, current.availability, current.qty) };
 }
 
 export function createStockHandler({authenticate=requireAuth,approve=getApprovedCustomer,getClient=createStockClient,websiteOnlyProvider=null,fetchBridge=fetch,bridgeEnv=process.env,publicTransport=globalThis.fetch,readStock}={}) {

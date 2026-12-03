@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {scrubCachedShowroomStock} from '../src/lib/catalogueStockFreshness.js';
 const product=(now,qty=96)=>({sku:'8640000255',id:'8640000255',code:'8640000255',barcode:'8640000255',name:'Original balloons',price:16.5,unitsOfIssue:'PACK12',image:'original.jpg',images:['original.jpg'],categoryPath:['party'],stockQty:qty,stockOnHand:qty,inStock:qty>0,stockSource:'positill_live',stockCheckedAt:new Date(now).toISOString(),availability:{state:'in_stock',canOrder:qty>0}});
 async function actualClient(t,{now,stored=null,load}){
- const storage=new Map(stored?[['proto_catalog_v13',JSON.stringify(stored)]]:[]),previous=globalThis.localStorage;
+ const storage=new Map(stored?[['proto_catalog_v14',JSON.stringify(stored)]]:[]),previous=globalThis.localStorage;
  globalThis.localStorage={getItem:key=>storage.get(key)||null,setItem:(key,value)=>storage.set(key,value),removeItem:key=>storage.delete(key)};
  t.after(()=>{if(previous===undefined)delete globalThis.localStorage;else globalThis.localStorage=previous;});
  t.mock.method(Date,'now',()=>now.value);

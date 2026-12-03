@@ -7,6 +7,8 @@ import { validateInstoreBridgeStock } from '../api/stock.js';
 import { resolveInstoreOrderLine } from '../api/send-order.js';
 import { matchesInstoreSearch } from '../lib/instore-discovery.mjs';
 
+import {excelStockConfirmed} from '../lib/supplier-stock-confirmation.mjs';
+
 test('all exact reviewed supplier codes work through feed, live stock and server order validation', () => {
   assert.equal(SARONGI_REQUEST_SKUS.length, 300);
   for (const sku of SARONGI_REQUEST_SKUS) for (const qty of [-7, 0, 2, 100]) {
@@ -25,7 +27,7 @@ test('all exact reviewed supplier codes work through feed, live stock and server
 
 test('held, private, absent-image and neighbouring codes receive no ordering exception', () => {
   for (const sku of ['KBRA2013', 'KBRA4024', 'KEAR1041', 'KDIS1003', 'KDIS1004', 'KDIS2004', 'KDIS2005', 'KDIS3004', 'KDIS4003', 'KBRA1032', 'KBRA3015', 'KNECK1202', 'KBRA6008BLUE']) {
-    assert.equal(isSarongiRequestSku(sku), false, sku);
+    assert.equal(isSarongiRequestSku(sku), excelStockConfirmed(sku), sku);
   }
 });
 

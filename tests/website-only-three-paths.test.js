@@ -104,7 +104,7 @@ test('all 163 prepared products traverse the three integration functions using s
  const simulatedBridge=async(_url,options)=>{const s=bySku.get(JSON.parse(options.body).sku);return {ok:!!s,json:async()=>({row:s&&{CODE:s.sku,DESCR:s.description,UNITS:s.units,PRICE_A:s.price_a_ex_vat,ONHAND:s.on_hand,BOOKED:s.booked}})}};
  try {
   assert.equal((await provider()).rows.length,163);
-  const browse=await loadLiveInstoreCatalogue(db,{websiteOnlyProvider:provider});assert.equal(browse.products.length,163);
+  const browse=await loadLiveInstoreCatalogue(db,{websiteOnlyProvider:provider,supplierReadStock:async codes=>new Map(codes.map(code=>[code,{sourceCode:code,stockSource:'positill_live',qty:19,stockCheckedAt:new Date(now).toISOString()}]))});assert.equal(browse.products.length,163);
   for(const indexRow of data){
    const source=bySku.get(indexRow.sku);
    const stock=await readFreshInstoreStock(indexRow.sku,{websiteOnlyProvider:provider,indexClient:db,fetchBridge:simulatedBridge});

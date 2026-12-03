@@ -1,10 +1,11 @@
 import { isSarongiInstoreRequest } from '../../lib/sarongi-instore-requests.mjs';
+import {excelStockConfirmed} from '../../lib/supplier-stock-confirmation.mjs';
 // Customer-facing warning for existing baskets. Catalogue add limits are
 // unchanged; checkout accepts known-stock shortages as requests for confirmation.
 // Explicit to-order and in-store request products retain their own messaging.
 
 function canOrderBeyondStock(product) {
-  return isSarongiInstoreRequest(product) || product?.toOrder === true
+  return excelStockConfirmed(product) || isSarongiInstoreRequest(product) || product?.toOrder === true
     || product?.to_order === true
     || product?.orderableWhenOutOfStock === true
     || product?.orderable_when_out_of_stock === true;

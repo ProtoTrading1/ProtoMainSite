@@ -41,7 +41,7 @@ export function validContentGeneration(value) { return typeof value==='string'&&
 export function controlsFingerprint(imageControls, listingControls, contentGeneration) {
   if(contentGeneration!==undefined&&!validContentGeneration(contentGeneration))throw Error('Instore content generation unavailable');
   return createHash('sha256')
-    .update(JSON.stringify({ image: hidden(imageControls), listing: hidden(listingControls), ...(contentGeneration===undefined?{}:{contentGeneration}) }))
+    .update(JSON.stringify({ supplierVisibility:'excel-or-live-20261203', image: hidden(imageControls), listing: hidden(listingControls), ...(contentGeneration===undefined?{}:{contentGeneration}) }))
     .digest('hex');
 }
 
