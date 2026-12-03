@@ -1,4 +1,5 @@
 import { instoreQuantityLimit } from '../lib/sarongi-instore-requests.mjs';
+import {excelStockConfirmed} from '../lib/supplier-stock-confirmation.mjs';
 import usePersonalisedArrivals from './hooks/usePersonalisedArrivals';
 import PersonalisedArrivalTip from './components/PersonalisedArrivalTip';
 import { trackShoppingEvent, trackShoppingSearch, trackShoppingProduct, basketQuantityChanges, clearShoppingSearch, trackCatalogueVisit, shoppingSource } from './lib/shoppingAnalytics';
@@ -150,7 +151,7 @@ function productStockQtyForCart(product) {
 function productCanOrderWhenOos(product) {
   // Transit/pre-order alone is insufficient; only confirmed arrived stock or
   // an explicit To order item may request more than recorded on-hand stock.
-  return isToOrderProduct(product) || isLandedStockAvailable(product);
+  return excelStockConfirmed(product) || isToOrderProduct(product) || isLandedStockAvailable(product);
 }
 
 function cartQtyCapForProduct(product) {

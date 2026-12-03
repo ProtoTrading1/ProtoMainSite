@@ -51,12 +51,12 @@ let _lastLiveRefreshAt = 0;
 // Bump both persistent-cache versions whenever a release changes the catalogue
 // contract. This prevents an older price/unit payload becoming the first paint
 // after a customer reloads onto the new application bundle.
-const LS_KEY = 'proto_catalog_v13';
-const LEGACY_LS_KEYS = ['proto_catalog_v10', 'proto_catalog_v11', 'proto_catalog_v12'];
+const LS_KEY = 'proto_catalog_v14';
+const LEGACY_LS_KEYS = ['proto_catalog_v10', 'proto_catalog_v11', 'proto_catalog_v12', 'proto_catalog_v13'];
 const IDB_NAME = 'proto-catalogue';
 const IDB_STORE = 'catalogue';
-const IDB_VERSION = 4;
-const IDB_KEY = 'approved-customer-v4';
+const IDB_VERSION = 5;
+const IDB_KEY = 'approved-customer-v5';
 // Bounds how stale the FIRST paint can be on a repeat visit; the background
 // revalidate corrects it within moments. 24h so the common case — a customer
 // logging back in the next morning — still paints the catalogue instantly

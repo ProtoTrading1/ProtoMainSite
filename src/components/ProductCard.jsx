@@ -1,5 +1,6 @@
 import { isSarongiInstoreRequest, sarongiRequestAvailability, instoreQuantityLimit } from '../../lib/sarongi-instore-requests.mjs';
 import {customerProductDescription} from '../../lib/instore-website-content.mjs';
+import {excelStockConfirmed} from '../../lib/supplier-stock-confirmation.mjs';
 import { trackShoppingPreview, closeShoppingPreview, releaseUnmountedPreview } from '../lib/shoppingAnalytics';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -129,11 +130,12 @@ function availabilityForProduct(product) {
     // quantity. Transit and partial receipts retain the physical-stock cap.
   const isToOrder = !!(product?.toOrder || product?.to_order || product?.orderableWhenOutOfStock || product?.orderable_when_out_of_stock);
   const stockQty = catalogStockQty(product);
+  if (excelStockConfirmed(product)) return {...availability,label:'Stock available',canOrder:product.isExtendedRange?hasVerifiedInstoreUnit(product):product.stockUnitConfigured!==false};
     if (!isToOrder && !isSarongiInstoreRequest(product) && !isLandedStockAvailable({ ...product, availability }) && (stockQty === null || stockQty <= 0)) {
     return { ...availability, canOrder: false };
   }
   return product.isExtendedRange && !hasVerifiedInstoreUnit(product) ? {...availability,canOrder:false}
-    : isSarongiInstoreRequest(product) ? sarongiRequestAvailability(product.sku || product.id, availability) : availability;
+    : isSarongiInstoreRequest(product) ? sarongiRequestAvailability(product.sku || product.id, availability, stockQty) : availability;
 }
 
 function groupedAvailability(product) {

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { SARONGI_GALLERIES } from '../lib/sarongi-instore-gallery-data.mjs';
 import { reviewedColourOptions, withReviewedColourPhoto, reviewedColourOrderImage, sarongiStockAvailable, supplierStockAvailable, supplierNamedOptionAvailable } from '../lib/reviewed-colour-options.mjs';
 import { SARONGI_REQUEST_SKUS } from '../lib/sarongi-instore-requests.mjs';
+import {excelStockConfirmed} from '../lib/supplier-stock-confirmation.mjs';
 import { addBasketLine } from '../lib/basket-lines.mjs';
 import { parseCartMutation, cartPayload } from '../api/account-cart.js';
 import { buildOrderEmailHtml, resolveAuthoritativePrices } from '../api/send-order.js';
@@ -30,10 +31,10 @@ test('all reviewed sets retain identity and balances when first, middle and last
   }
 });
 
-test('KBRA2003 retains five choices and all receive the confirmed Sarongi availability badge', () => {
+test('KBRA2003 retains five choices and only Excel-confirmed White receives a badge without live stock', () => {
   const options = reviewedColourOptions(productFor('KBRA2003'));
   assert.deepEqual(options.map(p => p.label), ['Black', 'Blue', 'Brown', 'Purple', 'White']);
-  assert.deepEqual(options.filter(p => p.stockAvailable).map(p => p.label), options.map(p => p.label));
+  assert.deepEqual(options.filter(p => p.stockAvailable).map(p => p.label), ['White']);
 });
 
 test('corrected Brown/Beige and Blue and brown/White and brown labels follow exact photos', () => {
@@ -74,8 +75,9 @@ test('order emails retain and escape the chosen preference', () => {
   assert.doesNotMatch(html, /White <script>/);
 });
 
-test('all four confirmed turtle colours receive badges without inventing unknown options', () => {
-  for (const label of ['Brown','Black','Turquoise','White']) assert.equal(supplierNamedOptionAvailable('KBRA2013',label),true);
+test('only Excel-confirmed turtle colours receive stock badges', () => {
+  assert.equal(supplierNamedOptionAvailable('KBRA2013','Brown'),false);
+  for (const label of ['Black','Turquoise','White']) assert.equal(supplierNamedOptionAvailable('KBRA2013',label),true);
   assert.equal(supplierNamedOptionAvailable('KBRA2013','Gold'),false);
 });
 
@@ -83,8 +85,8 @@ test('Sarongi availability is exact-code scoped and leaves all quantities and or
   for (const sku of [...SARONGI_REQUEST_SKUS,'KBRA2013']) {
     for (const qty of [-3,0,12]) {
       const product=Object.freeze({sku,stockQty:qty,stockOnHand:qty,price:17,unitsOfIssue:'10PC',toOrder:false});
-      assert.equal(sarongiStockAvailable(product),true,sku);
-      assert.equal(supplierStockAvailable(product),true,sku);
+      assert.equal(sarongiStockAvailable(product),excelStockConfirmed(sku),sku);
+      assert.equal(supplierStockAvailable(product),excelStockConfirmed(sku),sku);
       assert.equal(product.stockQty,qty);
       assert.equal(product.toOrder,false);
       assert.equal(sarongiStockAvailable({...product,imageStatus:'hidden'}),false);

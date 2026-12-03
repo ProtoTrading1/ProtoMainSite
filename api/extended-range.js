@@ -1,8 +1,9 @@
 import {attachInstoreSecondaryGalleries} from '../lib/instore-secondary-galleries.mjs';
+import {visibleInstoreSupplierProducts} from './_supplier-customer-visibility.js';
 import {attachArchivePublicationGalleries} from '../lib/archive-publication-galleries.mjs';
 import { readInstoreWebsiteContent,instoreContentSourceIdentity } from './_instore-website-content.js';
 import { applyInstoreWebsiteContent,applyInstoreWebsitePlacements,instoreContentMatchesProducts } from '../lib/instore-website-content.mjs';
-import { isSarongiRequestSku } from '../lib/sarongi-instore-requests.mjs';
+import { isSarongiRequestSku, sarongiRequestAvailability } from '../lib/sarongi-instore-requests.mjs';
 import { mergeWebsiteOnlyIndex } from './_website-only-index.js';
 import { runtimeWebsiteOnlyProvider, websiteOnlyRequestOrigin } from './_website-only-runtime.js';
 import { sarongiInstoreGallery } from '../lib/sarongi-instore-gallery.mjs';
@@ -141,7 +142,7 @@ export function buildExtendedRangeProducts(rows, rawQuery = '', { includeStaged 
       stockQty: customerVisibleStock, stockOnHand: customerVisibleStock, inStock: true,
       minQty: 1, category: String(row?.category || '').trim(), categoryLabel: String(row?.category || '').trim(),
       isExtendedRange: true, imageSource: String(row?.image_source || 'nutstore'),
-      availability: { state: 'in_stock', label: 'In stock', canOrder: true },
+      availability: isSarongiRequestSku(sku) ? sarongiRequestAvailability(sku, {state:customerVisibleStock>0?'in_stock':'out_of_stock',label:customerVisibleStock>0?'In stock':'Out of stock',canOrder:customerVisibleStock>0},customerVisibleStock) : { state: 'in_stock', label: 'In stock', canOrder: true },
       ...(family?{cat07Family:family.receipt,images:imageHidden?[]:family.receipt.views.map(view=>view.image.url),unitsOfIssue:'EACH'}:{}),
     };
     if (!search.matches(product)) return [];
@@ -201,7 +202,7 @@ export function applyInstoreImageControls(rows, controls, listingControls = new 
 // catalogue duplicate index and the Instore controls, resolved into the
 // products a customer may see. This is the authoritative build; the stored
 // read model below is only ever a copy of its result.
-export async function loadLiveInstoreCatalogue(client, { includeStaged = false, websiteOnlyRows = [], websiteOnlyProvider = null, exactSku = '' } = {}) {
+export async function loadLiveInstoreCatalogue(client, { includeStaged = false, websiteOnlyRows = [], websiteOnlyProvider = null, exactSku = '', supplierReadStock } = {}) {
   // The existing catalogue and new read-only source are independent. Starting
   // both together avoids adding the bridge latency to every cold catalogue.
   const websiteRead=(async()=>{
@@ -236,7 +237,7 @@ export async function loadLiveInstoreCatalogue(client, { includeStaged = false, 
   const {observedRows,catalogue,imageControls,listingControls}=existing;
   const verifiedRows=await attachVerifiedCat07Rows(mergeWebsiteOnlyIndex(observedRows,websiteRows),{client});
   const eligible = buildExtendedRangeProducts(applyInstoreImageControls(verifiedRows, imageControls, listingControls), '', { includeStaged });
-  return { products: excludeMainCatalogueProducts(eligible, catalogue), imageControls, listingControls };
+  return { products: await visibleInstoreSupplierProducts(excludeMainCatalogueProducts(eligible, catalogue),supplierReadStock?{readStock:supplierReadStock}:{}), imageControls, listingControls };
 }
 
 export async function storeInstoreCatalogue(client, { products, tiles, imageControls, listingControls, contentGeneration }) {

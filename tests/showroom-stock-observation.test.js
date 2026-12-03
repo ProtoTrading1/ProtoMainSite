@@ -4,6 +4,18 @@ import {showroomStockTarget,showroomStockTargets,applyShowroomStock,validateShow
 const product=(sku='BALLOON',barcode='8640000255')=>({id:sku,sku,barcode,code:barcode,name:'Original name',price:16.5,unitsOfIssue:'PACK,12',stockQty:96,stockOnHand:96,image:'original.jpg',images:['original.jpg','second.jpg'],availability:{state:'in_stock',canOrder:true}});
 const payload=(target,qty=68,time=100000)=>({sku:target.sku,source_code:target.sourceCode,stock_source:'positill_live',qty,available_stock:qty,checked_at:new Date(time).toISOString()});
 const actor={userId:'A',epoch:1};
+
+test('fresh stock checks retain their exact listing availability marker and clear stale markers without sharing them across aliases',()=>{
+ const p={...product('BOWL','B-BOW2104'),stockQty:0,availability:{state:'out_of_stock',canOrder:false}},target=showroomStockTarget(p);
+ const data={...payload(target,0),availability:{incomingStatus:'landed_awaiting_grv',incomingQty:0.001}};
+ const observation=validateShowroomStock(data,target,100000),records={[target.pool]:observation};
+ const current=applyShowroomStock(p,records,100000);
+ assert.equal(current.stockQty,0);assert.equal(current.availability.canOrder,true);assert.equal(current.availability.label,'Stock available');
+ const alias=applyShowroomStock({...p,sku:'OTHER-ALIAS'},records,100000);
+ assert.equal(alias.availability.canOrder,false);
+ const cleared=validateShowroomStock({...data,availability:{incomingStatus:'none',incomingQty:0}},target,100000);
+ assert.equal(applyShowroomStock({...p,availability:current.availability},{[target.pool]:cleared},100000).availability.canOrder,false);
+});
 test('fresh observations replace96 with68 then63 without changing identity/photos/main/prices/units',()=>{
  const p=product(),target=showroomStockTarget(p);for(const qty of [68,63,0]){const observation=validateShowroomStock(payload(target,qty),target,100000);const updated=applyShowroomStock(p,{[target.pool]:observation},100000);assert.equal(updated.stockQty,qty);assert.equal(updated.availability.canOrder,qty>0);for(const key of ['sku','barcode','code','name','price','unitsOfIssue','image','images'])assert.deepEqual(updated[key],p[key]);}
 });
