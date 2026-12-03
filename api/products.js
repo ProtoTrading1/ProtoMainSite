@@ -21,6 +21,7 @@ import { loadPlacementMapIfEnabled, skusMatchingBrowsePath } from './_placements
 import { mergeCategoryPaths } from '../lib/placements.mjs';
 import { loadGroupInfoMapIfEnabled } from './_groups.js';
 import { withTasselGroup } from '../lib/tassel-colour-group.mjs';
+import { withClayGroup } from '../lib/clay-colour-group.mjs';
 import { withChristmasPenGroup } from './_christmas-pen-group.js';
 import { withServietteColourGroup, servietteBaseGroupId } from './_serviette-colour-group.js';
 import { requireApprovedCustomer } from './_auth.js';
@@ -487,7 +488,7 @@ export default async function handler(req, res) {
         loadPlacementMapIfEnabled(supabase),
         loadGroupInfoMapIfEnabled(supabase),
       ]);
-      const groupInfo = withTasselGroup(withServietteColourGroup(withChristmasPenGroup(existingGroupInfo)));
+      const groupInfo = withClayGroup(withTasselGroup(withServietteColourGroup(withChristmasPenGroup(existingGroupInfo))));
       const labels = resolveBrowseLabels(tree, browsePath);
       if (!labels) return res.status(200).json([]);
 
@@ -550,8 +551,8 @@ export default async function handler(req, res) {
       }
     }
     if (isFullCatalog && version) {
-      const baseEtag = `W/"cat-${version.stamp}-christmas-pens-serviettes-galleries-floral-live-tassel-variants-v5${MOVE_GALLERY_CACHE_TAG}"`;
-      const etag = `W/"cat-${version.stamp}-christmas-pens-serviettes-galleries-floral-live-tassel-variants-v5${MOVE_GALLERY_CACHE_TAG}-${Math.floor(Date.now() / FLORAL_REFRESH_MS)}"`;
+      const baseEtag = `W/"cat-${version.stamp}-christmas-pens-serviettes-galleries-floral-live-tassel-clay-variants-v6${MOVE_GALLERY_CACHE_TAG}"`;
+      const etag = `W/"cat-${version.stamp}-christmas-pens-serviettes-galleries-floral-live-tassel-clay-variants-v6${MOVE_GALLERY_CACHE_TAG}-${Math.floor(Date.now() / FLORAL_REFRESH_MS)}"`;
       res.setHeader('ETag', etag);
       // Freshness signal: how old the newest catalogue row is, so staleness
       // (e.g. a stalled ERP sync) is observable rather than silent.
@@ -591,7 +592,7 @@ export default async function handler(req, res) {
         loadGroupInfoMapIfEnabled(supabase),
         loadIncomingAvailabilityMap(supabase),
       ]);
-      const groupInfo = withTasselGroup(withServietteColourGroup(withChristmasPenGroup(existingGroupInfo)));
+      const groupInfo = withClayGroup(withTasselGroup(withServietteColourGroup(withChristmasPenGroup(existingGroupInfo))));
       let rows = initialRows;
       let salesByBarcode = initialSalesByBarcode;
       if (identifier && groupInfo) {
@@ -621,7 +622,7 @@ export default async function handler(req, res) {
       return attachPreservedMoveGalleries(await attachArchivePublicationGalleries(products,()=>createStockClient({legacyServiceRole:true}),'website'));
     };
     const products = isFullCatalog && version
-      ? await catalogueBuild.get(`W/"cat-${version.stamp}-christmas-pens-serviettes-galleries-floral-live-tassel-variants-v5${MOVE_GALLERY_CACHE_TAG}"`, buildProducts)
+      ? await catalogueBuild.get(`W/"cat-${version.stamp}-christmas-pens-serviettes-galleries-floral-live-tassel-clay-variants-v6${MOVE_GALLERY_CACHE_TAG}"`, buildProducts)
       : await buildProducts();
     res.setHeader('Content-Type', 'application/json');
     return res.status(200).json(await withSarongiAvailability(await refreshCatalogueStock(await attachBallsProducts(await applyFloralLiveStock(products),{client:()=>createStockClient({legacyServiceRole:true})})), supabase));
