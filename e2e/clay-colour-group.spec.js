@@ -13,7 +13,7 @@ test('one clay card keeps exact option codes, photos and independent availabilit
  await page.getByRole('button',{name:'View MOTARRO AIR CLAY | 60g',exact:true}).click();
  const modal=page.getByRole('dialog').last();
  await expect(modal.getByRole('radio')).toHaveCount(13);
- await expect(modal.locator('[data-variant-id=\"ME035-7\"] img')).toHaveAttribute('src',products[0].image);
+ await expect(modal.locator('[data-variant-id="ME035-7"] img')).toHaveAttribute('src',products[0].image);
  await modal.locator('[data-variant-id="ME035-12"]').click();
  await expect(modal.locator('.pz-add-btn')).toBeDisabled();
  for(const index of [0,6,12]){
@@ -30,3 +30,4 @@ test('one clay card keeps exact option codes, photos and independent availabilit
  }
  expect(writes.filter(w=>w.mode==='save').at(-1).items.find(item=>item.product.sku===products[0].sku).qty).toBe(2);
 });
+
