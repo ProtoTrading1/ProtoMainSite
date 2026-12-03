@@ -16,7 +16,7 @@ import { customerAvailabilityLabel, formatIncomingEta, resolveProductAvailabilit
 import { showroomAvailabilityGuidance, showroomAvailabilityLabel } from '../../lib/showroom-availability-copy.mjs';
 import { isLandedStockAvailable } from '../../lib/order-stock-guard.mjs';
 import { TURTLE_BRACELET_COLOURS, isTurtleBracelet, withTurtleBraceletPhoto } from '../../lib/kbra2013-colours.mjs';
-import { reviewedColourOptions, withReviewedColourPhoto, supplierStockAvailable, supplierNamedOptionAvailable } from '../../lib/reviewed-colour-options.mjs';
+import { reviewedColourOptions, withReviewedColourPhoto, sarongiStockAvailable, supplierStockAvailable, supplierNamedOptionAvailable } from '../../lib/reviewed-colour-options.mjs';
 import { withReviewedPlateGallery } from '../../lib/reviewed-plate-gallery.mjs';
 import {ballsCustomerOptions} from '../../lib/834-customer-gallery.mjs';
 import {cat07CustomerOptions} from '../../lib/cat07-customer-gallery.mjs';
@@ -190,19 +190,21 @@ function StockBadge({ product, onVerifiedUnit, onShowroomRetry }) {
   const sku = product?.code || product?.barcode || product?.sku || product?.id;
   if (!product) return null;
   const availability = catalogStockState(product);
-  const badgeClass = STOCK_BADGE_CLASS[availability.state] || 'out';
   const guidance = showroomAvailabilityGuidance(product, availability);
+  const supplierAvailable = sarongiStockAvailable(product);
+  const badgeClass = supplierAvailable ? 'in' : STOCK_BADGE_CLASS[availability.state] || 'out';
 
   return (
     <div className={`pc-stock-slot${product.isVariantGroup ? ' pc-stock-slot--options' : ''}`}>
       <div className={`pc-orderability pc-orderability--${badgeClass}`}>
-        <span>{showroomAvailabilityLabel(product, availability)}</span>
-        {guidance && <small>{guidance}</small>}
+        <span>{supplierAvailable ? 'Stock available' : showroomAvailabilityLabel(product, availability)}</span>
+        {!supplierAvailable && guidance && <small>{guidance}</small>}
       </div>
-      {showroomStockTarget(product)?<ShowroomStockReadout product={product} onRetry={onShowroomRetry}/>:!product.isVariantGroup && sku ? <StockCheck
+      {showroomStockTarget(product)?(!supplierAvailable && <ShowroomStockReadout product={product} onRetry={onShowroomRetry}/>):!product.isVariantGroup && sku ? <StockCheck
         sku={sku}
         source={product.imageSource === 'isolated-preview' ? 'instore-preview' : ''}
         isInstore={Boolean(product.isExtendedRange)}
+        supplierAvailable={supplierAvailable}
         autoVisible={Boolean(product.isExtendedRange)}
         currentQty={catalogStockQty(product)}
         currentUnitVerified={hasVerifiedInstoreUnit(product)}
@@ -213,7 +215,7 @@ function StockBadge({ product, onVerifiedUnit, onShowroomRetry }) {
 }
 
 // The same authenticated, no-store lookup serves automatic and manual checks.
-function StockCheck({ sku, autoCheck = false, autoVisible = false, source = '', isInstore = false, currentQty, currentUnitVerified, onVerifiedUnit }) {
+function StockCheck({ sku, autoCheck = false, autoVisible = false, source = '', isInstore = false, supplierAvailable = false, currentQty, currentUnitVerified, onVerifiedUnit }) {
   const [state, setState] = useState({ status: 'idle', qty: null, availability: null });
   const requestRef = useRef(null);
   const containerRef = useRef(null);
@@ -290,7 +292,7 @@ function StockCheck({ sku, autoCheck = false, autoVisible = false, source = '', 
   const displayState = !autoCheck && isInstore && state.status === 'done'
     && (!currentUnitVerified || currentQty !== state.qty) ? { status: 'idle' } : state;
   let readout = null;
-  if (displayState.status === 'done') {
+  if (displayState.status === 'done' && !supplierAvailable) {
     const qty = state.qty;
     const live = state.availability || resolveProductAvailability({ stockQty: qty });
     if (live.state === 'in_stock') {
@@ -303,7 +305,7 @@ function StockCheck({ sku, autoCheck = false, autoVisible = false, source = '', 
   } else if (displayState.status === 'error') {
     readout = (
       <span className="stock-readout stock-readout--error">
-        {isInstore ? 'Could not verify stock and selling unit' : 'Could not check stock'}{' '}
+        {supplierAvailable ? 'Could not verify selling unit' : isInstore ? 'Could not verify stock and selling unit' : 'Could not check stock'}{' '}
         <button type="button" className="stock-retry" onClick={check}>Retry</button>
       </span>
     );
@@ -320,7 +322,7 @@ function StockCheck({ sku, autoCheck = false, autoVisible = false, source = '', 
         >
           {displayState.status === 'loading'
             ? <><Loader2 size={14} className="stock-spin" /> Checking…</>
-            : <><PackageSearch size={14} /> {source === 'instore-preview' ? 'Confirm preview stock' : isInstore ? 'Check stock and unit' : 'Check live stock'}</>}
+            : <><PackageSearch size={14} /> {supplierAvailable ? 'Verify selling unit' : source === 'instore-preview' ? 'Confirm preview stock' : isInstore ? 'Check stock and unit' : 'Check live stock'}</>}
         </button>
       ) : null}
       <span className="stock-result" role="status" aria-live="polite">{readout}</span>
@@ -488,7 +490,6 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
         {TURTLE_BRACELET_COLOURS.map(option => <option key={option.label} value={option.label}>{option.label}{supplierNamedOptionAvailable('KBRA2013',option.label) ? ' — Stock available' : ''}</option>)}
       </select>
       <small>Colour is subject to availability. All colours share one stock balance.</small>
-      <small style={{ display: 'block' }}>Stock available badges: supplier list, 24 Nov 2026.</small>
     </label>
   );
   const onVerifiedUnit=useCallback(observation=>setUnitObservation(observation),[]);
@@ -527,12 +528,11 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
           {option.stockAvailable && <small className="pc-supplier-stock">Stock available</small>}
         </button>)}
       </div>
-      {colourOptions.some(option => option.stockAvailable) && <small>Stock available badges: supplier list, 24 Nov 2026. Live stock is checked separately.</small>}
       {sourceProduct.sku==='8-34'&&<small>All colours share one stock balance. Each tube contains 10 baubles. Your preferred colour is subject to availability.</small>}
       {sourceProduct.sku==='8640000274'&&<small>All styles share one stock balance. Your preferred style is subject to availability.</small>}
     </fieldset>
   );
-  const supplierBadge = supplierStockAvailable(product) && <p className="pc-supplier-stock-note"><strong>Stock available</strong><small>Supplier list · 24 Nov 2026</small></p>;
+  const supplierBadge = !sarongiStockAvailable(product) && supplierStockAvailable(product) && <p className="pc-supplier-stock-note"><strong>Stock available</strong></p>;
   const [justAdded, setJustAdded] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
   const addButtonRef = useRef(null);
@@ -1065,10 +1065,12 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
 
                 {(!isVariantGroup || selectedVariant) && (
                   <div className="pz-stock-check">
-                    {showroomStockTarget(activeProduct)?<ShowroomStockReadout product={activeProduct} onRetry={onShowroomRetry}/>:<StockCheck
+                    {sarongiStockAvailable(activeProduct) && <span className="stock-readout stock-readout--in">Stock available</span>}
+                    {showroomStockTarget(activeProduct)?(!sarongiStockAvailable(activeProduct) && <ShowroomStockReadout product={activeProduct} onRetry={onShowroomRetry}/>):<StockCheck
                       sku={activeProduct.code || activeProduct.barcode || activeProduct.sku || activeProduct.id}
                       autoCheck
                       isInstore={Boolean(activeProduct.isExtendedRange)}
+                      supplierAvailable={sarongiStockAvailable(activeProduct)}
                       source={activeProduct.imageSource === 'isolated-preview' ? 'instore-preview' : ''}
                       onVerifiedUnit={onVerifiedUnit}
                     />}
