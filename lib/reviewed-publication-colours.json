@@ -1,0 +1,36 @@
+[
+  {
+    "sku": "14-0505",
+    "canonicalMainImage": "https://admin.proto.co.za/api/archive-publication-image/2d051a65119063ebbf02863eae7165fa8f75e14729b7884c209eba80da85441a/1d9a6889-c185-461a-bd94-7046caed4afa/3308eaaf68b25e9acec765ec4d8967551c1f4afde0dcea8ec5870f99c8dfc096.png",
+    "options": [
+      {
+        "label": "Blue",
+        "image": "https://admin.proto.co.za/api/archive-publication-image/2d051a65119063ebbf02863eae7165fa8f75e14729b7884c209eba80da85441a/1d9a6889-c185-461a-bd94-7046caed4afa/3308eaaf68b25e9acec765ec4d8967551c1f4afde0dcea8ec5870f99c8dfc096.png"
+      },
+      {
+        "label": "Green",
+        "image": "https://admin.proto.co.za/api/archive-publication-image/2d051a65119063ebbf02863eae7165fa8f75e14729b7884c209eba80da85441a/fa077eaf-b06f-426d-92eb-1d0a90d66911/27a595875261efa8bcf83601380572520623f375b270159e20188af44b0df322.png"
+      },
+      {
+        "label": "Orange",
+        "image": "https://admin.proto.co.za/api/archive-publication-image/2d051a65119063ebbf02863eae7165fa8f75e14729b7884c209eba80da85441a/8d4db15f-a54a-4ea0-81d8-c9da23374353/d96c0c0177c5f1fadd7cf142511dcd0c584d6f8408d7e04ce6d66a2b0f78599d.png"
+      },
+      {
+        "label": "Pink",
+        "image": "https://admin.proto.co.za/api/archive-publication-image/2d051a65119063ebbf02863eae7165fa8f75e14729b7884c209eba80da85441a/11e57790-90c9-4d85-a4a8-2462624cb358/9e4ee5cae9b21d9ddab3c3cc34bc003152bc296c084f7e2f51073b97f0be1961.png"
+      },
+      {
+        "label": "Purple",
+        "image": "https://admin.proto.co.za/api/archive-publication-image/2d051a65119063ebbf02863eae7165fa8f75e14729b7884c209eba80da85441a/a820fbaf-a90b-43b8-a502-6ab770a4ed53/c1d99aecc36af3937edcd4d33474e1b76be059de61a388e37749d2d1dd874b31.png"
+      },
+      {
+        "label": "Red",
+        "image": "https://admin.proto.co.za/api/archive-publication-image/2d051a65119063ebbf02863eae7165fa8f75e14729b7884c209eba80da85441a/466ddbb6-ffe8-4177-b4bb-66ab0ad77d16/d534dc613bfa47fe10b70cceddeb1bd470d4aaf8d229f633034799d3506fe480.png"
+      },
+      {
+        "label": "Yellow",
+        "image": "https://admin.proto.co.za/api/archive-publication-image/2d051a65119063ebbf02863eae7165fa8f75e14729b7884c209eba80da85441a/c993ecee-cc3e-4de7-8186-5659869234e2/33ac7bccea628edaeff975cd5fdd6a6896caae3ebdeae0e155a24dcf7e471309.png"
+      }
+    ]
+  }
+]
