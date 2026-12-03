@@ -132,6 +132,7 @@ export function buildExtendedRangeProducts(rows, rawQuery = '', { includeStaged 
     const product = {
       id: sku, sku, code: sku, barcode: String(row?.barcode || '').trim(),
       instoreSourceIdentity:instoreContentSourceIdentity(row),
+      ...(String(row?.supplier_name || '').trim().toUpperCase() === 'SARONGI' ? {supplierAvailabilitySource:'sarongi'} : {}),
       name: String(row?.title || '').trim() || sku,
       title: String(row?.title || '').trim() || sku,
       description: String(row?.original_description || '').trim(),

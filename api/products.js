@@ -4,6 +4,7 @@ import {stockUnitComparisonKey} from '../lib/stock-unit-comparison.mjs';
 import {refreshCatalogueStock} from './_catalogue-stock.js';
 import {ballsIdentifier} from '../lib/834-customer-gallery.mjs';
 import { reviewedFrameStockImages } from '../lib/sarongi-instore-gallery.mjs';
+import { withSarongiAvailability } from './_sarongi-supplier-availability.js';
 import { applyFloralLiveStock, FLORAL_REFRESH_MS } from '../lib/floral-live-stock.mjs';
 import {attachArchivePublicationGalleries} from '../lib/archive-publication-galleries.mjs';
 import {attachInstoreMoveGalleries, instoreMoveGalleriesEnabled} from '../lib/instore-move-galleries.mjs';
@@ -529,7 +530,7 @@ export default async function handler(req, res) {
 
       res.setHeader('Cache-Control', 'private, no-store');
       res.setHeader('Content-Type', 'application/json');
-      return res.status(200).json(await refreshCatalogueStock(await attachBallsProducts(await applyFloralLiveStock(await attachPreservedMoveGalleries(await attachArchivePublicationGalleries(products,()=>createStockClient({legacyServiceRole:true}),'website'))),{client:()=>createStockClient({legacyServiceRole:true})})));
+      return res.status(200).json(await withSarongiAvailability(await refreshCatalogueStock(await attachBallsProducts(await applyFloralLiveStock(await attachPreservedMoveGalleries(await attachArchivePublicationGalleries(products,()=>createStockClient({legacyServiceRole:true}),'website'))),{client:()=>createStockClient({legacyServiceRole:true})})), supabase));
     }
 
     // Full-catalogue request: the expensive path, and the one worth versioning.
@@ -565,7 +566,7 @@ export default async function handler(req, res) {
       const cached = catalogueBuild.peek(baseEtag);
       if (cached) {
         res.setHeader('Content-Type', 'application/json');
-        return res.status(200).json(await refreshCatalogueStock(await attachBallsProducts(await applyFloralLiveStock(cached),{client:()=>createStockClient({legacyServiceRole:true})})));
+        return res.status(200).json(await withSarongiAvailability(await refreshCatalogueStock(await attachBallsProducts(await applyFloralLiveStock(cached),{client:()=>createStockClient({legacyServiceRole:true})})), supabase));
       }
     }
 
@@ -621,7 +622,7 @@ export default async function handler(req, res) {
       ? await catalogueBuild.get(`W/"cat-${version.stamp}-christmas-pens-serviettes-galleries-floral-live-tassel-variants-v5${MOVE_GALLERY_CACHE_TAG}"`, buildProducts)
       : await buildProducts();
     res.setHeader('Content-Type', 'application/json');
-    return res.status(200).json(await refreshCatalogueStock(await attachBallsProducts(await applyFloralLiveStock(products),{client:()=>createStockClient({legacyServiceRole:true})})));
+    return res.status(200).json(await withSarongiAvailability(await refreshCatalogueStock(await attachBallsProducts(await applyFloralLiveStock(products),{client:()=>createStockClient({legacyServiceRole:true})})), supabase));
   } catch (err) {
     console.error('products api error:', err);
     return res.status(err.code === 'CATALOGUE_BUSY' ? 503 : 500).json({ error: err.message || 'Failed to fetch products' });
