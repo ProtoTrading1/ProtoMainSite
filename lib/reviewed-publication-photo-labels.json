@@ -1,0 +1,27 @@
+[
+  {
+    "sku": "26-0510",
+    "image": "https://admin.proto.co.za/api/archive-publication-image/fe1cc297b85db4fb3e7083e6c69d95b9c68577962a36ab33b437c116c1ff3ef3/1c4a2b19-1def-4ebc-8780-79f8cd18bc30/30051cc9ba67019fe92b2820f72302f37f94f08f7c205be98ed09870a8f817e0.png",
+    "label": "Black"
+  },
+  {
+    "sku": "KDIS1003",
+    "image": "https://admin.proto.co.za/api/archive-publication-image/0a834023e029003b9180f13d52834af1b0a01cd0e98c6ac2c72bba0a90d7a324/6a5ef237-35e0-4285-9852-c9e4d6192eeb/1617713da595518a1c3846b0cff0fb7b61696d3e2630f831498ff6905d934288.png",
+    "label": "Natural wood"
+  },
+  {
+    "sku": "KDIS2005",
+    "image": "https://admin.proto.co.za/api/archive-publication-image/b76eaa2bb8ee1ab0721b51ad1537004de43bff249004d6af9b1f51726087d6ef/7dcade60-b51f-4478-8eba-706e2406c9ae/30e044db26b997cbb667b69447e00489857fb2b2d615a6a068b2f331e64f3768.png",
+    "label": "Natural wood"
+  },
+  {
+    "sku": "O-MER2005",
+    "image": "https://admin.proto.co.za/api/archive-publication-image/6958f2f6351bbcf2d250334304d677038231b385c1dc49feb89060d8ac45a24d/21eaca8e-2f38-4636-9499-18bae4940898/396918f99973ecffa681d67c8a581157ab7c1e1e06fa335d5de2f9e83e877632.png",
+    "label": "Turquoise / White scales"
+  },
+  {
+    "sku": "O-MER2005",
+    "image": "https://admin.proto.co.za/api/archive-publication-image/6958f2f6351bbcf2d250334304d677038231b385c1dc49feb89060d8ac45a24d/b4fa5945-baf7-4208-bbaa-70f2e47d4a63/377411704b890d4bc998f815ec8ab2e3c9d1032a39a0d28c224170edb82201e4.png",
+    "label": "Turquoise / Black scales"
+  }
+]

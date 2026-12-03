@@ -5,11 +5,11 @@ const root='https://admin.proto.co.za/api/archive-publication-image/'+'a'.repeat
 const images=Array.from({length:8},(_,n)=>root+`10000000-0000-4000-8000-${String(n).padStart(12,'0')}/`+'b'.repeat(64)+'.png');
 const product={sku:'SYNTHETIC-GALLERY',images:[images[0]],image:images[0],stockOnHand:47};
 const gallery={sku:product.sku,currentImage:images[0],imageUrls:images};
-const client=data=>{const calls=[];return {calls,rpc(...args){calls.push(args);return {abortSignal:async()=>({data})};}};};
+const client=data=>{const calls=[];return {calls,rpc(...args){calls.push(args);return {abortSignal:async()=>({data:args[0]==='website_colour_controls_v1'?[]:data})};}};};
 for(const destination of ['website','instore'])test('attaches eight completed '+destination+' photos to one product',async()=>{
  const c=client([gallery]),result=await attach([product],c,destination);
  assert.deepEqual(result,[{...product,images}]);assert.equal(product.images.length,1);
- assert.deepEqual(c.calls,[['loader_archive_publication_galleries_v1',{p_body:{destination,skus:[product.sku]}}]]);
+ assert.deepEqual(c.calls,[['loader_archive_publication_galleries_v2',{p_body:{destination,skus:[product.sku]}}],['website_colour_controls_v1',{p_action:'read',p_body:{destination,skus:[product.sku]}}]]);
 });
 for(const mode of ['hidden','changed','duplicate','foreign','incomplete','error'])test('preserves catalogue on '+mode+' gallery',async()=>{
  const p=structuredClone(product),g=structuredClone(gallery),c=client([g]);
