@@ -367,6 +367,11 @@ export default function MainContent({
         </div>
       ) : resultsControl}
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{resultsAnnouncement}</p>
+      {loading && products.length > 0 && !catalogueError && (
+        <p className="catalog-refresh-status" role="status">
+          Updating products and availability… Please wait for this message to disappear before checking availability.
+        </p>
+      )}
 
       {catalogueError ? (
         <div className="empty-state" role="alert">
