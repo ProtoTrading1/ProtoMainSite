@@ -5,6 +5,7 @@ import {refreshCatalogueStock} from './_catalogue-stock.js';
 import {ballsIdentifier} from '../lib/834-customer-gallery.mjs';
 import { reviewedFrameStockImages } from '../lib/sarongi-instore-gallery.mjs';
 import { withSarongiAvailability as baseSarongiAvailability } from './_sarongi-supplier-availability.js';
+import {readShowroomPolicies} from '../lib/showroom-listing-policy.mjs';
 import {attachCatalogueColourControls} from '../lib/catalogue-colour-controls.mjs';
 import { applyFloralLiveStock, FLORAL_REFRESH_MS } from '../lib/floral-live-stock.mjs';
 import {attachArchivePublicationGalleries} from '../lib/archive-publication-galleries.mjs';
@@ -35,7 +36,7 @@ import {
 } from './_product-availability.js';
 
 const PAGE_SIZE = 1000;
-const withSarongiAvailability=async(products,client)=>attachCatalogueColourControls(await baseSarongiAvailability(products,client),()=>createStockClient({legacyServiceRole:true}),'website');
+const withSarongiAvailability=async(products,client)=>readShowroomPolicies(await attachCatalogueColourControls(await baseSarongiAvailability(products,client),()=>createStockClient({legacyServiceRole:true}),'website'),()=>createStockClient({legacyServiceRole:true}));
 const TAXONOMY_FILE = 'taxonomy/categories.json';
 const BUNDLED_PATH = join(process.cwd(), 'src/data/categories.json');
 const MOVE_GALLERIES_ENABLED = instoreMoveGalleriesEnabled(process.env);

@@ -1,4 +1,5 @@
 import {readBallsAuthority} from './_834-family.js';
+import {readShowroomPolicies,applyShowroomPolicy} from '../lib/showroom-listing-policy.mjs';
 import { currentShowroomStock } from './_showroom-stock.js';
 import { showroomSourceCode } from '../lib/showroom-live-stock.mjs';
 import { normalizeUnitsOfIssue } from '../lib/selling-unit.mjs';
@@ -190,21 +191,25 @@ return async function handler(req, res) {
       || normalizeUnitsOfIssue(other.units_of_issue) !== normalizeUnitsOfIssue(row.units_of_issue)))) {
       throw new Error('Stock identity needs review');
     }
+    const [policy]=await readShowroomPolicies([{sku:row.sku}],()=>createStockClient({legacyServiceRole:true}),{customer:false});
+    if(policy.showroomHidden)return res.status(404).json({error:'SKU not found'});
+    if(policy.showroomAllowZeroStock)row.to_order=true;
+    const showroomJson=payload=>res.status(200).json({...payload,...applyShowroomPolicy({stockQty:payload.qty,availability:payload.availability},{allowZeroStock:policy.showroomAllowZeroStock}),to_order:!!row.to_order});
     if(sku==='8-34'){
       const {source}=await readBallsAuthority(supabase,row,{env:bridgeEnv,transport:publicTransport,read:(code,{env})=>readArrivedBridgeRow(code,{env,transport:fetchBridge})});
-      return res.status(200).json({sku,qty:source.available,price:source.priceInclVat,unitsOfIssue:'10PC',available_stock:source.available,stock_qty:source.available,to_order:false,keep_live_when_oos:false,availability:{state:source.available>0?'in_stock':'out_of_stock',label:source.available>0?'In stock':'Out of stock',canOrder:source.available>0},checked_at:source.observedAt});
+      return showroomJson({sku,qty:source.available,price:source.priceInclVat,unitsOfIssue:'10PC',available_stock:source.available,stock_qty:source.available,to_order:false,keep_live_when_oos:false,availability:{state:source.available>0?'in_stock':'out_of_stock',label:source.available>0?'In stock':'Out of stock',canOrder:source.available>0},checked_at:source.observedAt});
     }
     if (isFloralLiveCode(sourceCode)) {
       const incoming = await loadIncomingAvailability(supabase, row.sku);
       const [live] = await applyFloralLiveStock([{barcode:sourceCode,toOrder:!!row.to_order,availability:incoming}],{fetchBridge,bridgeEnv});
-      return res.status(200).json({sku:websiteSku||sku,qty:live.stockQty,available_stock:live.stockQty,stock_qty:live.stockQty,
+      return showroomJson({sku:websiteSku||sku,qty:live.stockQty,available_stock:live.stockQty,stock_qty:live.stockQty,
         keep_live_when_oos:!!row.keep_live_when_oos,to_order:!!row.to_order,availability:live.availability,
         source_code:sourceCode,stock_source:live.stockSource==='live_positill'?'positill_live':live.stockSource,checked_at:live.stockCheckedAt});
     }
     const incoming = await loadIncomingAvailability(supabase, row.sku);
     const live = (await currentShowroomStock([row], new Map([[row.sku, incoming]]), {readStock, fetchBridge, bridgeEnv})).get(row.sku);
     const qty = live.stockOnHand;
-    return res.status(200).json({
+    return showroomJson({
       sku: websiteSku || sku,
       qty,
       keep_live_when_oos: !!row.keep_live_when_oos,
