@@ -16,7 +16,7 @@ async function resolve(stock = row, incoming = [], items = [item]) {
   globalThis.fetch = async input => {
     const url = new URL(typeof input === 'string' ? input : input.url);
     assert.equal(url.hostname, 'synthetic-checkout.invalid');
-    const data = url.pathname.endsWith('/website_stock') ? (stock ? [stock] : []) : url.pathname.endsWith('/website_colour_controls_v1') ? [] : url.pathname.endsWith('/get_website_product_availability') ? incoming : null;
+    const data = url.pathname.endsWith('/website_stock') ? (stock ? [stock] : []) : /\/(website_colour_controls_v1|website_showroom_listing_policy_v1)$/.test(url.pathname) ? [] : url.pathname.endsWith('/get_website_product_availability') ? incoming : null;
     assert.notEqual(data, null);
     return new Response(JSON.stringify(data), { headers: { 'content-type': 'application/json' } });
   };
