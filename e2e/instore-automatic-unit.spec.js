@@ -18,10 +18,13 @@ test('visible KBRA3006 automatically becomes orderable with exact Each unit and 
  await expect(card.getByText('Minimum 1 · Each')).toBeVisible();await expect(card.getByText('R19.50',{exact:true})).toBeVisible();expect(checks).toBe(1);
  await page.screenshot({path:testInfo.outputPath('automatic-unit-confirmed.png')});
 });
-test('unknown units and wrong-SKU responses remain held; Retry gets a fresh result',async({page,context})=>{
- await setup(context,[bracelet],async route=>route.fulfill({json:{...observation('OTHER'),unitsOfIssueVerified:true}}));
+for (const invalid of ['wrong SKU','unknown selling unit']) test(`${invalid} remains held; Retry gets a fresh result`,async({page,context})=>{
+ const rejected=invalid==='wrong SKU'?observation('OTHER'):{...observation(bracelet.sku),unitsOfIssue:'',unitsOfIssueRaw:'UNKNOWN',unitsOfIssueVerified:false};
+ await setup(context,[bracelet],async route=>route.fulfill({json:rejected}));
  await signInCatalogue(page);await page.goto('/#/instore-products?q=KBRA3006');const card=page.locator('.instore-grid .product-card').first();await card.scrollIntoViewIfNeeded();
- await expect(card.getByText('Could not verify stock and selling unit',{exact:false})).toBeVisible();await expect(card.getByRole('button',{name:'Add to Cart',exact:true})).toBeDisabled();
+ // This exact supplier code has confirmed availability; a rejected source
+ // response must still hold ordering until its selling unit is verified.
+ await expect(card.getByText('Could not verify selling unit',{exact:false})).toBeVisible();await expect(card.getByRole('button',{name:'Add to Cart',exact:true})).toBeDisabled();
  await context.route('**/api/stock*',route=>route.fulfill({json:observation(bracelet.sku)}));await card.getByRole('button',{name:'Retry',exact:true}).click();await expect(card.getByRole('button',{name:'Add to Cart',exact:true})).toBeEnabled();
 });
 test('a zero-stock ordinary Instore product stays disabled after automatic unit verification',async({page,context})=>{

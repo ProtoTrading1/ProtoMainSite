@@ -40,7 +40,10 @@ const setupSql = `
 await db.exec(setupSql);
 // Pin the reviewed handlers (including colour-photo order reconstruction) and boundary helpers. The shallow CI
 // checkout need not contain the parent commit to verify these payloads.
+// Source pins reviewed against main 8fd6ac9e2050f4dee2461dea5940b3d714ddd86d.
 for (const [file, hash] of [
+  ['lib/showroom-listing-policy.mjs', 'daf4b8508df6aff63ef7a8d3242652e84e8410adf5322056172c9853966b371c'],
+  ['lib/catalogue-colour-controls.mjs', '73b9f866ed9a0fadb122ca16bc2bd29a748da761949035889dad638dabcdeeb7'],
   ['api/_showroom-stock.js', '486d074a463434e4b46b8eecf9e0c3a25a7332d145a267347765beed6509b21b'],
   ['lib/showroom-live-stock.mjs', '1d8fb5e09f6074b34ecd77c59887cb05a6541f92d645cd859f9824fd95dfcf94'],
   ['lib/stock-unit-comparison.mjs', '7c9e2ad244f45728a1e0ab50eec713764775bb51c2d88d232862f38f378f38fe'],
@@ -48,18 +51,18 @@ for (const [file, hash] of [
   ['lib/selling-unit.mjs', 'd6d8d6ba8030d7ee7bccf53f79cce18d1c9e44f407d6b47af084b7157ec554ff'],
   ['lib/product-availability.mjs', '1dda4ddcada1c4191c6483cba69a463df7138c467e836d98aeba7d840d82f6e1'],
   ['api/account-cart.js', '87b0e3fb6816895c52ccc47317fada9295cb9c92fd696123cc211d969ff4c285'],
-  ['api/send-order.js', 'f01f76eddf91a316af2f7ee26c796e4dc3208e4ecc2e899427dbe9bd06b956db'],
-  ['lib/reviewed-colour-options.mjs', '4a30306e2ad9208f560232b6bf77a818b40a80bba123f2234ee42b6664b376ce'],
-  ['api/_instore-catalogue.js', 'c86cf0c8a6ff0b73086bebfbef4e787c740c3dbfa6b59799c71a1a46679793c9'],
+  ['api/send-order.js', '28007da36bab20552274d56582ef663f84da734d411c4d1bcc15eb9203544ba2'],
+  ['lib/reviewed-colour-options.mjs', '8ddc932630927d5352f50632c9313107fb548626afb0b984fc87cdc2f88ea801'],
+  ['api/_instore-catalogue.js', 'a8d953e91c5e07acf74b01fb13a766151efdc683cc64488d331fd98f327dfd12'],
   ['lib/instore-website-content.mjs', '515741692cf6df4b711eacd2284569bb12f768665415b9a87029f6864a33bf9b'],
   ['api/_834-family.js', '4fd60aeb35701542f2a34e465c00af27c30fae054cc4fbe8d9f005d7a7a40f36'],
-  ['lib/834-customer-gallery.mjs', 'c432e384fface6d8906393d2b4fe6f8c48ada92a957c2ea59c08ec9bb0d386d2'],
-  ['lib/834-order.mjs', '3b8e0e738ec0e3345d138c64cd561797daf916f2aa1827833e65bdf80ebd9da9'],
+  ['lib/834-customer-gallery.mjs', 'b7f18b3060ef245657c1a200bfdcf83c1e2b31831e1b29f87b2289f49ce0a839'],
+  ['lib/834-order.mjs', '043ceddb6baa176337096a8510b7ba4c46d6466409889103e253ff5c87934f39'],
   ['lib/834-reviewed-views.json', '6b8a9aa38341bf2bfaae60b5b5d14bdf2faee7115e9bc42917333f9eadcf203a'],
   ['api/_cat07-family.js', '78f64e96bdcea77212ac08465ee00c321bdffe53146622d20b3b097dad9dcb1d'],
-  ['api/stock.js', '2d104491970059a4d74ec57a54b61bccc6d5d21b5818b6628b6025351933d3bb'],
-  ['api/extended-range.js', '31a6e1340a62825648c0c0934c8e09f60752763b1613caec41d741b4f1cbd7b3'],
-  ['lib/instore-secondary-galleries.mjs', '7c76064bff5564086e2bbc50129297f9c82bc7aa619f489d4a1d676d85fabd7b'],
+  ['api/stock.js', 'fc91202cb00a5ba59be27944d7e5bf4f26eddb77b48c75b8edd47448a38ac1ce'],
+  ['api/extended-range.js', '12d9bba48f5a5cb42b41494b885bb1c21862a7d460d1d01aeb716795fa47f50d'],
+  ['lib/instore-secondary-galleries.mjs', 'f09793970e317e7120175f18275b7205904a14924c63fa5e568bc449cb041995'],
   ['lib/cat07-customer-gallery.mjs', 'e12a3999c7329b43ee42233bf3dc079e013ba5f8fbaea5a8e62359a9af08d4f4'],
   ['lib/cat07-order-preview.mjs', 'de3c4c8482e94234263fa4e6c645d265f1bc8635d864c8b9466403d9d148b688'],
   ['lib/cat07-reviewed-views.json', 'd9a65530c70e5ab021aa1cbf54ef2fed5a79daf79cb6416eab609852d092ee22'],
@@ -169,6 +172,17 @@ globalThis.fetch = async (input,init={}) => {
     if (method==='GET' && url.pathname==='/rest/v1/website_stock') return rows(filtered([productRow,redRow],url));
     if (method==='GET' && url.pathname==='/rest/v1/extended_range_items') return rows([]);
     if (method==='POST' && url.pathname==='/rest/v1/rpc/get_website_product_availability') return json([]);
+    if (method==='POST' && ['/rest/v1/rpc/website_showroom_listing_policy_v1','/rest/v1/rpc/website_colour_controls_v1'].includes(url.pathname)) {
+      // The synthetic products have no listing overrides or colour controls.
+      // Keep the real checkout readers active and reject every write action.
+      assert.equal(body.p_action,'read');
+      const isColour=url.pathname.endsWith('/website_colour_controls_v1');
+      assert.deepEqual(Object.keys(body.p_body).sort(),isColour?['destination','skus']:['skus']);
+      if(isColour) assert.equal(body.p_body.destination,'website');
+      assert.ok(Array.isArray(body.p_body.skus)&&body.p_body.skus.length>0);
+      assert.ok(body.p_body.skus.every(sku=>[productRow.sku,redRow.sku].includes(sku)));
+      return json([]);
+    }
   }
   escapes.push(method+' '+url.origin+url.pathname);
   throw Error('Blocked unexpected fetch: '+escapes.at(-1));
