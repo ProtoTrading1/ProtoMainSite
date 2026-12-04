@@ -1,6 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 import { requireIntercomSecret } from '../_auth.js';
 import { requireVerifiedTradeContact } from '../_contact.js';
+import {readShowroomPolicies} from '../../../lib/showroom-listing-policy.mjs';
+import {createStockClient} from '../../../lib/stock-supabase.mjs';
 
 const MAX_RESULTS = 25;
 const SELECT_COLS = 'sku, barcode, title, category, subcategory_one, subcategory_two, price, image_url_one, available_stock, stock_qty, keep_live_when_oos';
@@ -34,7 +36,7 @@ function availabilityLabel(row, { archived = false } = {}) {
   if (archived) return 'Archived';
   const qty = stockQty(row);
   if (qty > 0) return 'In stock';
-  if (row.keep_live_when_oos) return 'Available to order (zero stock)';
+  if (row.keep_live_when_oos || row.showroomAllowZeroStock) return 'Available to order (zero stock)';
   return 'Out of stock';
 }
 
@@ -124,18 +126,19 @@ export default async function handler(req, res) {
     const filters = { q, sku, category, subcategory };
 
     const liveRows = await searchTable(supabase, 'website_stock', filters);
-    let products = liveRows.map((row) => toProduct(row));
+    const rows = [...liveRows];
 
     if (includeArchived) {
       const archivedRows = await searchTable(supabase, 'archived_products', filters);
-      const liveSkus = new Set(products.map((p) => p.sku));
+      const liveSkus = new Set(liveRows.map((p) => p.sku));
       for (const row of archivedRows) {
         if (liveSkus.has(row.sku)) continue;
-        products.push(toProduct(row, { archived: true }));
+        rows.push({...row,_archived:true});
       }
     }
 
-    products = products.slice(0, MAX_RESULTS);
+    const visibleRows=await readShowroomPolicies(rows,()=>createStockClient({legacyServiceRole:true}));
+    const products=visibleRows.slice(0,MAX_RESULTS).map(row=>toProduct(row,{archived:row._archived===true}));
 
     return res.status(200).json({ products, count: products.length });
   } catch (err) {

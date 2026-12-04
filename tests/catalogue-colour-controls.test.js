@@ -5,7 +5,7 @@ import {applyPublishedColourChoices} from '../api/send-order.js';
 const blue='https://example.test/blue.png',green='https://example.test/green.png';
 const base={sku:'ANY',name:'Product',image:blue,images:[blue,green],price:55,stockQty:21,unitsOfIssue:'5PC'};
 const rows=[{sku:'ANY',currentImage:blue,controls:[{image:blue,description:'Blue finish',unavailable:true,revision:1},{image:green,description:'Green finish',unavailable:false,revision:1}]}];
-const client={rpc(name){assert.equal(name,'website_colour_controls_v1');return Promise.resolve({data:rows,error:null});}};
+const client={rpc(name){if(name==='website_showroom_listing_policy_v1')return Promise.resolve({data:[],error:null});assert.equal(name,'website_colour_controls_v1');return Promise.resolve({data:rows,error:null});}};
 test('colour settings change descriptions and orderability without touching source identity/price/stock',async()=>{
  const [p]=await attachCatalogueColourControls([base],client,'website');
  const options=controlledColourOptions(p,[{label:'Blue',image:blue},{label:'Green',image:green}]);assert.equal(options[0].unavailable,true);assert.equal(options[1].description,'Green finish');

@@ -17,7 +17,7 @@ async function resolve(items, { stock = row, incoming = [marker] } = {}) {
     const url = new URL(typeof input === 'string' ? input : input.url);
     assert.equal(url.hostname, 'synthetic-checkout.invalid');
     const data = url.pathname.endsWith('/website_stock') ? [stock]
-      : url.pathname.endsWith('/website_colour_controls_v1') ? [] : url.pathname.endsWith('/get_website_product_availability') ? incoming : null;
+      : (url.pathname.endsWith('/website_colour_controls_v1')||url.pathname.endsWith('/website_showroom_listing_policy_v1')) ? [] : url.pathname.endsWith('/get_website_product_availability') ? incoming : null;
     assert.notEqual(data, null, `Unexpected synthetic source path: ${url.pathname}`);
     return new Response(JSON.stringify(data), { status: 200, headers: { 'Content-Type': 'application/json' } });
   };

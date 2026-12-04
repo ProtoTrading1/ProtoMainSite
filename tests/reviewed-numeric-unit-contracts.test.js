@@ -72,7 +72,7 @@ test('a website-unit mismatch holds the reviewed shared pool without changing it
 function publishedClient(rows){return {from(table){assert.equal(table,'website_stock');const query={
  select(){return query;},or(){return query;},eq(){return query;},limit(){return Promise.resolve({data:rows});},
  in(field,values){return Promise.resolve({data:rows.filter(row=>values.includes(row[field]))});}};return query;},
- async rpc(name){assert.equal(name,'get_website_product_availability');return {data:[]};}};}
+ async rpc(name){if(name==='website_showroom_listing_policy_v1')return {data:[]};assert.equal(name,'get_website_product_availability');return {data:[]};}};}
 function captureResponse(){return {headers:{},setHeader(key,value){this.headers[key]=value;},status(code){this.code=code;return this;},json(data){this.data=data;return this;}};}
 function sourceReader(row,clock){return codes=>readShowroomLiveStock(codes,{now:()=>clock,read:async code=>{assert.equal(code,row.CODE);return structuredClone(row);}});}
 

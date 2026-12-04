@@ -9,7 +9,7 @@ test('separate website SKUs sharing a barcode flag a combined stock shortage wit
  const options={classify:async()=>new Set(),readStock:async codes=>new Map(codes.map(code=>{assert.ok(['TEST-SHARED','TEST-OTHER'].includes(code));return [code,validateShowroomStockObservation(code,{CODE:code,ONHAND:sourceQty,BOOKED:0,UNITS:'EACH'})];}))};
  const oldFetch=globalThis.fetch,oldUrl=process.env.VITE_STOCK_SUPABASE_URL,oldKey=process.env.VITE_STOCK_SUPABASE_KEY;
  process.env.VITE_STOCK_SUPABASE_URL='https://synthetic-checkout.invalid';process.env.VITE_STOCK_SUPABASE_KEY='synthetic';
- globalThis.fetch=async(input)=>{const url=new URL(typeof input==='string'?input:input.url);assert.equal(url.hostname,'synthetic-checkout.invalid');const data=url.pathname.endsWith('/website_stock')?rows:url.pathname.endsWith('/get_website_product_availability')?[]:null;assert.notEqual(data,null);return new Response(JSON.stringify(data),{status:200,headers:{'Content-Type':'application/json'}});};
+ globalThis.fetch=async(input)=>{const url=new URL(typeof input==='string'?input:input.url);assert.equal(url.hostname,'synthetic-checkout.invalid');const data=url.pathname.endsWith('/website_stock')?rows:(url.pathname.endsWith('/get_website_product_availability')||url.pathname.endsWith('/website_showroom_listing_policy_v1'))?[]:null;assert.notEqual(data,null);return new Response(JSON.stringify(data),{status:200,headers:{'Content-Type':'application/json'}});};
  try {
   const items=rows.map(row=>({qty:2,product:{sku:row.sku,barcode:row.barcode,code:row.barcode,checkoutSnapshot:{unitPrice:6,stockQty:3}}}));
   const over=await resolveAuthoritativePrices(items,options);
