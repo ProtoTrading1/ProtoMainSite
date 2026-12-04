@@ -100,7 +100,7 @@ export async function readFreshInstoreStock(sku, { includeStaged = false, websit
   return { ...current, availability: sarongiRequestAvailability(sku, current.availability, current.qty) };
 }
 
-export function createStockHandler({authenticate=requireAuth,approve=getApprovedCustomer,getClient=createStockClient,websiteOnlyProvider=null,fetchBridge=fetch,bridgeEnv=process.env,publicTransport=globalThis.fetch,readStock}={}) {
+export function createStockHandler({authenticate=requireAuth,approve=getApprovedCustomer,getClient=()=>createStockClient({legacyServiceRole:true}),websiteOnlyProvider=null,fetchBridge=fetch,bridgeEnv=process.env,publicTransport=globalThis.fetch,readStock}={}) {
 return async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
@@ -191,7 +191,7 @@ return async function handler(req, res) {
       || normalizeUnitsOfIssue(other.units_of_issue) !== normalizeUnitsOfIssue(row.units_of_issue)))) {
       throw new Error('Stock identity needs review');
     }
-    const [policy]=await readShowroomPolicies([{sku:row.sku}],()=>createStockClient({legacyServiceRole:true}),{customer:false});
+    const [policy]=await readShowroomPolicies([{sku:row.sku}],supabase,{customer:false});
     if(policy.showroomHidden)return res.status(404).json({error:'SKU not found'});
     if(policy.showroomAllowZeroStock)row.to_order=true;
     const showroomJson=payload=>res.status(200).json({...payload,...applyShowroomPolicy({stockQty:payload.qty,availability:payload.availability},{allowZeroStock:policy.showroomAllowZeroStock}),to_order:!!row.to_order});

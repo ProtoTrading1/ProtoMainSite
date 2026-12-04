@@ -11,7 +11,7 @@ const balloon={sku:code,barcode:code,title:'Christmas balloons',price:27.5,image
 function client(rows,incoming=[]){return {from(table){assert.equal(table,'website_stock');const q={
  select(){return q;},or(){return q;},eq(){return q;},limit(){return Promise.resolve({data:rows});},
  in(field,values){return Promise.resolve({data:rows.filter(row=>values.includes(row[field]))});}};return q;},
- async rpc(name){assert.equal(name,'get_website_product_availability');return {data:incoming};}};}
+ async rpc(name){if(name==='website_showroom_listing_policy_v1')return {data:[]};assert.equal(name,'get_website_product_availability');return {data:incoming};}};}
 const source=(qty,units='PKT,12')=>validateShowroomStockObservation(code,{CODE:code,ONHAND:qty,BOOKED:0,UNITS:units});
 const request={method:'GET',query:{sku:code}};
 function response(){return {headers:{},setHeader(k,v){this.headers[k]=v;},status(n){this.code=n;return this;},json(data){this.data=data;return this;}};}
