@@ -103,7 +103,7 @@ test('synthetic website-only listing goes through real order handler with isolat
  const input={manifest:{items:[{sku,description:'TEST DRUM',units:'EACH',category:'Test',mainPath:path,mainSha256:sha,photos:[{path,sha256:sha}]}]},observations:[{sku,found:true,description:'TEST DRUM',units:'EACH',price:11.5,onHand:20,booked:1,observedAt:now}],existing:{complete:true,identifiers:[]},controls:{complete:true,hiddenListings:[],hiddenImages:[]},now};
  const bridge={CODE:sku,DESCR:'TEST DRUM',UNITS:'EACH',PRICE_A:10,ONHAND:20,BOOKED:1};
  const provider=createWebsiteOnlyProvider({manifest:input.manifest,readEvidence:async()=>input,origin:'https://example.test',now:()=>now});
- const index={rpc(name){assert.equal(name,'website_colour_controls_v1');return Promise.resolve({data:[],error:null});},from(name){if(!['extended_range_items','website_stock','instore_listing_controls'].includes(name))throw Error('unexpected table');const q={select(){return q},in(){return Promise.resolve({data:[],error:null})}};return q;}};
+ const index={rpc(name){assert.ok(['website_colour_controls_v1','website_showroom_listing_policy_v1'].includes(name));return Promise.resolve({data:[],error:null});},from(name){if(!['extended_range_items','website_stock','instore_listing_controls'].includes(name))throw Error('unexpected table');const q={select(){return q},in(){return Promise.resolve({data:[],error:null})}};return q;}};
  const fetchBridge=async()=>({ok:true,json:async()=>({row:bridge})});
  const f=fixture({resolve: async items => {
   const oldUrl=process.env.STOCK_SQL_BRIDGE_URL,oldKey=process.env.STOCK_SQL_BRIDGE_KEY;

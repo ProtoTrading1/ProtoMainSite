@@ -9,7 +9,7 @@ import publishedReceipts from './fixtures/published-colour-gallery-receipts.json
 const root='https://admin.proto.co.za/api/archive-publication-image/'+'a'.repeat(64)+'/';
 const images=Array.from({length:4},(_,i)=>root+`10000000-0000-4000-8000-${String(i).padStart(12,'0')}/`+'b'.repeat(64)+'.png');
 const gallery={sku:'ANY-NEW-CODE',currentImage:images[0],imageUrls:images,imageLabels:['Overview','Blue','Pink','Yellow']};
-const client={rpc(name){return {abortSignal:async()=>({data:name==='website_colour_controls_v1'?[]:[gallery]})};}};
+const client={rpc(name){if(name==='website_showroom_listing_policy_v1')return Promise.resolve({data:[]});return {abortSignal:async()=>({data:name==='website_colour_controls_v1'?[]:[gallery]})};}};
 const base={sku:gallery.sku,id:gallery.sku,code:gallery.sku,price:31.5,stockQty:12,stockOnHand:12,unitsOfIssue:'EACH',image:images[0],images:[images[0]]};
 
 test('explicit saved colours and exact supplier suffixes are recognised without a SKU allowlist',()=>{

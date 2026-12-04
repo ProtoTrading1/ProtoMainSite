@@ -1,4 +1,5 @@
 import {resolveBallsPrices} from './_834-family.js';
+import {enforceShowroomCheckout} from '../lib/showroom-listing-policy.mjs';
 import { currentShowroomStock } from './_showroom-stock.js';
 import {showroomSourceCode} from '../lib/showroom-live-stock.mjs';
 import {isBallsAlias} from '../lib/834-customer-gallery.mjs';
@@ -697,6 +698,7 @@ export async function resolveAuthoritativePrices(items, { classify = null, websi
 // Re-read published photo choices using server credentials. Browser image URLs
 // and cached choice manifests never authorize the saved order's photo.
 export async function applyPublishedColourChoices(items,client){
+  items=await enforceShowroomCheckout(items,client);
   const groups=await Promise.all(['website','instore'].map(async destination=>{
     const selected=items.filter(item=>(item.product.isExtendedRange===true?'instore':'website')===destination&&item.preference);
     const unique=[...new Map(selected.map(item=>[item.product.sku,item.product])).values()];

@@ -60,7 +60,7 @@ test('four diary choices share one authoritative stock pool at checkout', async 
     const url = new URL(typeof input === 'string' ? input : input.url);
     assert.equal(url.hostname, 'synthetic-checkout.invalid');
     const data = url.pathname.endsWith('/website_stock') ? leaves
-      : url.pathname.endsWith('/get_website_product_availability') ? [] : null;
+      : (url.pathname.endsWith('/get_website_product_availability')||url.pathname.endsWith('/website_showroom_listing_policy_v1')) ? [] : null;
     assert.notEqual(data, null);
     return new Response(JSON.stringify(data), { headers: { 'Content-Type': 'application/json' } });
   };

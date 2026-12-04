@@ -45,7 +45,7 @@ test('approved customer stock endpoint reads Positill and preserves receipt meta
   const row = {sku:code,barcode:code,available_stock:0,stock_qty:0};
   const client = {
     from(table) { assert.equal(table,'website_stock'); return {select(){return this;},or(){return this;},limit:async()=>({data:[row]})}; },
-    async rpc(name) { assert.equal(name,'get_website_product_availability'); return {data:[{sku:code,incoming_status:incoming.incomingStatus,incoming_qty:incoming.incomingQty}]}; },
+    async rpc(name) { if(name==='website_showroom_listing_policy_v1')return {data:[]};assert.equal(name,'get_website_product_availability'); return {data:[{sku:code,incoming_status:incoming.incomingStatus,incoming_qty:incoming.incomingQty}]}; },
   };
   const response = {headers:{},setHeader(k,v){this.headers[k]=v;},status(n){this.code=n;return this;},json(body){this.body=body;return this;}};
   await createStockHandler({authenticate:async()=>({id:'test'}),approve:async()=>true,getClient:()=>client,bridgeEnv,fetchBridge:async()=>({ok:true,json:async()=>({row:{CODE:code,ONHAND:72,BOOKED:0}})})})({method:'GET',query:{sku:code}},response);
