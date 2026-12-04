@@ -1,5 +1,5 @@
 // NEVER MERGE: protected, exact Preview + Test database only. No email or real order capture.
-import {requireAuth} from './_auth.js';
+import {createClient} from '@supabase/supabase-js';
 import {isShowroomTest} from '../lib/showroom-test-mode.mjs';
 import {showroomTestGateway} from '../lib/showroom-test-gateway.mjs';
 import {readShowroomPolicies} from '../lib/showroom-listing-policy.mjs';
@@ -10,10 +10,16 @@ export default async function handler(req,res){
  res.setHeader('Cache-Control','no-store');
  if(!isShowroomTest(process.env))return res.status(404).json({error:'Not found'});
  if(!['GET','POST'].includes(req.method))return res.status(405).end();
- const user=await requireAuth(req,res);if(!user)return;
- if(!['george@proto.co.za','danieljoffeinfo@gmail.com','online@proto.co.za'].includes(user.email?.toLowerCase()))return res.status(403).json({error:'Test owner required'});
  try{
-  const db=showroomTestGateway(req.headers.authorization,process.env.VITE_SUPABASE_ANON_KEY);
+  // The normal Authorization header can be consumed by deployment protection.
+  // Verify the forwarded session against the exact Admin Auth project instead.
+  const session=String(req.headers['x-proto-admin-session']||'');
+  const publicKey=String(req.headers['x-proto-auth-public-key']||'');
+  if(!session.startsWith('Bearer ')||!publicKey)return res.status(401).json({error:'Verified Test Admin connection required'});
+  const {data:{user},error:authError}=await createClient('https://kyodrsqnmihwoplkhwwf.supabase.co',publicKey,{auth:{persistSession:false,autoRefreshToken:false}}).auth.getUser(session.slice(7));
+  if(authError||!user)return res.status(401).json({error:'Test Admin session could not be verified'});
+  if(!['george@proto.co.za','danieljoffeinfo@gmail.com','online@proto.co.za'].includes(user.email?.toLowerCase()))return res.status(403).json({error:'Test owner required'});
+  const db=showroomTestGateway(session,publicKey);
   const {data:rows,error}=await db.from('website_stock').select('*').in('sku',SKUS);if(error||rows.length!==2)throw Error('Test fixture missing');
   if(req.method==='GET'){
    const {data:invariants,error:invariantError}=await db.rpc('showroom_policy_test_invariants_v1',{});if(invariantError)throw invariantError;
