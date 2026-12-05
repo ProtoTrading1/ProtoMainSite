@@ -8,9 +8,14 @@ test('ordinary Showroom uses fresh68 then63 and holds unavailable source without
  await expect(page.getByTestId('discovery-count')).toHaveText('Visible listings: 2');
  await expect(page.getByTestId('discovery-PREVIEW-RESTOCK')).toHaveText('Restocked preview item: 5 packets');
  const initialImage=await image.getAttribute('src');await expect(image).toBeVisible();await expect.poll(()=>image.evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
- await page.getByLabel('Simulated source').selectOption('63');await page.clock.fastForward(31000);await expect(card).toContainText('63');
+ await page.getByLabel('Simulated source').selectOption('63');
+ const initialReads=await page.evaluate(()=>window.__stockPreviewReads);
+ await page.clock.fastForward(31000);await expect(card).toContainText('68');
+ await page.evaluate(()=>{window.dispatchEvent(new Event('focus'));document.dispatchEvent(new Event('visibilitychange'));});
+ expect(await page.evaluate(()=>window.__stockPreviewReads)).toBe(initialReads);
+ await page.clock.fastForward(870000);await expect(card).toContainText('63');
  await expect(image).toHaveAttribute('src',initialImage);await expect(card).toContainText('27.50');
- await page.getByLabel('Simulated source').selectOption('failure');await page.clock.fastForward(31000);await expect(card).toContainText('Stock unavailable');
+ await page.getByLabel('Simulated source').selectOption('failure');await page.clock.fastForward(900001);await expect(card).toContainText('Stock unavailable');
  await expect(page.getByTestId('discovery-count')).toHaveText('Visible listings: 0');
  await expect(page.getByTestId('discovery-proof')).toHaveText('Unknown balances: 2; zero balances: 0');
  await page.getByLabel('Available only',{exact:true}).uncheck();

@@ -13,7 +13,8 @@ test('returning to an open storefront silently revalidates catalogue data', asyn
   assert.match(app, /window\.addEventListener\('online', refreshCatalogue\)/);
   assert.match(app, /document\.addEventListener\('visibilitychange', refreshWhenVisible\)/);
   assert.match(app, /document\.visibilityState === 'visible'/);
-  assert.match(app, /window\.setInterval\(refreshWhenVisible, 30_000\)/);
+  assert.match(app, /window\.setInterval\(refreshWhenVisible, AUTOMATIC_STOCK_REFRESH_MS\)/);
+  assert.match(app, /if \(!admitRefresh\(\)\) return/);
 });
 
 test('catalogue refreshes are coalesced, throttled and replace visible caches', async () => {

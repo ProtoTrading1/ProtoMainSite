@@ -6677,14 +6677,15 @@ textarea:focus-visible,
     to   { transform: translateY(0); }
   }
   .pz-image-panel {
-    min-height: 220px;
-    max-height: 236px;
+    height: clamp(280px, 42svh, 360px);
+    min-height: 0;
+    max-height: 360px;
     border-right: none;
     border-bottom: 1px solid #e5e7eb;
     border-radius: 20px 20px 0 0;
     background: #f8f8f8;
   }
-  .pz-main-image-img { padding: 12px 14px 4px; max-height: 200px; object-fit: contain; }
+  .pz-main-image-img { padding: 8px; max-height: 100%; object-fit: contain; }
   .pz-gallery-strip { margin: 0; padding: 6px 10px 10px; min-height: 80px; max-width: 100%; }
   .pz-gallery-thumb { width: 62px; height: 62px; }
   .pz-details { max-height: none; display: flex; flex-direction: column; }
@@ -7631,3 +7632,8 @@ textarea:focus-visible,
 .catalog-instore-preview-count{margin:0 0 10px;color:#667085;font-size:12px;font-weight:700}
 @media(max-width:700px){.catalog-instore-results{padding:16px}.catalog-instore-heading{display:grid}.catalog-instore-heading button{width:100%}.catalog-instore-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:460px){.catalog-instore-grid{grid-template-columns:1fr}}
+
+/* Give product photography enough width on narrow phones. */
+@media (max-width: 480px) {
+  .product-grid { grid-template-columns: minmax(0, 1fr); }
+}
