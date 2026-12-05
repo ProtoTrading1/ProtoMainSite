@@ -1,6 +1,7 @@
 /* RC1.2 Phase 1 — card consistency refinements (grid cards only) */
 
 .product-card {
+  --product-photo-height: 320px;
   min-height: 520px;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
@@ -59,7 +60,7 @@
 }
 
 .pc-skeleton-image {
-  height: 260px;
+  height: var(--product-photo-height);
   flex-shrink: 0;
   border-bottom: 1px solid #f0f1f3;
   border-radius: 0;
@@ -106,12 +107,12 @@
 
 @media (max-width: 900px) {
   .pc-skeleton-image {
-    height: 168px;
+    height: var(--product-photo-height);
   }
 }
 
 .product-card .product-image {
-  height: 260px;
+  height: var(--product-photo-height);
   flex-shrink: 0;
   background: #ffffff;
   border-bottom: 1px solid #f0f1f3;
@@ -122,9 +123,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 260px;
-  min-height: 260px;
-  max-height: 260px;
+  height: var(--product-photo-height);
+  min-height: var(--product-photo-height);
+  max-height: var(--product-photo-height);
   padding: 0;
   overflow: hidden;
   background: #ffffff;
@@ -145,8 +146,8 @@
   display: block;
   max-width: 100%;
   max-height: 100%;
-  width: auto;
-  height: auto;
+  width: 100%;
+  height: 100%;
   object-fit: contain;
   object-position: center;
 }
@@ -507,14 +508,15 @@
 
 @media (max-width: 768px) {
   .product-card {
+    --product-photo-height: 208px;
     min-height: unset;
   }
 
   .product-card .product-image,
   .product-card .product-image.product-image-button {
-    height: 168px;
-    min-height: 168px;
-    max-height: 168px;
+    height: var(--product-photo-height);
+    min-height: var(--product-photo-height);
+    max-height: var(--product-photo-height);
   }
 
   .product-card .pc-image-frame {
@@ -589,17 +591,24 @@
   }
 }
 
+@media (max-width: 480px) {
+  .product-card {
+    --product-photo-height: 280px;
+  }
+}
+
 @media (max-width: 380px) {
   .product-card {
+    --product-photo-height: 248px;
     width: 100%;
     min-width: 0;
   }
 
   .product-card .product-image,
   .product-card .product-image.product-image-button {
-    height: 188px;
-    min-height: 188px;
-    max-height: 188px;
+    height: var(--product-photo-height);
+    min-height: var(--product-photo-height);
+    max-height: var(--product-photo-height);
   }
 
   .product-card .product-body {
