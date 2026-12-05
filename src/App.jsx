@@ -1,4 +1,5 @@
 import { instoreQuantityLimit } from '../lib/sarongi-instore-requests.mjs';
+import {AUTOMATIC_STOCK_REFRESH_MS,createStockRefreshGate} from './lib/stockRefreshPolicy.js';
 import {excelStockConfirmed} from '../lib/supplier-stock-confirmation.mjs';
 import usePersonalisedArrivals from './hooks/usePersonalisedArrivals';
 import PersonalisedArrivalTip from './components/PersonalisedArrivalTip';
@@ -1217,7 +1218,9 @@ export default function App({
   }, []);
 
   useEffect(() => {
+    const admitRefresh = createStockRefreshGate({initialAt:Date.now()});
     const refreshCatalogue = () => {
+      if (!admitRefresh()) return;
       void refreshProductCache().catch(() => {
         // Keep catalogue metadata/photos; expired stock is scrubbed to unknown.
       });
@@ -1225,7 +1228,7 @@ export default function App({
     const refreshWhenVisible = () => {
       if (document.visibilityState === 'visible') refreshCatalogue();
     };
-    const interval = window.setInterval(refreshWhenVisible, 30_000);
+    const interval = window.setInterval(refreshWhenVisible, AUTOMATIC_STOCK_REFRESH_MS);
 
     window.addEventListener('focus', refreshCatalogue);
     window.addEventListener('online', refreshCatalogue);

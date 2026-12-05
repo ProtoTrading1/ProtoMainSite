@@ -24,6 +24,7 @@ import { withReviewedPlateGallery } from '../../lib/reviewed-plate-gallery.mjs';
 import {ballsCustomerOptions} from '../../lib/834-customer-gallery.mjs';
 import {cat07CustomerOptions} from '../../lib/cat07-customer-gallery.mjs';
 import {showroomStockTarget,showroomStockTargets,applyShowroomStock,createShowroomStockReader,SHOWROOM_STOCK_MAX_AGE} from '../lib/showroomStockObservation.js';
+import {createStockRefreshGate} from '../lib/stockRefreshPolicy.js';
 import './ProductCard.css';
 
 function productBarcode(product) {
@@ -406,7 +407,10 @@ function ProductQtyInput({ qty, setQty, minQty, maxQty = 9999 }) {
 const readShowroomStock=createShowroomStockReader({session:captureAuthIdentity,assertSession:assertAuthIdentity,load:async(target,{signal})=>{const {response,data}=await authenticatedGetJson(`/api/stock?sku=${encodeURIComponent(target.sourceCode)}&website_sku=${encodeURIComponent(target.sku)}`,{cache:'no-store',signal,timeoutMs:25000});if(!response.ok)throw Error('Current stock unavailable');return data;}});
 function useShowroomStock(sourceProduct,modalOpen){
   const articleRef=useRef(null),[visible,setVisible]=useState(false),[records,setRecords]=useState({}),[revision,setRevision]=useState(0),[expiryClock,setExpiryClock]=useState(()=>Date.now());
-  const targets=useMemo(()=>showroomStockTargets(sourceProduct),[sourceProduct]);
+  const targetKey=JSON.stringify(showroomStockTargets(sourceProduct));
+  const targets=useMemo(()=>JSON.parse(targetKey),[targetKey]);
+  const automaticRead=useRef(null);
+  const handledRetry=useRef(0);
   const onRetry=useCallback(()=>setRevision(value=>value+1),[]);
   useEffect(()=>{
     const element=articleRef.current;if(!element||!targets.length)return undefined;
@@ -414,15 +418,18 @@ function useShowroomStock(sourceProduct,modalOpen){
     const observer=new IntersectionObserver(entries=>setVisible(entries.some(entry=>entry.isIntersecting)),{rootMargin:'160px'});observer.observe(element);return()=>observer.disconnect();
   },[targets]);
   useEffect(()=>{
-    if((!visible&&!modalOpen)||!targets.length)return undefined;let disposed=false,controller;
-    const run=(force=false)=>{setExpiryClock(Date.now());if(disposed||document.visibilityState==='hidden')return;controller?.abort();controller=new AbortController();const current=controller;
+    if((!visible&&!modalOpen)||!targets.length)return undefined;let disposed=false,controller,pendingReads=0;
+    if(automaticRead.current?.key!==targetKey)automaticRead.current={key:targetKey,admit:createStockRefreshGate()};
+    const run=(force=false)=>{if(disposed||document.visibilityState==='hidden'||!automaticRead.current.admit({force}))return;setExpiryClock(Date.now());controller?.abort();controller=new AbortController();const current=controller;
       setRecords(previous=>({...previous,...Object.fromEntries(targets.map(target=>[target.pool,{status:'checking',sourceCode:target.sourceCode,qty:null}]))}));
-      for(const target of targets)readShowroomStock(target,{signal:current.signal,force}).then(value=>{if(!disposed&&!current.signal.aborted){setExpiryClock(Date.now());setRecords(previous=>({...previous,[target.pool]:value}));}},()=>{if(!disposed&&!current.signal.aborted)setRecords(previous=>({...previous,[target.pool]:{status:'unavailable',sourceCode:target.sourceCode,qty:null,checkedAt:null}}));});
+      pendingReads=targets.length;
+      for(const target of targets)readShowroomStock(target,{signal:current.signal,force}).then(value=>{if(!disposed&&!current.signal.aborted){setExpiryClock(Date.now());setRecords(previous=>({...previous,[target.pool]:value}));}},()=>{if(!disposed&&!current.signal.aborted)setRecords(previous=>({...previous,[target.pool]:{status:'unavailable',sourceCode:target.sourceCode,qty:null,checkedAt:null}}));}).finally(()=>{pendingReads--;});
     };
-    run(revision>0);const focus=()=>run(true),visibility=()=>{if(document.visibilityState==='visible')run(true);};const timer=window.setInterval(()=>run(),SHOWROOM_STOCK_MAX_AGE);
+    const manualRetry=revision>handledRetry.current;handledRetry.current=revision;
+    run(manualRetry);const focus=()=>run(),visibility=()=>{if(document.visibilityState==='visible')run();};const timer=window.setInterval(()=>run(),SHOWROOM_STOCK_MAX_AGE);
     window.addEventListener('focus',focus);document.addEventListener('visibilitychange',visibility);
-    return()=>{disposed=true;controller?.abort();window.clearInterval(timer);window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',visibility);};
-  },[visible,modalOpen,targets,revision]);
+    return()=>{disposed=true;controller?.abort();if(pendingReads>0)automaticRead.current=null;window.clearInterval(timer);window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',visibility);};
+  },[visible,modalOpen,targets,targetKey,revision]);
   useEffect(()=>{
     const now=Date.now(),deadlines=Object.values(records).filter(record=>record.status==='verified').map(record=>Date.parse(record.checkedAt)+SHOWROOM_STOCK_MAX_AGE).filter(deadline=>deadline>now);
     if(!deadlines.length)return undefined;
