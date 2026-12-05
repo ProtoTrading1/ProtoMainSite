@@ -176,11 +176,14 @@ test('closing a product preview preserves the catalogue scroll position', async 
     await signIn(page);
     const content = page.locator('.content-area');
     const card = page.getByText('Scroll Position Product 25', { exact: true }).locator('xpath=ancestor::article');
-    await card.scrollIntoViewIfNeeded();
+    const photoButton = card.getByRole('button', { name: 'View Scroll Position Product 25' });
+    // Taller photo cards need not fit wholly in the viewport. Measure after
+    // bringing the click target into view, not before Playwright auto-scrolls it.
+    await photoButton.scrollIntoViewIfNeeded();
     const before = await content.evaluate((element) => element.scrollTop);
     expect(before).toBeGreaterThan(1000);
 
-    await card.getByRole('button', { name: 'View Scroll Position Product 25' }).click();
+    await photoButton.click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await expect.poll(() => content.evaluate((element) => element.scrollTop)).toBe(before);
     await page.getByRole('button', { name: 'Close' }).click();
