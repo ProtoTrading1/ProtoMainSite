@@ -1,3 +1,4 @@
+import { attachSchoolCollectionPolicy } from './_school-collection-policy.js';
 import { isNewShowroomArrival } from '../lib/showroom-new-arrivals.mjs';
 import {attachBallsProducts} from './_834-family.js';
 import {stockUnitComparisonKey} from '../lib/stock-unit-comparison.mjs';
@@ -534,7 +535,7 @@ export default async function handler(req, res) {
 
       res.setHeader('Cache-Control', 'private, no-store');
       res.setHeader('Content-Type', 'application/json');
-      return res.status(200).json(await withSarongiAvailability(await refreshCatalogueStock(await attachBallsProducts(await applyFloralLiveStock(await attachPreservedMoveGalleries(await attachArchivePublicationGalleries(products,()=>createStockClient({legacyServiceRole:true}),'website'))),{client:()=>createStockClient({legacyServiceRole:true})})), supabase));
+      return res.status(200).json(attachSchoolCollectionPolicy(await withSarongiAvailability(await refreshCatalogueStock(await attachBallsProducts(await applyFloralLiveStock(await attachPreservedMoveGalleries(await attachArchivePublicationGalleries(products,()=>createStockClient({legacyServiceRole:true}),'website'))),{client:()=>createStockClient({legacyServiceRole:true})})), supabase)));
     }
 
     // Full-catalogue request: the expensive path, and the one worth versioning.
@@ -570,7 +571,7 @@ export default async function handler(req, res) {
       const cached = catalogueBuild.peek(baseEtag);
       if (cached) {
         res.setHeader('Content-Type', 'application/json');
-        return res.status(200).json(await withSarongiAvailability(await refreshCatalogueStock(await attachBallsProducts(await applyFloralLiveStock(cached),{client:()=>createStockClient({legacyServiceRole:true})})), supabase));
+        return res.status(200).json(attachSchoolCollectionPolicy(await withSarongiAvailability(await refreshCatalogueStock(await attachBallsProducts(await applyFloralLiveStock(cached),{client:()=>createStockClient({legacyServiceRole:true})})), supabase)));
       }
     }
 
@@ -626,7 +627,7 @@ export default async function handler(req, res) {
       ? await catalogueBuild.get(`W/"cat-${version.stamp}-christmas-pens-serviettes-galleries-floral-live-tassel-clay-variants-v6${MOVE_GALLERY_CACHE_TAG}"`, buildProducts)
       : await buildProducts();
     res.setHeader('Content-Type', 'application/json');
-    return res.status(200).json(await withSarongiAvailability(await refreshCatalogueStock(await attachBallsProducts(await applyFloralLiveStock(products),{client:()=>createStockClient({legacyServiceRole:true})})), supabase));
+    return res.status(200).json(attachSchoolCollectionPolicy(await withSarongiAvailability(await refreshCatalogueStock(await attachBallsProducts(await applyFloralLiveStock(products),{client:()=>createStockClient({legacyServiceRole:true})})), supabase)));
   } catch (err) {
     console.error('products api error:', err);
     return res.status(err.code === 'CATALOGUE_BUSY' ? 503 : 500).json({ error: err.message || 'Failed to fetch products' });

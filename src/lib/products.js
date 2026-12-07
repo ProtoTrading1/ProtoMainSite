@@ -1,5 +1,6 @@
 import {scrubCachedShowroomStock} from './catalogueStockFreshness.js';
 import { fuzzyFilter } from './fuzzySearch';
+import { filterSchoolCollection } from './schoolCollection.js';
 import { applyCollection } from './collectionFilter.js';
 import { sortNewArrivals } from './newArrivalOrder.js';
 import { isIdentifierQuery } from './identifierNormalize';
@@ -705,6 +706,9 @@ export async function fetchProductPage({
   searchQuery = '',
   categoryPath = [],
   collection = 'all',
+  schoolCategory = 'all',
+  schoolBookType = 'all',
+  schoolAvailability = 'available',
   sort = DEFAULT_SORT,
   specialIds = null,
   inStockOnly = false,
@@ -757,10 +761,11 @@ export async function fetchProductPage({
           getAllCached().catch(() => products));
         products = expandBarcodeSiblings(pool, products);
       }
-      if (collection === 'just-added') products = applyCollection(products, collection);
+      if (['just-added', 'back-to-school'].includes(collection)) products = applyCollection(products, collection);
       products = applyInStockFilter(products, inStockOnly);
       products = groupProductsByBarcode(products);
       products = spotlightChristmasPenCode(products, searchQuery);
+      if (collection === 'back-to-school') products = filterSchoolCollection(products, { category: schoolCategory, bookType: schoolBookType, availability: schoolAvailability, prioritizeMotarro: normalizedSort === 'featured' });
       const total = products.length;
       const from = (page - 1) * pageSize;
       return {
@@ -788,7 +793,7 @@ export async function fetchProductPage({
     products = applyPathFilter(products, categoryPath);
   }
   if (hasSearch) products = expandBarcodeSiblings(pool, fuzzyFilter(products, searchQuery), searchQuery);
-  if (collection === 'just-added') products = applyCollection(products, collection);
+  if (['just-added', 'back-to-school'].includes(collection)) products = applyCollection(products, collection);
 
   if (normalizedSort === 'featured' && collection === 'just-added' && !hasSearch) {
     products = sortNewArrivals(products);
@@ -803,6 +808,7 @@ export async function fetchProductPage({
   products = applyInStockFilter(products, inStockOnly);
   products = groupProductsByBarcode(products);
   products = spotlightChristmasPenCode(products, searchQuery);
+  if (collection === 'back-to-school') products = filterSchoolCollection(products, { category: schoolCategory, bookType: schoolBookType, availability: schoolAvailability, prioritizeMotarro: normalizedSort === 'featured' });
 
   const total = products.length;
   const from = (page - 1) * pageSize;
@@ -824,7 +830,7 @@ function collectTaxonomyNavPaths(nodes, prefix = [], out = []) {
   return out;
 }
 
-export async function fetchCategoryCounts({ collection = 'all', inStockOnly = false } = {}) {
+export async function fetchCategoryCounts({ collection = 'all', inStockOnly = false, schoolCategory = 'all', schoolBookType = 'all', schoolAvailability = 'available' } = {}) {
   let products = await getAllCached();
   const tree = getActiveTaxonomy();
   let byTree = _categoryCountsMemo.get(products);
@@ -837,13 +843,14 @@ export async function fetchCategoryCounts({ collection = 'all', inStockOnly = fa
     byScope = new Map();
     byTree.set(tree, byScope);
   }
-  const scopeKey = `${collection}|${inStockOnly ? '1' : '0'}`;
+  const scopeKey = `${collection}|${inStockOnly ? '1' : '0'}|${schoolCategory}|${schoolBookType}|${schoolAvailability}`;
   const memoized = byScope.get(scopeKey);
   if (memoized) return memoized;
 
   products = applyCollection(products, collection);
   products = applyInStockFilter(products, inStockOnly);
   products = groupProductsByBarcode(products);
+  if (collection === 'back-to-school') products = filterSchoolCollection(products, { category: schoolCategory, bookType: schoolBookType, availability: schoolAvailability });
   const counts = { '': products.length };
 
   // Count in one pass over products and their path prefixes. The old shape

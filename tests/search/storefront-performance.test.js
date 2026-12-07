@@ -13,7 +13,7 @@ const productCardSrc = readFileSync(join(root, 'src/components/ProductCard.jsx')
 test('category counts are independent from browse, page, search and sort changes', () => {
   assert.match(
     appSrc,
-    /fetchCategoryCounts\(\{ collection: activeCollection, inStockOnly \}\)[\s\S]*?\}, \[activeCollection, categories, inStockOnly, catalogRefreshKey\]\);/,
+    /fetchCategoryCounts\(\{ collection: activeCollection, inStockOnly, schoolCategory: refinements.schoolCategory, schoolBookType: refinements.schoolBookType, schoolAvailability: refinements.schoolAvailability \}\)[\s\S]*?\}, \[activeCollection, categories, inStockOnly, catalogRefreshKey, refinements.schoolCategory, refinements.schoolBookType, refinements.schoolAvailability\]\);/,
     'counts refresh only when catalogue scope or taxonomy changes',
   );
   assert.equal(

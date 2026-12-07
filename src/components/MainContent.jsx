@@ -4,6 +4,7 @@ import {
   LoaderCircle,
   Search,
 } from 'lucide-react';
+import SchoolCollectionNav from './SchoolCollectionNav';
 import ProductCard from './ProductCard';
 import { ProductGridSkeleton } from './ProductCardSkeleton';
 import CategoryLanding from './CategoryLanding';
@@ -23,6 +24,7 @@ function specialForProduct(product, specialsMap) {
 }
 
 const PRIORITY_CHUNK_SIZE = 16;
+const EMPTY_INSTORE_SEARCH = { query: '', products: [], total: 0, loading: false, error: false };
 
 export default function MainContent({
   products,
@@ -55,11 +57,15 @@ export default function MainContent({
   onSearchProductClick = null,
   inStockOnly = false,
   onResetFilters = () => {},
+  onSchoolFilter = () => {},
+  onSchoolReset = () => {},
   refinements = {},
   journeyPrompt = null,
-  instoreSearch = { query: '', products: [], total: 0, loading: false, error: false },
+  instoreSearch: unscopedInstoreSearch = EMPTY_INSTORE_SEARCH,
   onViewAllInstore = () => {},
 }) {
+  // Hidden cross-catalogue results must not alter this collection's empty state or announcements.
+  const instoreSearch = activeCollection === 'back-to-school' ? EMPTY_INSTORE_SEARCH : unscopedInstoreSearch;
   const [showDelayedSkeleton, setShowDelayedSkeleton] = useState(false);
   const [isGridMuted, setIsGridMuted] = useState(false);
   const [isGridFadeIn, setIsGridFadeIn] = useState(false);
@@ -200,7 +206,7 @@ export default function MainContent({
 
   useEffect(() => {
     if (catalogueError) {
-      setResultsAnnouncement(activeCollection === 'just-added' ? 'Just Added is unavailable. Retry to load this collection.' : 'The main catalogue is unavailable. Retry to complete your search.');
+      setResultsAnnouncement(activeCollection === 'back-to-school' ? 'Back to School is unavailable. You can browse all products.' : activeCollection === 'just-added' ? 'Just Added is unavailable. Retry to load this collection.' : 'The main catalogue is unavailable. Retry to complete your search.');
       return;
     }
     if (loading || (searchKey && instoreSearch.loading)) {
@@ -348,6 +354,8 @@ export default function MainContent({
         </div>
       )}
 
+      {activeCollection === 'back-to-school' && <SchoolCollectionNav refinements={refinements} onFilter={onSchoolFilter} onReset={onSchoolReset} />}
+
       {searchQuery && (
         <div className="active-search-bar">
           <span className="active-search-label">Searching for</span>
@@ -376,9 +384,10 @@ export default function MainContent({
 
       {catalogueError ? (
         <div className="empty-state" role="alert">
-          <h3>{activeCollection === 'just-added' ? "We couldn't load Just Added." : 'We couldn’t load the main catalogue.'}</h3>
-          <p>Check your connection, then try again. Your search and basket are still here.</p>
-          <button onClick={onRetryCatalogue} type="button">{activeCollection === 'just-added' ? 'Retry Just Added' : 'Retry catalogue'}</button>
+          <h3>{activeCollection === 'back-to-school' ? 'Back to School is not available yet.' : activeCollection === 'just-added' ? "We couldn't load Just Added." : 'We couldn’t load the main catalogue.'}</h3>
+          <p>{activeCollection === 'back-to-school' ? 'Please try again later or browse all products. Your basket is still here.' : 'Check your connection, then try again. Your search and basket are still here.'}</p>
+          {activeCollection === 'back-to-school' && <button onClick={() => onShortcut('start')} type="button">Browse all products</button>}
+          <button onClick={onRetryCatalogue} type="button">{activeCollection === 'back-to-school' ? 'Retry Back to School' : activeCollection === 'just-added' ? 'Retry Just Added' : 'Retry catalogue'}</button>
         </div>
       ) : shouldShowSkeleton ? (
         <ProductGridSkeleton count={12} />
@@ -394,7 +403,7 @@ export default function MainContent({
             {searchRecoveryTerms(searchQuery).map(term => <a key={term} href={`/#/?q=${encodeURIComponent(term)}`} style={{ marginRight: 12 }}>{term}</a>)}
           </p>}
           {searchQuery && <p><a href="/#/">Browse all products</a></p>}
-          <button onClick={onResetFilters} type="button">
+          <button onClick={activeCollection === 'back-to-school' ? onSchoolReset : onResetFilters} type="button">
             Reset Filters
           </button>
         </div>
@@ -454,7 +463,7 @@ export default function MainContent({
         </>
       )}
 
-      {searchQuery && (
+      {searchQuery && activeCollection !== 'back-to-school' && (
         <section className="catalog-instore-results" aria-labelledby="catalog-instore-title">
           <div className="catalog-instore-heading"><div><span>INSTORE PRODUCTS</span><h2 id="catalog-instore-title">More matching products across Proto</h2><p>{catalogueError ? 'Main catalogue unavailable' : loading ? 'Searching the main catalogue…' : `${resultsTotal.toLocaleString()} in the main catalogue`}{!instoreSearch.loading && <> · {instoreSearch.error ? 'Instore results unavailable' : `${instoreSearchTotal.toLocaleString()} additional Instore matches. Orders are requests; availability is confirmed when packing.`}</>}</p></div>{instoreSearchTotal > 0 && <button type="button" onClick={onViewAllInstore}>See all {instoreSearchTotal.toLocaleString()} Instore matches</button>}</div>
           {instoreSearch.loading && <div className="catalog-instore-status catalog-instore-status--searching" role="status" aria-live="polite" aria-atomic="true"><LoaderCircle className="catalog-instore-spinner" size={26} aria-hidden="true"/><div><strong>Searching Instore…</strong><p>Checking matches for “{searchQuery}”. Main catalogue results remain available.</p></div></div>}
