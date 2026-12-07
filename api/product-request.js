@@ -8,6 +8,17 @@ export const config = {
 
 const MAX_IMAGE_BASE64 = 7 * 1024 * 1024; // ~5MB decoded
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+const IMAGE_EXTENSIONS = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif' };
+
+export function productRequestAttachmentName(imageName, detectedType) {
+  const extension = IMAGE_EXTENSIONS[detectedType];
+  if (!extension) throw new Error('Unsupported attachment type');
+  const filename = String(imageName || '').split(/[\\/]/).pop();
+  const stem = filename.replace(/\.[^.]*$/, '').replace(/[^a-zA-Z0-9._-]/g, '_').replace(/^\.+/, '') || 'reference-image';
+  // Brevo determines attachment format from the suffix. Truncate only the stem,
+  // then append the extension verified from the image bytes, never the filename.
+  return `${stem.slice(0, 80 - extension.length)}${extension}`;
+}
 
 function detectedImageType(buffer) {
   if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) return 'image/jpeg';
@@ -84,7 +95,7 @@ export default async function handler(req, res) {
     <p><em>Reference image attached.</em></p>
   `;
 
-  const safeAttachmentName = String(imageName || 'reference-image.jpg').replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 80);
+  const safeAttachmentName = productRequestAttachmentName(imageName, imageCheck.detectedType);
   const attachment = [{
     content: imageBase64,
     name: safeAttachmentName,
