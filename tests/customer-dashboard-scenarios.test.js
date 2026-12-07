@@ -195,7 +195,8 @@ test('the journey prompt keeps first-name copy and excludes retired approval/ban
   assert.match(app, /useSearchTip/);
   assert.match(app, /hashNavigate\(\['instore-products'\]\)/);
   assert.doesNotMatch(prompt, /main-site-banner\.jpg|site-hero-banner/);
-  assert.match(app, /addEventListener\('pointerdown', dismissAfterOutsideInteraction/);
+  assert.match(app, /addEventListener\('click', dismissAfterOutsideInteraction/);
+  assert.doesNotMatch(app, /addEventListener\('pointerdown', dismissAfterOutsideInteraction/);
   assert.doesNotMatch(app, /customerJourney\.presentation === 'basket'\) return undefined/);
   assert.equal(fs.existsSync(new URL('../public/main-site-banner.jpg', import.meta.url)), false);
 });

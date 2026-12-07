@@ -1770,8 +1770,11 @@ export default function App({
       if (event.target?.closest?.('.customer-journey-prompt')) return;
       dismissCustomerJourney();
     };
-    window.addEventListener('pointerdown', dismissAfterOutsideInteraction, { passive: true });
-    return () => window.removeEventListener('pointerdown', dismissAfterOutsideInteraction);
+    // Let the clicked control handle its action before removing an inline
+    // prompt. Dismissing on pointerdown moved "See all" between mouse-down
+    // and mouse-up, so the browser never delivered the button's click.
+    window.addEventListener('click', dismissAfterOutsideInteraction, { passive: true });
+    return () => window.removeEventListener('click', dismissAfterOutsideInteraction);
   }, [customerJourney, dismissCustomerJourney]);
 
   useEffect(() => {

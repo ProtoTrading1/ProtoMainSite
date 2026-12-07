@@ -10,6 +10,25 @@ import { loadLiveInstoreCatalogue, serveStoredCatalogue } from '../api/extended-
 
 const PAGE_SIZE = 24;
 
+test('stone search supplements old eligible snapshots even when literal matches already exist', async () => {
+  const products = [
+    { sku: '8613000635', title: 'S/PRECIOUS STONES 2mm', tokens: ' s preciou stone 2mm ' },
+    { sku: '8613000179', title: 'S/PRECIOUS CHIPS AMETHYST 5*8mm', tokens: ' s preciou chip amethyst 5 8mm ' },
+    { sku: '8613100165', title: 'HOWLITE STARFISH 15mm', tokens: ' howlite starfish 15mm ' },
+    { sku: 'OTHER', title: 'NOTEBOOK', tokens: ' notebook ' },
+  ];
+  const client = stubStockClient({ instore_catalogue: products.map(p => ({
+    sku: p.sku, payload: { sku: p.sku, title: p.title },
+    discovery_group: 'Beads & jewellery making', search_tokens: p.tokens,
+  })) });
+  const candidates = await readCatalogueSearchCandidates(client, { query: 'stones' });
+  assert.deepEqual(candidates.filter(p => matchesInstoreSearch(p, 'stones')).map(p => p.sku).sort(), products.slice(0, 3).map(p => p.sku).sort());
+  const amethyst = await readCatalogueSearchCandidates(client, { query: 'amethyst stones' });
+  assert.deepEqual(amethyst.filter(p => matchesInstoreSearch(p, 'amethyst stones')).map(p => p.sku), ['8613000179']);
+  assert.deepEqual(await readCatalogueSearchCandidates(client, { query: 'stones', category: 'Soft toys' }), []);
+  assert.deepEqual(await readCatalogueSearchCandidates(stubStockClient({ instore_catalogue: [] }), { query: 'stones' }), [], 'never reads the source index to manufacture missing listings');
+});
+
 test('stored catalogue returns eligible three-letter SKU prefix matches', async () => {
   const products = [{ sku: 'KBRA3006', title: 'BRACELET' }, { sku: 'KNEC3006', title: 'NECKLACE' }];
   const client = stubStockClient({ instore_catalogue: products.map(payload => ({
