@@ -100,6 +100,7 @@ export default async function handler(req, res) {
     content: imageBase64,
     name: safeAttachmentName,
   }];
+  const recipientEmail = process.env.ORDER_TO_EMAIL || 'online@proto.co.za';
 
   try {
     const resp = await fetch('https://api.brevo.com/v3/smtp/email', {
@@ -114,7 +115,10 @@ export default async function handler(req, res) {
           name: process.env.BREVO_SENDER_NAME || 'Proto Portal',
           email: process.env.BREVO_SENDER_EMAIL || 'online@proto.co.za',
         },
-        to: [{ email: process.env.ORDER_TO_EMAIL || 'online@proto.co.za', name: 'Proto Trading' }],
+        to: [{ email: recipientEmail, name: 'Proto Trading' }],
+        cc: recipientEmail.trim().toLowerCase() === 'george@proto.co.za'
+          ? undefined
+          : [{ email: 'george@proto.co.za', name: 'George' }],
         replyTo: access.user.email ? { email: access.user.email } : undefined,
         subject: `Product Request — ${String(description).slice(0, 60)}`,
         htmlContent: bodyHtml,

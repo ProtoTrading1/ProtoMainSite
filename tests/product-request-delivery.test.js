@@ -4,11 +4,12 @@ import handler from '../api/product-request.js';
 
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=';
 
-function fixture(t, { approved = true, authenticated = true } = {}) {
+function fixture(t, { approved = true, authenticated = true, recipient = 'online@proto.co.za' } = {}) {
   const env = {
     VITE_SUPABASE_URL: 'https://product-request-test.invalid',
     SUPABASE_SERVICE_ROLE_KEY: 'synthetic-service-key',
     BREVO_API_KEY: 'synthetic-mail-key',
+    ORDER_TO_EMAIL: recipient,
   };
   const previous = Object.fromEntries(Object.keys(env).map(key => [key, process.env[key]]));
   Object.assign(process.env, env);
@@ -53,6 +54,16 @@ test('the actual request handler delivers a long-filename PNG without losing its
   assert.match(sent[0].attachment[0].name, /\.png$/);
   assert.equal(sent[0].attachment[0].content, png);
   assert.equal(sent[0].replyTo.email, 'buyer@example.invalid');
+  assert.deepEqual(sent[0].to, [{ email: 'online@proto.co.za', name: 'Proto Trading' }]);
+  assert.deepEqual(sent[0].cc, [{ email: 'george@proto.co.za', name: 'George' }]);
+});
+
+test('George is not duplicated when already configured as the main recipient', async t => {
+  const { req, res, sent } = fixture(t, { recipient: 'George@proto.co.za' });
+  await handler(req, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(sent[0].to[0].email, 'George@proto.co.za');
+  assert.equal(sent[0].cc, undefined);
 });
 
 test('an extensionless PNG also receives its verified file extension', async t => {
