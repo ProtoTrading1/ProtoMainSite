@@ -3,6 +3,28 @@ import { catalogueProducts, installAccessibilityServices, signInCatalogue } from
 import { instorePage } from '../lib/instore-page.mjs';
 import { stoneProducts } from '../tests/fixtures/stone-search-products.mjs';
 
+test('an outside control that stops click propagation still works and dismisses the shopping reminder', async ({ page, context }) => {
+  await installAccessibilityServices(context, { cartItems: [{ product: catalogueProducts[0], qty: 2 }] });
+  await signInCatalogue(page);
+  const reminder = page.locator('.customer-journey-prompt--basket');
+  await expect(reminder).toBeVisible();
+  // Isolated event probe for the same bubbling stop used by popup/cart panels.
+  // Its native action must finish before the real App removes the reminder.
+  await page.evaluate(() => {
+    const control = document.createElement('button');
+    control.textContent = 'Fixture control stopping propagation';
+    control.style.cssText = 'position:fixed;top:200px;left:20px;z-index:999999';
+    control.addEventListener('click', event => {
+      document.body.dataset.stoppedControlWorked = 'yes';
+      event.stopPropagation();
+    });
+    document.body.append(control);
+  });
+  await page.getByRole('button', { name: 'Fixture control stopping propagation' }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-stopped-control-worked', 'yes');
+  await expect(reminder).toHaveCount(0);
+});
+
 test('main search opens all stone matches and a material-only item keeps its code and notes in the saved basket', async ({ page, context }) => {
   const safety = await installAccessibilityServices(context, { cartItems: [{ product: catalogueProducts[0], qty: 2 }] });
   const products = [...stoneProducts, ...Array.from({ length: 25 }, (_, i) => ({
