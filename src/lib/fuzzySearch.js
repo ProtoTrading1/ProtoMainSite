@@ -1,5 +1,6 @@
 import {ballsAliasMatches,isBallsAlias} from '../../lib/834-customer-gallery.mjs';
 import { stoneSearchKeywords } from '../../lib/stone-search.mjs';
+import { isMeasurementText } from '../../lib/search-normalization.mjs';
 export const SEARCH_MIN_CONFIDENCE = 50;
 
 import {
@@ -33,7 +34,7 @@ const suggestionCache = new WeakMap();
 const datasetIndex = new WeakMap();
 
 function normalize(value) {
-  return String(value || '')
+  return normalizeSearchCompounds(value)
     .toLowerCase()
     .normalize('NFKD')
     .replace(/[^a-z0-9\s-]/g, ' ')
@@ -57,6 +58,7 @@ function words(text) {
 function significantWords(text) {
   const tokens = words(text);
   return tokens.filter((token, index) => token.length >= 2 || /^\d$/.test(token)
+    || (token === 't' && tokens[index + 1] === 'shirt')
     || (/^[a-z]$/.test(token) && /^(?:usb|type|class|grade|size)$/.test(tokens[index - 1] || '')));
 }
 
@@ -360,7 +362,7 @@ function scoreToken(index, token, allowCategory = true) {
 }
 
 function isBareModelQuery(query) {
-  return /^(?=.*[a-z])(?=.*\d)[a-z0-9]+$/i.test(String(query || '').trim());
+  return !isMeasurementText(query) && /^(?=.*[a-z])(?=.*\d)[a-z0-9]+$/i.test(String(query || '').trim());
 }
 
 function scoreIdentifierQuery(product, query, allowModelFallback = false) {
@@ -444,7 +446,7 @@ export function fuzzyFilter(products, query) {
   const minimumScore = variants.length > 1 ? SCORE.KEYWORD : SEARCH_MIN_CONFIDENCE;
   const isSoftToyFamily = searchQueryUsesFamily(query, 'soft toy');
   // A category named "Bags & wallets" must not make a backpack a wallet.
-  const objectQuery = ['wallet', 'handbag', 'backpack', 'notebook', 'hair clip', 'hair tie', 'paint brush', 'hair brush']
+  const objectQuery = ['wallet', 'handbag', 'backpack', 'notebook', 'hair clip', 'hair tie', 'paint brush', 'hair brush', 'gift bag', 'makeup brush', 'sticky note', 't shirt']
     .some((family) => searchQueryUsesFamily(query, family)) || /\bbags?\b/.test(intent.text);
 
   const candidateSet = new Set();
@@ -456,7 +458,8 @@ export function fuzzyFilter(products, query) {
 
   const yearIdentifier = /^20\d{2}$/.test(String(query).trim()) ? normalizeIdentifier(query) : null;
   const scored = [...candidateSet]
-    .filter((product) => !isSoftToyFamily || isSoftToyProduct(product))
+    .filter((product) => !isSoftToyFamily || isSoftToyProduct(product)
+      || (normalize(query).split(' ').length >= 3 && normalize(product.name || product.title) === normalize(query)))
     .map((product) => ({
       product,
       exactYearCode: yearIdentifier !== null && [...skuValues(product), ...barcodeValues(product)]
