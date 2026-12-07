@@ -421,7 +421,16 @@ function useShowroomStock(sourceProduct,modalOpen){
     if((!visible&&!modalOpen)||!targets.length)return undefined;let disposed=false,controller,pendingReads=0;
     if(automaticRead.current?.key!==targetKey)automaticRead.current={key:targetKey,admit:createStockRefreshGate()};
     const run=(force=false)=>{if(disposed||document.visibilityState==='hidden'||!automaticRead.current.admit({force}))return;setExpiryClock(Date.now());controller?.abort();controller=new AbortController();const current=controller;
-      setRecords(previous=>({...previous,...Object.fromEntries(targets.map(target=>[target.pool,{status:'checking',sourceCode:target.sourceCode,qty:null}]))}));
+      // A background refresh (interval, focus, or re-entering view) should not
+      // blank out stock the customer can already see. Keep the last verified
+      // record on screen while the new read is in flight; only show the
+      // "checking" placeholder before any data exists yet, or on an explicit
+      // manual retry, where the customer expects visible feedback.
+      setRecords(previous=>({...previous,...Object.fromEntries(targets.map(target=>{
+        const existing=previous[target.pool];
+        if(!force&&existing?.sourceCode===target.sourceCode&&existing.status==='verified')return [target.pool,existing];
+        return [target.pool,{status:'checking',sourceCode:target.sourceCode,qty:null}];
+      }))}));
       pendingReads=targets.length;
       for(const target of targets)readShowroomStock(target,{signal:current.signal,force}).then(value=>{if(!disposed&&!current.signal.aborted){setExpiryClock(Date.now());setRecords(previous=>({...previous,[target.pool]:value}));}},()=>{if(!disposed&&!current.signal.aborted)setRecords(previous=>({...previous,[target.pool]:{status:'unavailable',sourceCode:target.sourceCode,qty:null,checkedAt:null}}));}).finally(()=>{pendingReads--;});
     };
