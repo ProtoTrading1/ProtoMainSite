@@ -90,3 +90,14 @@ test('empty and error responses have different feedback and both end the searchi
   await expect(section(page)).not.toContainText('No additional Instore matches');
   await expect(section(page).locator('.catalog-instore-results-content')).toHaveAttribute('aria-busy', 'false');
 });
+
+test('school scope ignores hidden Instore matches in its empty state and announcement', async ({ page, context }) => {
+  await context.route('**/api/extended-range*', route => route.fulfill({ json: response([product], 7) }));
+  const loaded = page.waitForResponse(response => response.url().includes('/api/extended-range'));
+  await page.goto('/e2e/fixtures/combined-instore-search.html?school=1');
+  await loaded;
+  await expect(page.getByRole('heading', { name: 'No products match your current filters.' })).toBeVisible();
+  await expect(page.locator('.catalog-page > .sr-only[role="status"]')).toHaveText('No products match your current filters.');
+  await expect(page.locator('.catalog-instore-results')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Reset Filters', exact: true })).toBeVisible();
+});

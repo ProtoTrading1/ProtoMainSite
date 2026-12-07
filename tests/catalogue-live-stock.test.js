@@ -30,7 +30,7 @@ test('a catalogue beyond the source budget stays readable with unobserved rows u
 });
 test('all authenticated catalogue response branches refresh stock rather than returning metadata-only304',async()=>{
  const source=await readFile(new URL('../api/products.js',import.meta.url),'utf8');
- assert.equal((source.match(/json\(await withSarongiAvailability\(await refreshCatalogueStock\(/g)||[]).length,3);
+ assert.equal((source.match(/json\(attachSchoolCollectionPolicy\(await withSarongiAvailability\(await refreshCatalogueStock\(/g)||[]).length,3);
  assert.doesNotMatch(source,/status\(304\)/);
- assert.ok(source.indexOf('await requireApprovedCustomer(req, res)')<source.indexOf('json(await withSarongiAvailability(await refreshCatalogueStock('));
+ assert.ok(source.indexOf('await requireApprovedCustomer(req, res)')<source.indexOf('json(attachSchoolCollectionPolicy(await withSarongiAvailability(await refreshCatalogueStock('));
 });

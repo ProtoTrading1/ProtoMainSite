@@ -1,0 +1,12 @@
+.school-nav { background: #7f1d1d; color: white; border: 0; border-radius: 6px; min-height: 44px; padding: 10px 12px; font: inherit; font-weight: 700; cursor: pointer; text-align: left; }
+.app-header--premium .header-nav-btn.school-nav { color: white; background: #7f1d1d; }
+.school-nav:focus-visible, .school-collection button:focus-visible, .school-collection select:focus-visible { outline: 3px solid #b88b3c; outline-offset: 3px; }
+.school-collection { border: 1px solid #e3d9c8; border-radius: 12px; padding: 20px; margin: 0 0 24px; background: #fffcf6; color: #292524; }
+.school-intro strong { color: #7f1d1d; }
+.school-intro p, .school-stock-note { line-height: 1.6; font-size: 14px; }
+.school-categories { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.school-categories button, .school-stock-controls button, .school-stock-controls select { min-height: 44px; border: 1px solid #c8bda9; padding: 9px 12px; border-radius: 6px; background: white; color: #292524; font: inherit; font-size: 14px; cursor: pointer; }
+.school-categories button[aria-pressed="true"] { background: #7f1d1d; border-color: #7f1d1d; color: white; }
+.school-stock-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.school-stock-controls label { display: grid; gap: 5px; font-size: 14px; }
+@media(max-width: 600px) { .school-collection { padding: 14px; } .school-stock-controls, .school-stock-controls label, .school-stock-controls select { width: 100%; } .school-categories button { flex: 1 1 45%; } }

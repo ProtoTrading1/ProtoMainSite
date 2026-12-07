@@ -1,3 +1,4 @@
+import { parseHash } from './lib/hashRoute';
 import { instoreQuantityLimit } from '../lib/sarongi-instore-requests.mjs';
 import {AUTOMATIC_STOCK_REFRESH_MS,createStockRefreshGate} from './lib/stockRefreshPolicy.js';
 import {excelStockConfirmed} from '../lib/supplier-stock-confirmation.mjs';
@@ -229,6 +230,7 @@ function collectionLabel(collection) {
   if (collection === 'hot') return 'Hot Sellers';
   if (collection === 'clearance') return 'Clearance Stock';
   if (collection === 'specials') return "This Week's Specials";
+  if (collection === 'back-to-school') return 'Back to School';
   if (collection === 'just-added') return 'Just Added';
   if (collection === 'instock') return 'In Stock';
   if (collection === 'soldout') return 'Out of Stock';
@@ -288,9 +290,9 @@ export default function App({
   const navigateForSearch = useCallback((newPath, newRefinements) => {
     const collection = refinements.collection;
     const next = collection && !['instore-products', 'extended-range'].includes(newPath[0])
-      ? { ...newRefinements, collection } : newRefinements;
+      ? { ...newRefinements, collection, ...(collection === 'back-to-school' ? { schoolCategory: refinements.schoolCategory || 'all', schoolBookType: refinements.schoolBookType || 'all', schoolAvailability: refinements.schoolAvailability || 'available' } : {}) } : newRefinements;
     hashNavigate(newPath, next, { scroll: true });
-  }, [hashNavigate, refinements.collection]);
+  }, [hashNavigate, refinements.collection, refinements.schoolCategory, refinements.schoolBookType, refinements.schoolAvailability]);
   useEffect(() => {
     setSearchQuery((current) => (current === routeSearchQuery ? current : routeSearchQuery));
   }, [routeSearchQuery]);
@@ -304,7 +306,7 @@ export default function App({
     [routeSearchQuery, catalogResultQuery, catalogProducts, catalogTotal],
   );
   const catalogueResultsPending = loading || routeSearchQuery.trim() !== catalogResultQuery.trim();
-  const instoreSearch = useInstoreSearch(searchQuery, { enabled: instoreAvailable });
+  const instoreSearch = useInstoreSearch(searchQuery, { enabled: instoreAvailable && refinements.collection !== 'back-to-school' });
   const visibleInstoreSearch = useMemo(() => {
     if (instoreSearch.query.trim() === routeSearchQuery.trim()) return instoreSearch;
     return {
@@ -387,7 +389,7 @@ export default function App({
   const pendingCheckoutStorageErrorRef = useRef(null);
   const checkoutSendingRef = useRef(false);
   const [clearedCartSnapshot, setClearedCartSnapshot] = useState(null);
-  const activeCollection = ['hot', 'clearance', 'specials', 'just-added', 'instock', 'soldout'].includes(refinements.collection)
+  const activeCollection = ['hot', 'clearance', 'specials', 'just-added', 'back-to-school', 'instock', 'soldout'].includes(refinements.collection)
     ? refinements.collection : 'all';
   const [catalogRefreshKey, setCatalogRefreshKey] = useState(0);
   const [reorderModal, setReorderModal] = useState(false);
@@ -1113,7 +1115,7 @@ export default function App({
   useEffect(() => {
     // Collection switches represent a new catalogue scope — restart pagination.
     setPage(1);
-  }, [activeCollection]);
+  }, [activeCollection, refinements.schoolCategory, refinements.schoolBookType, refinements.schoolAvailability]);
 
   // Graceful fallback for legacy/unknown category slugs (taxonomy changed):
   // if the first path segment isn't a known department, resolve to the
@@ -1129,12 +1131,14 @@ export default function App({
     setPage(nextPage);
   }, []);
 
-  const handleResetFilters = useCallback(() => {
+  const handleResetFilters = useCallback((keepSchoolCollection = false) => {
     setSearchQuery('');
     setSort(DEFAULT_SORT);
     setInStockOnly(false);
     setPage(1);
-    if (Object.keys(refinements).length > 0) {
+    if (keepSchoolCollection === true) {
+      hashNavigate([], { collection: 'back-to-school' }, { scroll: false });
+    } else if (Object.keys(refinements).length > 0) {
       hashNavigate(path, {}, { scroll: false });
     }
     try {
@@ -1247,7 +1251,7 @@ export default function App({
   // Refresh only when an input that can actually change a count changes.
   useEffect(() => {
     let cancelled = false;
-    void fetchCategoryCounts({ collection: activeCollection, inStockOnly })
+    void fetchCategoryCounts({ collection: activeCollection, inStockOnly, schoolCategory: refinements.schoolCategory, schoolBookType: refinements.schoolBookType, schoolAvailability: refinements.schoolAvailability })
       .then((nextCounts) => {
         if (!cancelled) setCounts(nextCounts);
       })
@@ -1256,7 +1260,7 @@ export default function App({
         // not clear otherwise valid counts or block the product page.
       });
     return () => { cancelled = true; };
-  }, [activeCollection, categories, inStockOnly, catalogRefreshKey]);
+  }, [activeCollection, categories, inStockOnly, catalogRefreshKey, refinements.schoolCategory, refinements.schoolBookType, refinements.schoolAvailability]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1303,6 +1307,9 @@ export default function App({
           searchQuery,
           categoryPath: path,
           collection: activeCollection,
+          schoolCategory: refinements.schoolCategory,
+          schoolBookType: refinements.schoolBookType,
+          schoolAvailability: refinements.schoolAvailability,
           sort,
           specialIds,
           inStockOnly,
@@ -1363,7 +1370,7 @@ export default function App({
       cancelled = true;
       if (cancelDeferredImageWarm) cancelDeferredImageWarm();
     };
-  }, [activeCollection, page, path, searchQuery, sort, categories, inStockOnly, catalogRefreshKey, specialsMap]);
+  }, [activeCollection, page, path, searchQuery, sort, categories, inStockOnly, catalogRefreshKey, specialsMap, refinements.schoolCategory, refinements.schoolBookType, refinements.schoolAvailability]);
 
   useEffect(() => {
     if (!routeSearchQuery.trim()) {
@@ -1664,7 +1671,7 @@ export default function App({
 
   const handleShortcut = (id) => {
     if (id === 'start') navigate([], {});
-    else if (['hot', 'clearance', 'specials', 'just-added', 'instock', 'soldout'].includes(id)) {
+    else if (['hot', 'clearance', 'specials', 'just-added', 'back-to-school', 'instock', 'soldout'].includes(id)) {
       navigate([], { collection: id });
     }
   };
@@ -2437,6 +2444,7 @@ export default function App({
         previousOrderItems={lastOrder?.items || []}
         onLogout={onLogout}
         onSpecials={() => handleShortcut('specials')}
+        onBackToSchool={() => handleShortcut('back-to-school')}
         onJustAdded={() => handleShortcut('just-added')}
         onInstoreProducts={() => navigate(['instore-products'])}
         onSearchAddToCart={(product, qty) => addToCart(product, qty)}
@@ -2515,6 +2523,11 @@ export default function App({
             inStockOnly={inStockOnly}
             searchActive={Boolean(routeSearchQuery.trim())}
             onSearchProductClick={handleSearchProductClick}
+            onSchoolFilter={(key, value) => {
+              const current = parseHash(window.location.hash);
+              hashNavigate(current.path, { ...current.refinements, [key]: value }, { scroll: false });
+            }}
+            onSchoolReset={() => handleResetFilters(true)}
             onResetFilters={handleResetFilters}
             refinements={catalogueRefinements}
             journeyPrompt={customerJourney?.presentation === 'basket' ? customerJourneyPrompt : null}
@@ -2623,6 +2636,7 @@ export default function App({
         onLogout={onLogout}
         onHome={() => { goHome(); setMobileMenuOpen(false); }}
         onSpecials={() => { handleShortcut('specials'); setMobileMenuOpen(false); }}
+        onBackToSchool={() => { handleShortcut('back-to-school'); setMobileMenuOpen(false); }}
         onJustAdded={() => { handleShortcut('just-added'); setMobileMenuOpen(false); }}
         onReorder={lastOrder ? () => { setReorderModal(true); setMobileMenuOpen(false); } : null}
         onInstoreProducts={() => { navigate(['instore-products']); setMobileMenuOpen(false); }}

@@ -987,4 +987,7 @@
   .app-header--premium .header-utilities { margin-left: 8px; gap: 4px; }
   .app-header--premium .header-nav { gap: 1px; }
   .app-header--premium .header-nav-btn { padding-inline: 3px; gap: 3px; font-size: 12px; }
+  /* Keep every named destination beside the basket on compact desktops.
+     Decorative icons can yield space without hiding a destination. */
+  .app-header--premium .header-nav-btn svg { display: none; }
 }
