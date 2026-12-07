@@ -4,6 +4,7 @@ import { isIdentifierQuery } from '../src/lib/identifierNormalize.js';
 import { readCompleteRows } from './_complete-rows.js';
 import { REVIEWED_OPTION_SKUS } from '../lib/instore-option-search.mjs';
 import { parseSearchQuery } from '../lib/search-language.mjs';
+import { needsStoneSearchCandidates } from '../lib/stone-search.mjs';
 
 // The stored Instore read model (migration 070, stock project). It holds the
 // products that already passed the image, price, stock and duplicate gates, so
@@ -204,6 +205,22 @@ export async function readCatalogueSearchCandidates(client, { query, category = 
           if (category) request = request.eq('discovery_group', category);
           return request;
         });
+      for (const row of rows) products.set(String(row.sku || row.payload?.sku || ''), row.payload);
+    }
+  }
+  // A partial literal result must not hide material-only stone descriptions.
+  // Read only the existing eligible snapshot: no index/source rows are added,
+  // and the normal matcher still enforces the query's material/size constraints.
+  if (needsStoneSearchCandidates(query)) {
+    const supplements = await Promise.all([
+      ['sku', '86130%'], ['sku', '86131%'], ['search_tokens', '%preciou%'], ['search_tokens', '% synthetic%'],
+    ].map(([column, pattern]) => readCompleteRows(() => {
+      let request = client.from('instore_catalogue').select('sku, payload', { count: 'exact' })
+        .like(column, pattern);
+      if (category) request = request.eq('discovery_group', category);
+      return request;
+    })));
+    for (const rows of supplements) {
       for (const row of rows) products.set(String(row.sku || row.payload?.sku || ''), row.payload);
     }
   }

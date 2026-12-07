@@ -1766,12 +1766,22 @@ export default function App({
 
   useEffect(() => {
     if (!customerJourney) return undefined;
+    let outsideClickTimer = null;
     const dismissAfterOutsideInteraction = (event) => {
       if (event.target?.closest?.('.customer-journey-prompt')) return;
-      dismissCustomerJourney();
+      if (outsideClickTimer !== null) window.clearTimeout(outsideClickTimer);
+      outsideClickTimer = window.setTimeout(dismissCustomerJourney, 0);
     };
-    window.addEventListener('pointerdown', dismissAfterOutsideInteraction, { passive: true });
-    return () => window.removeEventListener('pointerdown', dismissAfterOutsideInteraction);
+    // Let the clicked control handle its action before removing an inline
+    // prompt. Dismissing on pointerdown moved "See all" between mouse-down
+    // and mouse-up, so the browser never delivered the button's click.
+    // Capture also observes popup/cart panels that stop bubbling. Deferral
+    // keeps their own click action ahead of the reminder's layout change.
+    window.addEventListener('click', dismissAfterOutsideInteraction, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener('click', dismissAfterOutsideInteraction, true);
+      if (outsideClickTimer !== null) window.clearTimeout(outsideClickTimer);
+    };
   }, [customerJourney, dismissCustomerJourney]);
 
   useEffect(() => {
