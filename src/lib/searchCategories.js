@@ -1,8 +1,8 @@
-import { parseSearchQuery, searchQueryVariants } from '../../lib/search-language.mjs';
+import { parseSearchQuery, searchQueryVariants, normalizeSearchCompounds, singularizeSearchWord } from '../../lib/search-language.mjs';
 import { isIdentifierQuery } from './identifierNormalize.js';
 
-const words = (value) => String(value).toLowerCase().replace(/[^a-z0-9\s]/g, ' ')
-  .split(/\s+/).filter(Boolean).map((word) => word.length > 3 ? word.replace(/s$/, '') : word);
+const words = (value) => normalizeSearchCompounds(value).toLowerCase().replace(/[^a-z0-9\s]/g, ' ')
+  .split(/\s+/).filter(Boolean).map(singularizeSearchWord);
 
 /** Category navigation, not a promise of product availability or filter counts. */
 export function matchSearchCategories(categories, query, limit = 6) {

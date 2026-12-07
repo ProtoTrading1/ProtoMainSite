@@ -5,6 +5,7 @@ import { readCompleteRows } from './_complete-rows.js';
 import { REVIEWED_OPTION_SKUS } from '../lib/instore-option-search.mjs';
 import { parseSearchQuery } from '../lib/search-language.mjs';
 import { needsStoneSearchCandidates } from '../lib/stone-search.mjs';
+import { searchCandidatePattern } from '../lib/search-normalization.mjs';
 
 // The stored Instore read model (migration 070, stock project). It holds the
 // products that already passed the image, price, stock and duplicate gates, so
@@ -68,12 +69,8 @@ export function catalogueSearchPatterns(query) {
 
 export function catalogueSearchPatternSets(query) {
   const sets = searchTermSets(query);
-  // Existing eligible snapshots may predate compound normalization. Read both
-  // token spellings until their ordinary refresh; never rewrite source rows.
-  const compounds = new Map([['keyring', ['key', 'ring']], ['notebook', ['note', 'book']], ['tablecloth', ['table', 'cloth']], ['christmas', ['christma']]]);
-  const legacy = sets.map(terms => terms.flatMap(term => compounds.get(term) || [term]));
-  return [...new Map([...sets, ...legacy].map(terms => [terms.join(' '), terms])).values()]
-    .map((terms) => [...new Set(terms)].map((term) => `% ${term}%`));
+  const patterns = sets.map(terms => [...new Set(terms.map(searchCandidatePattern))]);
+  return [...new Map(patterns.map(set => [set.join('|'), set])).values()];
 }
 
 // sort_index is the default (no search term) customer ordering, so the

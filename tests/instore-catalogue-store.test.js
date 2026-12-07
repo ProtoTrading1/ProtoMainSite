@@ -10,6 +10,39 @@ import { loadLiveInstoreCatalogue, serveStoredCatalogue } from '../api/extended-
 
 const PAGE_SIZE = 24;
 
+test('new compound and abbreviation searches cover old and fresh eligible snapshot spellings together', async () => {
+  const examples = [
+    ['ear rings', 'METAL E/RING CLIP ON', 'EARRINGS', ' metal e ring clip on ', ' earring '],
+    ['stainless steel', 'CHEESE SHAVER S/STEEL', 'STAINLESS STEEL FORK', ' cheese shaver s steel ', ' stainless steel fork '],
+    ['make up brushes', 'MAKE UP BRUSH', 'MAKEUP BRUSH', ' make up brush ', ' makeup brush '],
+    ['giftbags', 'GIFTBAG FEATHER', 'GIFT BAG FLOWER', ' giftbag feather ', ' gift bag flower '],
+    ['ear phones', 'EARPHONES', 'EAR PHONES', ' earphone ', ' ear phone '],
+    ['blue tooth', 'BLUE TOOTH SPEAKER', 'BLUETOOTH EARPHONES', ' blue tooth speaker ', ' bluetooth earphone '],
+    ['pencilcase', 'PENCILCASE', 'PENCIL CASE', ' pencilcase ', ' pencil case '],
+  ];
+  for (const [query, oldTitle, freshTitle, oldTokens, freshTokens] of examples) {
+    const payloads = [oldTitle, freshTitle].map((title, i) => ({ sku: `CACHE-${i}`, title }));
+    const client = stubStockClient({ instore_catalogue: payloads.map((payload, i) => ({
+      sku: payload.sku, payload, discovery_group: 'Eligible category', search_tokens: i ? freshTokens : oldTokens,
+    })) });
+    const candidates = await readCatalogueSearchCandidates(client, { query });
+    assert.deepEqual(candidates.filter(p => matchesInstoreSearch(p, query)).map(p => p.sku).sort(), ['CACHE-0', 'CACHE-1'], query);
+    assert.deepEqual(await readCatalogueSearchCandidates(client, { query, category: 'Wrong category' }), []);
+  }
+});
+
+test('stored capacity and dimension-only requests use the same structured interpretation as the live collection', async () => {
+  const rows = ['GLASS JAR 1L', 'GLASS JAR 500ML', 'CANVAS 20×30CM', 'CANVAS 20×40CM'].map((title, i) => ({
+    ...sourceRows(1)[0], sku: `MEASURE-${i}`, title, original_description: title, available_stock: 30,
+  }));
+  const { client } = await seededClient({ rows });
+  for (const [query, sku] of [['1000ml', 'MEASURE-0'], ['jar 100cl', 'MEASURE-0'], ['20cm x 30cm', 'MEASURE-2']]) {
+    const stored = await serveStoredCatalogue(client, { query, category: '', page: 1, from: 0, includeCatalogue: false });
+    assert.ok(stored.body, query);
+    assert.deepEqual(stored.body.products.map(p => p.sku), [sku], query);
+  }
+});
+
 test('stone search supplements old eligible snapshots even when literal matches already exist', async () => {
   const products = [
     { sku: '8613000635', title: 'S/PRECIOUS STONES 2mm', tokens: ' s preciou stone 2mm ' },

@@ -1,3 +1,4 @@
+import { isMeasurementText } from '../../lib/search-normalization.mjs';
 /** Canonical form for SKU/barcode identifier matching (not text search). */
 export function normalizeIdentifier(value) {
   return String(value || '')
@@ -17,12 +18,16 @@ export function isIdentifierQuery(query) {
 
   const labelled = /^(?:sku|item\s*code|product\s*code|code|barcode)\s*[:#-]?\s*(.+)$/i.exec(raw);
   const candidate = labelled ? labelled[1].trim() : raw;
+  if (labelled) {
+    const labelledId = normalizeIdentifier(candidate);
+    return labelledId.length >= 4 && /^[A-Z0-9_./-]+$/i.test(candidate);
+  }
 
   // Measurements, page sizes and prices are customer language even though
   // they combine letters and digits. They must continue through normal text
   // and structured-intent search instead of the exact-code path.
   if (/^(?:r|zar)\s*\d/i.test(candidate)) return false;
-  if (/^\d+(?:[.,]\d+)?\s*(?:mm|cm|m|ml|l|g|kg)$/i.test(candidate)) return false;
+  if (isMeasurementText(candidate)) return false;
   if (/^[a-z]\d+\s+\S/i.test(candidate)) return false;
 
   // Four-digit years are also title words. Exact identifier scoring still wins.
@@ -31,8 +36,6 @@ export function isIdentifierQuery(query) {
   const id = normalizeIdentifier(candidate);
   if(id==='834')return true;
   if (id.length < 4 || !/^[A-Z0-9]+$/.test(id)) return false;
-
-  if (labelled) return /^[A-Z0-9_./-]+$/i.test(candidate);
 
   // A split numeric barcode is still an identifier. Other multi-word input
   // is ordinary language (for example "pack of 12"), never a code lookup.
