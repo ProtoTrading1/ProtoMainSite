@@ -69,7 +69,7 @@ for (const [file, hash] of [
   ['lib/cat07-order-preview.mjs', 'de3c4c8482e94234263fa4e6c645d265f1bc8635d864c8b9466403d9d148b688'],
   ['lib/cat07-reviewed-views.json', 'd9a65530c70e5ab021aa1cbf54ef2fed5a79daf79cb6416eab609852d092ee22'],
   ['lib/instore-option-search.mjs', '9c8643250ad4b9ef9c5eabe3df7ea3b2ca7904d43b81a20af53b296d6d7a9b90'],
-  ['lib/instore-discovery.mjs', '782b05810d98a0a696f798e8e83f20f56eb2b6c288006cce9364162fc8eb8da5'],
+  ['lib/instore-discovery.mjs', '1457a952e3c66312ed10aa5601c47e8237aef3b5e532b23a0fd7730e931612e2'],
   ['lib/search-language.mjs', '8a2837668bdc1b8bb2f82435707a8e726329f38b3b0dc461c50d52b36fe3e0c1'],
   ['lib/search-normalization.mjs', 'ca2ffd8fdefd812d3721ab8b578071dbb0ea8ee1402b6301a4f4a3790cb60670'],
   ['src/lib/identifierNormalize.js', '4c8732b44c9d8282bf7b634afb372a4c37a3cced8747dd9fd98a7574fabd1e9f'],

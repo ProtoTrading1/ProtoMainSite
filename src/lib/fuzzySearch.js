@@ -459,7 +459,7 @@ export function fuzzyFilter(products, query) {
   const yearIdentifier = /^20\d{2}$/.test(String(query).trim()) ? normalizeIdentifier(query) : null;
   const scored = [...candidateSet]
     .filter((product) => !isSoftToyFamily || isSoftToyProduct(product)
-      || normalize(product.name || product.title) === normalize(query))
+      || (normalize(query).split(' ').length >= 3 && normalize(product.name || product.title) === normalize(query)))
     .map((product) => ({
       product,
       exactYearCode: yearIdentifier !== null && [...skuValues(product), ...barcodeValues(product)]

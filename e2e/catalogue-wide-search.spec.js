@@ -1,3 +1,4 @@
+import { fulfillStockFixture } from './helpers/live-stock-fixture.js';
 import { expect, test } from '@playwright/test';
 import { catalogueProducts, installAccessibilityServices, signInCatalogue } from './helpers/accessibility-services.js';
 import { wordingSearchProducts } from '../tests/fixtures/catalogue-wide-search-products.mjs';
@@ -21,11 +22,11 @@ for (const scope of ['Main', 'Instore']) {
       const result = instorePage(instoreProducts, { query: params.get('q') || '', page: Number(params.get('page') || 1) });
       return route.fulfill({ json: { products: result.products, catalogue: instoreProducts, total: result.total, page: 1, pageSize: 24, tiles: [] } });
     });
-    await context.route('**/api/stock*', route => route.fulfill({ json: {
+    await context.route('**/api/stock*', route => fulfillStockFixture(route, {
       sku: new URL(route.request().url()).searchParams.get('sku') || new URL(route.request().url()).searchParams.get('website_sku'), qty: 30, to_order: false,
       unitsOfIssue: 'EACH', unitsOfIssueRaw: 'EACH', unitsOfIssueSource: 'positill_live', unitsOfIssueVerified: true,
       availability: { state: 'in_stock', canOrder: true, label: 'In stock' },
-    } }));
+    }));
     await signInCatalogue(page);
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
