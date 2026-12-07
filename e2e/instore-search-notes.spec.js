@@ -1,0 +1,43 @@
+import { expect, test } from '@playwright/test';
+import { catalogueProducts, installAccessibilityServices, signInCatalogue } from './helpers/accessibility-services.js';
+
+// Product identity/description from the read-only live Instore lookup. Stock and
+// account services below are isolated fixtures; no real basket is touched.
+const stones = { id: '8613000635', sku: '8613000635', code: '8613000635', name: 'S/PRECIOUS STONES 2mm', title: 'S/PRECIOUS STONES 2mm', price: 55, stockQty: 56, stockOnHand: 56, minQty: 1, isExtendedRange: true, image: '/bag_black.png', availability: { state: 'in_stock', canOrder: true, label: 'In stock' } };
+
+for (const scope of ['main search', 'Instore search']) {
+  test(`${scope} shows notes before adding, carries them into the basket and preserves them after reload`, async ({ page, context }) => {
+    const safety = await installAccessibilityServices(context, { cartItems: [{ product: catalogueProducts[0], qty: 2 }] });
+    await context.route('**/api/extended-range*', route => route.fulfill({ json: { products: [stones], catalogue: [stones], total: 1, page: 1, pageSize: 24, tiles: [] } }));
+    await context.route('**/api/stock*', route => route.fulfill({ json: { sku: new URL(route.request().url()).searchParams.get('sku'), qty: 56, unitsOfIssue: 'EACH', unitsOfIssueRaw: 'EACH', unitsOfIssueSource: 'positill_live', unitsOfIssueVerified: true, availability: { state: 'in_stock', canOrder: true, label: 'In stock' } } }));
+    await signInCatalogue(page);
+    await page.goto(scope === 'main search' ? '/#/?q=stones' : '/#/instore-products?q=stones');
+    const card = page.locator(scope === 'main search' ? '.catalog-instore-grid .instore-result-card' : '.instore-grid .product-card').first();
+    const note = 'Please choose dark blue stones, if available';
+    const input = card.getByRole('textbox', { name: /Preferred colour\/design/ });
+    await expect(input).toBeVisible();
+    await input.fill('Dark blue');
+    await card.getByRole('button', { name: `View ${stones.name}`, exact: true }).click();
+    const modal = page.locator('.pz-modal');
+    await expect(modal.getByRole('textbox', { name: /Preferred colour\/design/ })).toHaveValue('Dark blue');
+    await modal.getByRole('textbox', { name: /Preferred colour\/design/ }).fill(note);
+    await expect(modal.getByRole('button', { name: 'Add 1 to order', exact: true })).toBeEnabled();
+    await modal.getByRole('button', { name: 'Add 1 to order', exact: true }).click();
+    await expect(modal.getByRole('button', { name: 'Added 1 ✓', exact: true })).toBeVisible();
+    await modal.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(input).toHaveValue('');
+    await page.locator('[data-cart-trigger]').filter({ visible: true }).first().click();
+    let basket = page.locator('.order-drawer').filter({ visible: true }).first();
+    await expect(basket).toContainText(note);
+    await expect(basket.getByRole('spinbutton', { name: `Quantity for ${stones.code} (${note})`, exact: true })).toHaveValue('1');
+    await expect(basket.getByRole('spinbutton', { name: `Quantity for ${catalogueProducts[0].code}`, exact: true })).toHaveValue('2');
+    await expect(basket.getByText('Saved to account', { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.locator('[data-cart-trigger]').filter({ visible: true }).first()).toBeVisible();
+    await page.locator('[data-cart-trigger]').filter({ visible: true }).first().click();
+    basket = page.locator('.order-drawer').filter({ visible: true }).first();
+    await expect(basket).toContainText(note);
+    await expect(basket.getByRole('spinbutton', { name: `Quantity for ${catalogueProducts[0].code}`, exact: true })).toHaveValue('2');
+    expect(safety.blockedRequests.filter(path => /send-order|product-request/.test(path))).toEqual([]);
+  });
+}

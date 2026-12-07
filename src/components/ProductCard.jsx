@@ -1046,6 +1046,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
                     />}
                   </div>
                 )}
+                {activeProduct.isExtendedRange && preferenceSlot}
               </div>
 
               {/* Fixed buy bar */}
