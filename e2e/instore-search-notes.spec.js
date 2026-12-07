@@ -25,6 +25,7 @@ for (const scope of ['main search', 'Instore search']) {
     await modal.getByRole('button', { name: 'Add 1 to order', exact: true }).click();
     await expect(modal.getByRole('button', { name: 'Added 1 ✓', exact: true })).toBeVisible();
     await modal.getByRole('button', { name: 'Close', exact: true }).click();
+    await expect(input).toHaveValue('');
     await page.locator('[data-cart-trigger]').filter({ visible: true }).first().click();
     let basket = page.locator('.order-drawer').filter({ visible: true }).first();
     await expect(basket).toContainText(note);
