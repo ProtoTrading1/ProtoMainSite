@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {schoolCategoryForProduct} from '../src/lib/schoolCollection.js';
 import {scrubCachedShowroomStock} from '../src/lib/catalogueStockFreshness.js';
 const product=(now,qty=96)=>({sku:'8640000255',id:'8640000255',code:'8640000255',barcode:'8640000255',name:'Original balloons',price:16.5,unitsOfIssue:'PACK12',image:'original.jpg',images:['original.jpg'],categoryPath:['party'],stockQty:qty,stockOnHand:qty,inStock:qty>0,stockSource:'positill_live',stockCheckedAt:new Date(now).toISOString(),availability:{state:'in_stock',canOrder:qty>0}});
 async function actualClient(t,{now,stored=null,load}){
@@ -9,8 +10,8 @@ async function actualClient(t,{now,stored=null,load}){
  t.after(()=>{if(previous===undefined)delete globalThis.localStorage;else globalThis.localStorage=previous;});
  t.mock.method(Date,'now',()=>now.value);
  const source=(await readFile(new URL('../src/lib/products.js',import.meta.url),'utf8')).replace(/^import\s+[\s\S]*?from\s+['"][^'"]+['"];?\s*/gm,'').replace(/\bexport /g,'');
- const deps={scrubCachedShowroomStock,authenticatedGetJson:async url=>({response:{ok:true},data:await load(url)}),getFeaturedProducts:async()=>['8640000255'],invalidateFeaturedCache:()=>{},getActiveTaxonomy:()=>[],preloadProductImages:()=>{},fuzzyFilter:p=>p,applyCollection:p=>p,sortNewArrivals:p=>p,isIdentifierQuery:query=>/^\d{10}$/.test(query),expandBarcodeSiblings:(_pool,p)=>p,groupProductsByBarcode:p=>p,spotlightChristmasPenCode:p=>p,resolveNavPathForProducts:path=>path,productCountKey:path=>path.join('/'),inferMotarroPathFromRow:()=>[],isMotarroBrowsePath:()=>false,isMotarroProduct:()=>false,motarroPathMatchesFilter:()=>false,applySkuOrder:p=>p,lookupSortOrder:()=>[]};
- return new Function('deps',`const {${Object.keys(deps).join(',')}}=deps;\n${source}\nreturn {fetchProducts,refreshProductCache,fetchProductPage,fetchCategoryCounts,fetchProductsBySkus,fetchIdentifierProducts};`)(deps);
+ const deps={schoolCategoryForProduct,scrubCachedShowroomStock,authenticatedGetJson:async url=>({response:{ok:true},data:await load(url)}),getFeaturedProducts:async()=>['8640000255'],invalidateFeaturedCache:()=>{},getActiveTaxonomy:()=>[],preloadProductImages:()=>{},fuzzyFilter:p=>p,applyCollection:p=>p,sortNewArrivals:p=>p,isIdentifierQuery:query=>/^\d{10}$/.test(query),expandBarcodeSiblings:(_pool,p)=>p,groupProductsByBarcode:p=>p,spotlightChristmasPenCode:p=>p,resolveNavPathForProducts:path=>path,productCountKey:path=>path.join('/'),inferMotarroPathFromRow:()=>[],isMotarroBrowsePath:()=>false,isMotarroProduct:()=>false,motarroPathMatchesFilter:()=>false,applySkuOrder:p=>p,lookupSortOrder:()=>[]};
+ return new Function('deps',`const {${Object.keys(deps).join(',')}}=deps;\n${source}\nreturn {invalidateProductCache,fetchProducts,refreshProductCache,fetchProductPage,fetchCategoryCounts,fetchProductsBySkus,fetchIdentifierProducts};`)(deps);
 }
 test('unproved or24hour cached stock is unknown without changing photos/price/unit; current proof expires at30seconds',()=>{
  const now=Date.now();for(const p of [{...product(now),stockSource:undefined},product(now-23*3600000),product(now+1000)]){const [safe]=scrubCachedShowroomStock([p],now);assert.equal(safe.stockQty,null);assert.equal(safe.inStock,false);assert.equal(safe.availability.canOrder,false);assert.equal(safe.price,p.price);assert.equal(safe.unitsOfIssue,p.unitsOfIssue);assert.equal(safe.image,p.image);assert.deepEqual(safe.images,p.images);}

@@ -1313,7 +1313,7 @@ export default function App({
           sort,
           specialIds,
           inStockOnly,
-        }), { timeoutMs: 20_000 });
+        }), { timeoutMs: activeCollection === 'back-to-school' ? 50_000 : 20_000 });
 
         if (cancelled) return;
         setUsingFallback(false);
@@ -2509,7 +2509,21 @@ export default function App({
             recommendationProducts={recommendationProducts}
             loading={catalogueResultsPending}
             catalogueError={catalogError}
-            onRetryCatalogue={() => setCatalogRefreshKey((key) => key + 1)}
+            onRetryCatalogue={() => {
+              if (activeCollection !== 'back-to-school') {
+                setCatalogRefreshKey((key) => key + 1);
+                return;
+              }
+              setLoading(true);
+              setCatalogError(false);
+              void refreshProductCache({ maxAgeMs: 0 })
+                .then(() => setCatalogRefreshKey((key) => key + 1))
+                .catch(() => {
+                  if (parseHash(window.location.hash).refinements.collection !== 'back-to-school') return;
+                  setCatalogError(true);
+                  setLoading(false);
+                });
+            }}
             page={page}
             totalPages={totalPages}
             onPageChange={handlePageChange}

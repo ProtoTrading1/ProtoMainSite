@@ -1,6 +1,6 @@
 import {scrubCachedShowroomStock} from './catalogueStockFreshness.js';
 import { fuzzyFilter } from './fuzzySearch';
-import { filterSchoolCollection } from './schoolCollection.js';
+import { filterSchoolCollection, schoolCategoryForProduct } from './schoolCollection.js';
 import { applyCollection } from './collectionFilter.js';
 import { sortNewArrivals } from './newArrivalOrder.js';
 import { isIdentifierQuery } from './identifierNormalize';
@@ -47,6 +47,12 @@ let _categoryCountsMemo = new WeakMap();
 let _persistentCachePromise = null;
 let _refreshPromise = null;
 let _lastLiveRefreshAt = 0;
+let _catalogueFetchPending = null;
+let _schoolRefreshPromise = null;
+let _schoolDiscoveryDeadline = 0;
+let _schoolInvalidReadVersion = null;
+let _catalogueReadVersion = 0;
+let _catalogueGeneration = 0;
 
 // ─── localStorage cache — instant repeat loads; refreshed in background ───────
 // Bump both persistent-cache versions whenever a release changes the catalogue
@@ -219,28 +225,55 @@ async function fetchJsonWithTimeout(url, timeoutMs = 4500, { cache, authenticate
 // speed up an approved customer's repeat visit, but no public static catalogue
 // is shipped because it would expose trade pricing outside the login gate.
 function startCatalogFetch() {
+  if (_catalogueFetchPending) return _catalogueFetchPending;
+  const generation = _catalogueGeneration;
+  let networkFresh = false;
   // 'no-cache' (not 'no-store'): always revalidate with the server, but send
   // If-None-Match so an unchanged catalogue answers 304 with no body and no
   // server-side rebuild. Prices/stock stay authoritative; the 6 MB payload is
   // only transferred when the catalogue has actually changed.
   // Full-catalogue cold scans and their JSON body can exceed 12 seconds.
   // Keep a bounded 45-second budget; exact-code/department reads stay short.
-  return fetchJsonWithTimeout('/api/products', 45000, { cache: 'no-cache', authenticated: true })
+  const request = fetchJsonWithTimeout('/api/products', 45000, { cache: 'no-cache', authenticated: true })
     .then((products) => {
+      if (generation !== _catalogueGeneration) throw new Error('Catalogue request cancelled');
       _lastLiveRefreshAt = Date.now();
-      return scrubCachedShowroomStock(products);
+      _catalogueReadVersion += 1;
+      // A slow response must not renew the source's thirty-second proof.
+      // Unknown balances remain unknown, but a successful read can still
+      // support the separate needs-checking view for one discovery interval.
+      const deadlines = products.flatMap(product => {
+        const rows = product?.isVariantGroup ? product.variants || [] : [product];
+        return rows.filter(row => schoolCategoryForProduct(row) && row.stockSource === 'positill_live')
+          .map(row => Date.parse(row.stockCheckedAt) + CATALOG_REFRESH_MIN_MS)
+          .filter(Number.isFinite);
+      });
+      _schoolDiscoveryDeadline = Math.min(Date.now() + CATALOG_REFRESH_MIN_MS, ...deadlines);
+      _schoolInvalidReadVersion = _schoolDiscoveryDeadline <= Date.now() ? _catalogueReadVersion : null;
+      const current = scrubCachedShowroomStock(products);
+      networkFresh = true;
+      return current;
     })
     .catch(() => {
+      if (generation !== _catalogueGeneration) throw new Error('Catalogue request cancelled');
       const local = loadFromLocalCache();
-      if (local) return local;
+      if (local) {
+        // The user's explicit retry already attempted the network. Keep a
+        // stale fallback settled as unavailable when its render is retried.
+        if (_schoolDiscoveryDeadline <= Date.now()) _schoolInvalidReadVersion = _catalogueReadVersion;
+        return local;
+      }
       throw new Error('Catalogue unavailable');
     })
     .then((products) => {
+      if (generation !== _catalogueGeneration) throw new Error('Catalogue request cancelled');
       const hadPrior = !!_cache;
       _cache = scrubCachedShowroomStock(products);
       saveToLocalCache(products);
       void saveToIndexedCache(products);
-      if (hadPrior) {
+      // Cached metadata is a fallback, not a completed live refresh. Emitting
+      // here on failure would make school subscribers retry in a render loop.
+      if (hadPrior && networkFresh) {
         _browseRequests.clear();
         _featuredResolved = null;
         emitCatalogRefresh();
@@ -248,9 +281,38 @@ function startCatalogFetch() {
       return _cache;
     })
     .catch((err) => {
-      _loadPromise = null;
+      if (generation === _catalogueGeneration) _loadPromise = null;
       throw err;
+    }).finally(() => {
+      if (_catalogueFetchPending === request) _catalogueFetchPending = null;
     });
+  _catalogueFetchPending = request;
+  return request;
+}
+
+async function getSchoolCollectionProducts() {
+  const previousRead = _catalogueReadVersion;
+  const generation = _catalogueGeneration;
+  await getAllCached();
+  if (generation !== _catalogueGeneration) throw new Error('Catalogue request cancelled');
+  if (_schoolDiscoveryDeadline > Date.now()) return scrubCachedShowroomStock(_cache);
+  // A completed response with already-expired school proof settles as an
+  // error. Metadata subscribers must not turn that same response into an
+  // automatic retry loop; an explicit retry can request a new read version.
+  if (_schoolInvalidReadVersion === _catalogueReadVersion) throw new Error('School collection unavailable');
+  if (_catalogueReadVersion !== previousRead) throw new Error('School collection unavailable');
+  if (_schoolRefreshPromise) return _schoolRefreshPromise;
+  const request = (async () => {
+    // Await an initial/background read rather than racing it with a second
+    // full catalogue scan. A cached fallback never advances this deadline.
+    if (_catalogueFetchPending) await _catalogueFetchPending;
+    else await refreshProductCache({ maxAgeMs: 0 });
+    if (generation !== _catalogueGeneration) throw new Error('Catalogue request cancelled');
+    if (_schoolDiscoveryDeadline <= Date.now()) throw new Error('School collection unavailable');
+    return scrubCachedShowroomStock(_cache);
+  })().finally(() => { if (_schoolRefreshPromise === request) _schoolRefreshPromise = null; });
+  _schoolRefreshPromise = request;
+  return request;
 }
 
 function getAllCached() {
@@ -265,12 +327,14 @@ function getAllCached() {
   }
 
   if (!_persistentCachePromise) {
+    const generation = _catalogueGeneration;
     _persistentCachePromise = loadFromPersistentCache().then((stale) => {
+      if (generation !== _catalogueGeneration) throw new Error('Catalogue request cancelled');
       if (stale?.length && !_cache) _cache = stale;
       if (!_loadPromise) _loadPromise = startCatalogFetch();
       return _cache ? Promise.resolve(_cache) : _loadPromise;
     }).catch((error) => {
-      _persistentCachePromise = null;
+      if (generation === _catalogueGeneration) _persistentCachePromise = null;
       throw error;
     });
   }
@@ -278,6 +342,9 @@ function getAllCached() {
 }
 
 export function invalidateProductCache() {
+  _catalogueGeneration += 1;
+  _catalogueFetchPending = null;
+  _schoolRefreshPromise = null;
   _cache = null;
   _featuredResolved = null;
   _featuredLoad = null;
@@ -291,6 +358,8 @@ export function invalidateProductCache() {
   _persistentCachePromise = null;
   _refreshPromise = null;
   _lastLiveRefreshAt = 0;
+  _schoolDiscoveryDeadline = 0;
+  _schoolInvalidReadVersion = null;
   invalidateFeaturedCache();
   try { localStorage.removeItem(LS_KEY); } catch { /* cache is optional */ }
   clearLegacyLocalCaches();
@@ -309,10 +378,11 @@ export function refreshProductCache({ maxAgeMs = CATALOG_REFRESH_MIN_MS } = {}) 
     return Promise.resolve(scrubCachedShowroomStock(_cache));
   }
 
-  _refreshPromise = startCatalogFetch().finally(() => {
-    _refreshPromise = null;
+  const request = startCatalogFetch().finally(() => {
+    if (_refreshPromise === request) _refreshPromise = null;
   });
-  return _refreshPromise;
+  _refreshPromise = request;
+  return request;
 }
 
 async function getSortOrders() {
@@ -784,7 +854,7 @@ export async function fetchProductPage({
     ? canFilterCategoryLocally
       ? applyPathFilter(scrubCachedShowroomStock(_cache), categoryPath)
       : await fetchBrowseProducts(categoryPath)
-    : await getAllCached();
+    : collection === 'back-to-school' ? await getSchoolCollectionProducts() : await getAllCached();
   const pool = products;
   products = applyCollection(products, collection, specialIds);
   // The fast browse endpoint already returns this branch only. The local
@@ -831,7 +901,7 @@ function collectTaxonomyNavPaths(nodes, prefix = [], out = []) {
 }
 
 export async function fetchCategoryCounts({ collection = 'all', inStockOnly = false, schoolCategory = 'all', schoolBookType = 'all', schoolAvailability = 'available' } = {}) {
-  let products = await getAllCached();
+  let products = collection === 'back-to-school' ? await getSchoolCollectionProducts() : await getAllCached();
   const tree = getActiveTaxonomy();
   let byTree = _categoryCountsMemo.get(products);
   if (!byTree) {
