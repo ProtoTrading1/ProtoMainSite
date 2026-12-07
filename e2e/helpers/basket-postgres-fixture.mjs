@@ -41,6 +41,7 @@ await db.exec(setupSql);
 // Pin the reviewed handlers (including colour-photo order reconstruction) and boundary helpers. The shallow CI
 // checkout need not contain the parent commit to verify these payloads.
 // Source pins reviewed against main 8fd6ac9e2050f4dee2461dea5940b3d714ddd86d.
+// Search-only candidate supplements and stone tokens re-reviewed for PR #352.
 for (const [file, hash] of [
   ['lib/showroom-listing-policy.mjs', 'daf4b8508df6aff63ef7a8d3242652e84e8410adf5322056172c9853966b371c'],
   ['lib/catalogue-colour-controls.mjs', '73b9f866ed9a0fadb122ca16bc2bd29a748da761949035889dad638dabcdeeb7'],
@@ -53,7 +54,7 @@ for (const [file, hash] of [
   ['api/account-cart.js', '87b0e3fb6816895c52ccc47317fada9295cb9c92fd696123cc211d969ff4c285'],
   ['api/send-order.js', '28007da36bab20552274d56582ef663f84da734d411c4d1bcc15eb9203544ba2'],
   ['lib/reviewed-colour-options.mjs', '8ddc932630927d5352f50632c9313107fb548626afb0b984fc87cdc2f88ea801'],
-  ['api/_instore-catalogue.js', 'a8d953e91c5e07acf74b01fb13a766151efdc683cc64488d331fd98f327dfd12'],
+  ['api/_instore-catalogue.js', '8c35f6c010ed97433f7b0ba6fd2edd630084989da6bdf94d1e2927da72cfea56'],
   ['lib/instore-website-content.mjs', '515741692cf6df4b711eacd2284569bb12f768665415b9a87029f6864a33bf9b'],
   ['api/_834-family.js', '4fd60aeb35701542f2a34e465c00af27c30fae054cc4fbe8d9f005d7a7a40f36'],
   ['lib/834-customer-gallery.mjs', 'b7f18b3060ef245657c1a200bfdcf83c1e2b31831e1b29f87b2289f49ce0a839'],
@@ -67,7 +68,8 @@ for (const [file, hash] of [
   ['lib/cat07-order-preview.mjs', 'de3c4c8482e94234263fa4e6c645d265f1bc8635d864c8b9466403d9d148b688'],
   ['lib/cat07-reviewed-views.json', 'd9a65530c70e5ab021aa1cbf54ef2fed5a79daf79cb6416eab609852d092ee22'],
   ['lib/instore-option-search.mjs', '9c8643250ad4b9ef9c5eabe3df7ea3b2ca7904d43b81a20af53b296d6d7a9b90'],
-  ['lib/instore-discovery.mjs', 'e9b75d4a144766ae765dac580e6651846adc7fdb1ee94e5f40130be8382211d6'],
+  ['lib/instore-discovery.mjs', 'ff76f2ba68f27b519591b67d196507fb7f075d080d987caac727e7412be9e97a'],
+  ['lib/stone-search.mjs', 'a8039bfaefd8ea281abf1b6a80e48f7cb17058f1064c2b6e14ce69ae733ab26a'],
   ['lib/reviewed-plate-gallery.mjs', 'dfbbdeb47c3129549e55c2fad822ba0227e04c041a4df6e500d01f0e5dd7ec6d'],
   ['lib/reviewed-plate-gallery.json', '52e6f819d6cd70b954af1837dd3416417ddbf09bd789e7ed56b651bb5c618887'],
   ['lib/sarongi-instore-gallery.mjs', '21cb6d176e4b280d982a8a62b2d5cd80928eda9ef44ab1dea4202a714988beda'],
