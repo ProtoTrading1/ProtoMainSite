@@ -1,3 +1,4 @@
+import { reviewedSearchKeywords } from '../../lib/reviewed-search-keywords.mjs';
 import {ballsAliasMatches,isBallsAlias} from '../../lib/834-customer-gallery.mjs';
 import { stoneSearchKeywords } from '../../lib/stone-search.mjs';
 import { isMeasurementText } from '../../lib/search-normalization.mjs';
@@ -145,7 +146,7 @@ function getSearchIndex(product) {
   const description = normalize(product.description || product.originalDescription || '');
   const descWords = words(product.description || product.originalDescription || '');
   const keywordText = normalize([
-    stoneSearchKeywords(product),
+    stoneSearchKeywords(product), reviewedSearchKeywords(product),
     product.colour,
     product.size,
     product.style,
@@ -158,7 +159,7 @@ function getSearchIndex(product) {
     ...(product.tags || []).map((t) => (typeof t === 'string' ? t : t.label || '')),
   ].filter(Boolean).join(' '));
   const specificKeywordText = normalize([
-    stoneSearchKeywords(product),
+    stoneSearchKeywords(product), reviewedSearchKeywords(product),
     product.colour, product.size, product.style, product.casePack,
     product.marginCue, product.supplier, product.brand,
     ...(product.badges || []),

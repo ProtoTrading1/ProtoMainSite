@@ -10,6 +10,21 @@ import { loadLiveInstoreCatalogue, serveStoredCatalogue } from '../api/extended-
 
 const PAGE_SIZE = 24;
 
+test('reviewed sleeve terms supplement only existing eligible snapshots under the same category', async () => {
+  const products = [10, 100].map(count => ({ sku: `MQ005-${count}`, title: `MOTARRO LOOSES SLEAVES - ${count} PAGES` }));
+  const rows = products.map(payload => ({ sku: payload.sku, payload, discovery_group: 'Stationery & art', search_tokens: ' motarro looses sleaves pages ' }));
+  const client = stubStockClient({ instore_catalogue: rows });
+  for (const query of ['clear sleeves', 'plastic sleeves']) {
+    const candidates = await readCatalogueSearchCandidates(client, { query, category: 'Stationery & art' });
+    assert.deepEqual(candidates.filter(p => matchesInstoreSearch(p, query)).map(p => p.sku), products.map(p => p.sku));
+    assert.deepEqual(await readCatalogueSearchCandidates(client, { query, category: 'Soft toys' }), []);
+    assert.deepEqual(await readCatalogueSearchCandidates(stubStockClient({ instore_catalogue: [] }), { query }), []);
+  }
+  const reused = stubStockClient({ instore_catalogue: [{ ...rows[0], payload: { sku: products[0].sku, title: 'RED COTTON SLEEVES' } }] });
+  const candidates = await readCatalogueSearchCandidates(reused, { query: 'clear sleeves' });
+  assert.deepEqual(candidates.filter(p => matchesInstoreSearch(p, 'clear sleeves')), []);
+});
+
 test('new compound and abbreviation searches cover old and fresh eligible snapshot spellings together', async () => {
   const examples = [
     ['ear rings', 'METAL E/RING CLIP ON', 'EARRINGS', ' metal e ring clip on ', ' earring '],
