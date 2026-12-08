@@ -56,3 +56,11 @@ test('both shared metadata-cache paths scope after authorization before ordinary
  assert.match(source,/if \(schoolCollection\) return res\.status\(200\)\.json\(await schoolResponse\(products\)\)/);
  assert.equal((source.match(/json\(attachSchoolCollectionPolicy\(await withSarongiAvailability\(await refreshCatalogueStock\(/g)||[]).length,3);
 });
+
+test('scoped Files classification keeps mapped filing records while exercise books retain exact book allowlist', async () => {
+ const items=[row('SYNTHETIC-POCKETS','Synthetic filing pockets A4 20PC'),row('SYNTHETIC-DISPLAY','Synthetic display book 30 pages'),row('SYNTHETIC-FOLDER','Synthetic button folder A4'),row('SYNTHETIC-BOOK','Synthetic college exercise book'),row('SYNTHETIC-EXCLUDED','Synthetic display file')];
+ const rawPolicy=policy({bookRules:{},excludedSkus:['SYNTHETIC-EXCLUDED'],rules:{'SYNTHETIC-POCKETS':{sourceCode:'SYNTHETIC-POCKETS',category:'other'},'SYNTHETIC-DISPLAY':{sourceCode:'SYNTHETIC-DISPLAY',category:'accessories'},'SYNTHETIC-FOLDER':{sourceCode:'SYNTHETIC-FOLDER',category:'files'}}});
+ const scoped=await refreshSchoolCatalogue(items,{rawPolicy,refreshStock:async products=>products});
+ assert.deepEqual(scoped.map(p=>p.sku),['SYNTHETIC-POCKETS','SYNTHETIC-DISPLAY','SYNTHETIC-FOLDER']);
+ for(let i=0;i<scoped.length;i++)for(const key of ['sku','barcode','name','price','unitsOfIssue','image'])assert.equal(scoped[i][key],items[i][key]);
+});

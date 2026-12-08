@@ -1,6 +1,6 @@
 // Collection membership is private runtime configuration, separate from the code package.
 // The response carries only a row's browsing eligibility, never the private rule map.
-const CATEGORIES = new Set(['books', 'writing', 'measuring', 'erasers', 'glue', 'accessories', 'art', 'other']);
+const CATEGORIES = new Set(['books', 'files', 'writing', 'measuring', 'erasers', 'glue', 'accessories', 'art', 'other']);
 const unavailable = Object.freeze({ ready: false, excluded: true });
 let cachedRaw;
 let cachedPolicy;

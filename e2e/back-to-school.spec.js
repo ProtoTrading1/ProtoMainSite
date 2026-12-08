@@ -280,8 +280,11 @@ test('reviewed wider product types retain their catalogue identity and selling p
   await expect(grid.getByRole('button', { name: `View ${reviewed[0].name}`, exact: true })).toBeVisible();
   await expect(grid.locator('.product-card').filter({ hasText: 'SKU: TEST-HIGHLIGHTERS' }).locator('.pc-order-quantity')).toContainText(/3/);
   await page.goto('/#/?collection=back-to-school&schoolCategory=accessories');
-  await expect(grid.getByRole('button', { name: `View ${reviewed[1].name}`, exact: true })).toBeVisible();
+  await expect(grid.getByRole('button', { name: `View ${reviewed[1].name}`, exact: true })).toHaveCount(0);
   await expect(grid.getByRole('button', { name: `View ${reviewed[2].name}`, exact: true })).toBeVisible();
+  await page.getByRole('navigation', { name: 'School supply categories' }).getByRole('button', { name: 'Files', exact: true }).click();
+  await expect(grid.getByRole('button', { name: `View ${reviewed[1].name}`, exact: true })).toBeVisible();
+  await expect(grid.getByRole('button', { name: `View ${reviewed[2].name}`, exact: true })).toHaveCount(0);
   await expect(grid.getByRole('button', { name: `View ${reviewed[0].name}`, exact: true })).toHaveCount(0);
   await page.goto('/#/?collection=back-to-school&schoolCategory=glue');
   await expect(grid.getByRole('button', { name: `View ${reviewed[3].name}`, exact: true })).toBeVisible();
