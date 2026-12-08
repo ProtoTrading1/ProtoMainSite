@@ -1,3 +1,4 @@
+import {createSchoolCatalogueCache} from './schoolCatalogueCache.js';
 import {scrubCachedShowroomStock} from './catalogueStockFreshness.js';
 import { fuzzyFilter } from './fuzzySearch';
 import { filterSchoolCollection, schoolCategoryForProduct } from './schoolCollection.js';
@@ -48,10 +49,6 @@ let _persistentCachePromise = null;
 let _refreshPromise = null;
 let _lastLiveRefreshAt = 0;
 let _catalogueFetchPending = null;
-let _schoolRefreshPromise = null;
-let _schoolDiscoveryDeadline = 0;
-let _schoolInvalidReadVersion = null;
-let _catalogueReadVersion = 0;
 let _catalogueGeneration = 0;
 
 // ─── localStorage cache — instant repeat loads; refreshed in background ───────
@@ -238,18 +235,6 @@ function startCatalogFetch() {
     .then((products) => {
       if (generation !== _catalogueGeneration) throw new Error('Catalogue request cancelled');
       _lastLiveRefreshAt = Date.now();
-      _catalogueReadVersion += 1;
-      // A slow response must not renew the source's thirty-second proof.
-      // Unknown balances remain unknown, but a successful read can still
-      // support the separate needs-checking view for one discovery interval.
-      const deadlines = products.flatMap(product => {
-        const rows = product?.isVariantGroup ? product.variants || [] : [product];
-        return rows.filter(row => schoolCategoryForProduct(row) && row.stockSource === 'positill_live')
-          .map(row => Date.parse(row.stockCheckedAt) + CATALOG_REFRESH_MIN_MS)
-          .filter(Number.isFinite);
-      });
-      _schoolDiscoveryDeadline = Math.min(Date.now() + CATALOG_REFRESH_MIN_MS, ...deadlines);
-      _schoolInvalidReadVersion = _schoolDiscoveryDeadline <= Date.now() ? _catalogueReadVersion : null;
       const current = scrubCachedShowroomStock(products);
       networkFresh = true;
       return current;
@@ -260,7 +245,6 @@ function startCatalogFetch() {
       if (local) {
         // The user's explicit retry already attempted the network. Keep a
         // stale fallback settled as unavailable when its render is retried.
-        if (_schoolDiscoveryDeadline <= Date.now()) _schoolInvalidReadVersion = _catalogueReadVersion;
         return local;
       }
       throw new Error('Catalogue unavailable');
@@ -290,30 +274,13 @@ function startCatalogFetch() {
   return request;
 }
 
-async function getSchoolCollectionProducts() {
-  const previousRead = _catalogueReadVersion;
-  const generation = _catalogueGeneration;
-  await getAllCached();
-  if (generation !== _catalogueGeneration) throw new Error('Catalogue request cancelled');
-  if (_schoolDiscoveryDeadline > Date.now()) return scrubCachedShowroomStock(_cache);
-  // A completed response with already-expired school proof settles as an
-  // error. Metadata subscribers must not turn that same response into an
-  // automatic retry loop; an explicit retry can request a new read version.
-  if (_schoolInvalidReadVersion === _catalogueReadVersion) throw new Error('School collection unavailable');
-  if (_catalogueReadVersion !== previousRead) throw new Error('School collection unavailable');
-  if (_schoolRefreshPromise) return _schoolRefreshPromise;
-  const request = (async () => {
-    // Await an initial/background read rather than racing it with a second
-    // full catalogue scan. A cached fallback never advances this deadline.
-    if (_catalogueFetchPending) await _catalogueFetchPending;
-    else await refreshProductCache({ maxAgeMs: 0 });
-    if (generation !== _catalogueGeneration) throw new Error('Catalogue request cancelled');
-    if (_schoolDiscoveryDeadline <= Date.now()) throw new Error('School collection unavailable');
-    return scrubCachedShowroomStock(_cache);
-  })().finally(() => { if (_schoolRefreshPromise === request) _schoolRefreshPromise = null; });
-  _schoolRefreshPromise = request;
-  return request;
-}
+const schoolCatalogue = createSchoolCatalogueCache({
+  fetchRows: () => fetchJsonWithTimeout('/api/products?collection=back-to-school', 45000, { cache: 'no-store', authenticated: true }),
+  scrub: scrubCachedShowroomStock,
+  isEligible: schoolCategoryForProduct,
+});
+const getSchoolCollectionProducts = () => schoolCatalogue.read();
+export const refreshSchoolCollection = () => schoolCatalogue.read({ force: true });
 
 function getAllCached() {
   if (_cache) {
@@ -342,9 +309,9 @@ function getAllCached() {
 }
 
 export function invalidateProductCache() {
+  schoolCatalogue.invalidate();
   _catalogueGeneration += 1;
   _catalogueFetchPending = null;
-  _schoolRefreshPromise = null;
   _cache = null;
   _featuredResolved = null;
   _featuredLoad = null;
@@ -358,8 +325,6 @@ export function invalidateProductCache() {
   _persistentCachePromise = null;
   _refreshPromise = null;
   _lastLiveRefreshAt = 0;
-  _schoolDiscoveryDeadline = 0;
-  _schoolInvalidReadVersion = null;
   invalidateFeaturedCache();
   try { localStorage.removeItem(LS_KEY); } catch { /* cache is optional */ }
   clearLegacyLocalCaches();
@@ -817,7 +782,7 @@ export async function fetchProductPage({
   // A stock code or barcode is an operational lookup, not a catalogue browse.
   // Resolve it before loading the full product dataset, then fall back to the
   // local relevance index only when the code cannot be found.
-  if (hasSearch && isIdentifierQuery(searchQuery)) {
+  if (hasSearch && collection !== 'back-to-school' && isIdentifierQuery(searchQuery)) {
     const matches = await fetchIdentifierProducts(searchQuery);
     if (matches.length) {
       let products = matches;

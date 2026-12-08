@@ -496,7 +496,7 @@ export { AboutModal };
 export default function Header({
   cartItemCount, cartTotal,
   onMenuClick, onHome, customer, onViewProfile, onReorder, hasLastOrder, onLogout,
-  searchQuery, setSearchQuery, navigateForSearch, onSpecials, onJustAdded, onBackToSchool, onInstoreProducts, onCartClick, onSearchAddToCart,
+  searchQuery, setSearchQuery, searchResetKey = 0, navigateForSearch, onSpecials, onJustAdded, onBackToSchool, onInstoreProducts, onCartClick, onSearchAddToCart,
   previousOrderItems = [],
   categories = categoriesData,
   mobileSearchOpen: mobileSearchOpenProp, onMobileSearchOpenChange,
@@ -536,6 +536,7 @@ export default function Header({
   const [barcodeSupported] = useState(() => typeof window !== 'undefined' && 'BarcodeDetector' in window);
   const [scanError, setScanError] = useState('');
   const pendingSearchRef = useRef(searchQuery);
+  const previousSearchResetKey = useRef(searchResetKey);
   const desktopListboxId = useId();
   const mobileListboxId = useId();
   const previousOrderCodes = useMemo(() => new Set(
@@ -589,6 +590,24 @@ export default function Header({
 
   useEffect(() => () => clearTimeout(debounceRef.current), []);
   useEffect(() => () => clearTimeout(liftRef.current), []);
+
+  useEffect(() => {
+    if (previousSearchResetKey.current === searchResetKey) return;
+    previousSearchResetKey.current = searchResetKey;
+    clearTimeout(liftRef.current);
+    clearTimeout(debounceRef.current);
+    suggestionRequestRef.current += 1;
+    pendingSearchRef.current = '';
+    setInputValue('');
+    setMobileInput('');
+    setSearchOpen(false);
+    setSuggestions([]);
+    setCatMatches([]);
+    setMobileSuggestions([]);
+    setMobileCatMatches([]);
+    setDesktopSearchState('idle');
+    setMobileSearchState('idle');
+  }, [searchResetKey]);
 
   // Reflect external changes to searchQuery (navigation resets, welcome
   // dismiss, "clear filters") into the local input, and cancel any stale
@@ -735,7 +754,10 @@ export default function Header({
   const liftSearch = useCallback((val) => {
     pendingSearchRef.current = val;
     clearTimeout(liftRef.current);
-    liftRef.current = setTimeout(() => setSearchQuery(val), 350);
+    const scheduledHash = window.location.hash;
+    liftRef.current = setTimeout(() => {
+      if (window.location.hash === scheduledHash) setSearchQuery(val);
+    }, 350);
   }, [setSearchQuery]);
 
   // Immediate commit (Enter, suggestion/category pick, clear): cancel any

@@ -32,7 +32,7 @@ const ReorderModal = lazyWithRetry(() => import('./components/ReorderModal'), 'a
 import { useHashNav, buildBreadcrumb } from './hooks/useHashNav';
 import { instorePageFromRefinements, instorePageRefinements, instoreSearchQueryFromRefinements, instoreSearchRefinements, instoreSearchRoute } from './lib/instoreSearchRoute';
 import { catalogueSearchQueryFromRoute, catalogueSearchRoute } from './lib/catalogueSearchRoute';
-import { fetchCategoryCounts, fetchDistinctCategories, fetchIdentifierProducts, fetchProductPage, fetchProductsBySkus, DEFAULT_SORT, normalizeCatalogSort, refreshProductCache, subscribeCatalogRefresh } from './lib/products';
+import { fetchCategoryCounts, fetchDistinctCategories, fetchIdentifierProducts, fetchProductPage, fetchProductsBySkus, DEFAULT_SORT, normalizeCatalogSort, refreshProductCache, refreshSchoolCollection, subscribeCatalogRefresh } from './lib/products';
 import { groupProductsByBarcode, spotlightChristmasPenCode } from './lib/productGroups';
 import { catalogueResultsForQuery } from './lib/catalogueResultQuery.js';
 import { preloadProductImages } from './lib/imageUrl';
@@ -267,6 +267,7 @@ export default function App({
   // was the "typing is extremely slow" cause.
   const routeSearchQuery = catalogueSearchQueryFromRoute(path, refinements);
   const [searchQuery, setSearchQuery] = useState(routeSearchQuery);
+  const [searchResetKey, setSearchResetKey] = useState(0);
   const [inStockOnly, setInStockOnly] = useState(readInStockOnly);
   const [sort, setSort] = useState(readInitialSort);
 
@@ -1137,6 +1138,7 @@ export default function App({
     setInStockOnly(false);
     setPage(1);
     if (keepSchoolCollection === true) {
+      setSearchResetKey(key => key + 1);
       hashNavigate([], { collection: 'back-to-school' }, { scroll: false });
     } else if (Object.keys(refinements).length > 0) {
       hashNavigate(path, {}, { scroll: false });
@@ -2433,6 +2435,7 @@ export default function App({
         cartTotal={cartTotal}
         searchQuery={searchQuery}
         setSearchQuery={setSearchQuery}
+        searchResetKey={searchResetKey}
         navigateForSearch={navigateForSearch}
         onMenuClick={() => setMobileMenuOpen(true)}
         onHome={goHome}
@@ -2516,7 +2519,7 @@ export default function App({
               }
               setLoading(true);
               setCatalogError(false);
-              void refreshProductCache({ maxAgeMs: 0 })
+              void refreshSchoolCollection()
                 .then(() => setCatalogRefreshKey((key) => key + 1))
                 .catch(() => {
                   if (parseHash(window.location.hash).refinements.collection !== 'back-to-school') return;
@@ -2539,7 +2542,16 @@ export default function App({
             onSearchProductClick={handleSearchProductClick}
             onSchoolFilter={(key, value) => {
               const current = parseHash(window.location.hash);
-              hashNavigate(current.path, { ...current.refinements, [key]: value }, { scroll: false });
+              const next = { ...current.refinements, [key]: value };
+              const switchingType = key === 'schoolCategory' || key === 'schoolBookType';
+              if (switchingType) {
+                setSearchQuery('');
+                setSearchResetKey(revision => revision + 1);
+                delete next.q;
+                if (key === 'schoolCategory') next.schoolBookType = 'all';
+              }
+              const nextPath = switchingType ? catalogueSearchRoute('').path : current.path;
+              hashNavigate(nextPath, next, { scroll: false });
             }}
             onSchoolReset={() => handleResetFilters(true)}
             onResetFilters={handleResetFilters}
