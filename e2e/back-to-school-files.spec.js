@@ -14,7 +14,7 @@ test('Files menu retains filing packs, separates unknowns and clears search when
  for(const row of rows.slice(3))await expect(grid.getByRole('button',{name:`View ${row.name}`,exact:true})).toHaveCount(0);
  await page.getByRole('region',{name:'Back to School collection'}).getByRole('combobox').selectOption('needs-checking');await expect(grid.getByRole('button',{name:`View ${rows[3].name}`,exact:true})).toBeVisible();await expect(grid.locator('.product-card')).toHaveCount(1);
  await page.getByRole('region',{name:'Back to School collection'}).getByRole('combobox').selectOption('available');
- await page.goto('/#/?collection=back-to-school&schoolCategory=files&q=unmatched');await expect(page.getByRole('heading',{name:'No products match your current filters.'})).toBeVisible();
+ await page.goto('/#/?collection=back-to-school&schoolCategory=files&q=unmatched');await expect(page.getByRole('heading',{name:'No school supplies match your search.'})).toBeVisible();
  await nav.getByRole('button',{name:'Books',exact:true}).click();await expect(page).not.toHaveURL(/q=/);await expect(grid.getByRole('button',{name:`View ${rows[4].name}`,exact:true})).toBeVisible();await expect(grid.getByRole('button',{name:`View ${rows[5].name}`,exact:true})).toHaveCount(0);
  await nav.getByRole('button',{name:'Files',exact:true}).click();await expect(grid.locator('.product-card')).toHaveCount(3);
  await page.getByRole('button',{name:'Reset school filters',exact:true}).click();await expect(nav.getByRole('button',{name:'All school supplies',exact:true})).toHaveAttribute('aria-pressed','true');expect(errors).toEqual([]);

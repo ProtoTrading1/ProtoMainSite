@@ -11,6 +11,7 @@ import { buildImageCandidates, optimizedImageUrl } from '../lib/imageUrl';
 import { trackEvent } from '../lib/trackEvent';
 import { stockAdvisoryForQty } from '../lib/stockAdvisory';
 import { displayProductText } from '../lib/productText';
+import { schoolPriceUnitSuffix, schoolSellingUnitLabel } from '../lib/schoolSellingUnit';
 import { captureAuthIdentity, assertAuthIdentity, authenticatedGetJson } from '../lib/authHeaders';
 import { scheduleInstoreStockCheck } from '../lib/instoreStockQueue';
 import { buildProductDetailUrl } from '../lib/productDetailUrl';
@@ -440,7 +441,7 @@ function useShowroomStock(sourceProduct,modalOpen){
   return {product,articleRef,onRetry};
 }
 
-function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, priority = false, initialZoomOpen = false, initialFocusOptions = false, initialBraceletColour = null, onZoomClose, onSearchEngage = null, onProductPreview = null, preferenceSlot = null }) {
+function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, priority = false, initialZoomOpen = false, initialFocusOptions = false, initialBraceletColour = null, onZoomClose, onSearchEngage = null, onProductPreview = null, preferenceSlot = null, schoolCollectionCard = false }) {
   const [zoomOpen, setZoomOpen] = useState(initialZoomOpen);
   const {product:observedSourceProduct,articleRef:showroomArticleRef,onRetry:onShowroomRetry}=useShowroomStock(sourceProduct,zoomOpen);
   const [unitObservation,setUnitObservation]=useState(null);
@@ -511,6 +512,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
 
   const currentVariant=selectedVariant&&variants.find(variant=>variant.id===selectedVariant.id);
   const activeProduct = currentVariant || product;
+  const priceUnitSuffix = schoolCollectionCard ? schoolPriceUnitSuffix(activeProduct) : productSellingUnit(activeProduct).priceSuffix;
   const galleryImages = Array.isArray(activeProduct.images) && activeProduct.images.length > 1
     ? activeProduct.images
     : null;
@@ -718,7 +720,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
 
   return (
     <>
-      <article ref={showroomArticleRef} className={`product-card${cardCanOrder ? '' : ' product-card--unavailable'}`}>
+      <article ref={showroomArticleRef} className={`product-card${schoolCollectionCard ? ' product-card--school' : ''}${cardCanOrder ? '' : ' product-card--unavailable'}`}>
         {/* Image */}
         <button
           className="product-image product-image-button"
@@ -764,14 +766,14 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
                 <span className="pc-variant-count">{variantCount} options</span>
               )}
             </div>
-            <span className="pc-order-quantity">{orderQuantityLabel(activeProduct)}</span>
+            <span className="pc-order-quantity">{schoolCollectionCard ? schoolSellingUnitLabel(isVariantGroup ? product : activeProduct) : orderQuantityLabel(activeProduct)}</span>
           </div>
 
           <div className="pc-price-block">
             {activeProduct.price > 0 ? (
               <>
                 <strong className="pc-price-amount">R{Number(activeProduct.price).toFixed(2)}</strong>
-                <span className="pc-price-vat">Incl. VAT · {productSellingUnit(activeProduct).priceSuffix}</span>
+                <span className="pc-price-vat">Incl. VAT{priceUnitSuffix && ` · ${priceUnitSuffix}`}</span>
               </>
             ) : null}
           </div>
@@ -960,7 +962,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
                 {isVariantGroup && !selectedVariant ? (
                   <p className="pz-order-quantity">Choose an option to see its price, selling unit and live stock.</p>
                 ) : (
-                  <p className="pz-order-quantity">{orderQuantityLabel(activeProduct)}</p>
+                  <p className="pz-order-quantity">{schoolCollectionCard ? schoolSellingUnitLabel(activeProduct) : orderQuantityLabel(activeProduct)}</p>
                 )}
 
                 {/* "To order" disclaimer — item is orderable even without stock on hand. */}
@@ -1029,7 +1031,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
                 {(!isVariantGroup || selectedVariant) && activeProduct.price > 0 && (
                   <div className="price-row" style={{ marginTop: 16, marginBottom: 0 }}>
                     <strong>R{Number(activeProduct.price).toFixed(2)}</strong>
-                    <span>incl. VAT · {productSellingUnit(activeProduct).priceSuffix}</span>
+                    <span>incl. VAT{priceUnitSuffix && ` · ${priceUnitSuffix}`}</span>
                   </div>
                 )}
 

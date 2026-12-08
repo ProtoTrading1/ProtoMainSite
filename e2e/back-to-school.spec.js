@@ -50,7 +50,7 @@ test('school categories stay populated after stock proof expires and recover fro
   await expect.poll(() => catalogueReads).toBeGreaterThan(before);
   await nav.getByRole('button', { name: 'Glue & adhesives', exact: true }).click();
   await expect(page.locator('.catalog-page').getByText(rows[1].name, { exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'No products match your current filters.' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'No school supplies match your search.' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Reset school filters' }).click();
   await expect(nav.getByRole('button', { name: 'All school supplies', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.catalog-page').getByText(rows[0].name, { exact: true })).toBeVisible();
@@ -73,9 +73,9 @@ test('expired school stock plus a failed refresh keeps menus visible and retries
   await page.clock.fastForward(31_000);
   const nav = page.getByRole('navigation', { name: 'School supply categories' });
   await nav.getByRole('button', { name: 'Books', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Back to School is not available yet.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'We couldn’t refresh Back to School.' })).toBeVisible();
   await expect(nav.getByRole('button', { name: 'Glue & adhesives', exact: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'No products match your current filters.' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'No school supplies match your search.' })).toHaveCount(0);
   const readsAtError = catalogueReads;
   await page.clock.fastForward(2_000);
   await expect(page.getByRole('button', { name: 'Retry Back to School', exact: true })).toBeVisible();
@@ -98,18 +98,20 @@ test('school discovery waits through a slow catalogue refresh without a prematur
     await fulfillStockFixture(route, rows);
   });
   await signInCatalogue(page);
+  const initialSchoolRead = page.waitForResponse(response => { const url = new URL(response.url()); return url.pathname === '/api/products' && url.searchParams.get('collection') === 'back-to-school'; });
   await openSchool(page);
+  await initialSchoolRead;
   await expect(page.locator('.catalog-page').getByText(rows[0].name, { exact: true })).toBeVisible();
   slow = true;
   await page.clock.fastForward(31_000);
   await page.getByRole('navigation', { name: 'School supply categories' }).getByRole('button', { name: 'Books', exact: true }).click();
   await pending;
   await page.clock.fastForward(21_000);
-  await expect(page.getByRole('heading', { name: 'Back to School is not available yet.' })).toHaveCount(0);
-  await expect(page.getByText('Updating products and availability… Please wait for this message to disappear before checking availability.', { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'We couldn’t refresh Back to School.' })).toHaveCount(0);
+  await expect(page.locator('.school-loading-status')).toBeVisible();
   slow = false;
   release();
-  await expect(page.getByText('Updating products and availability… Please wait for this message to disappear before checking availability.', { exact: true })).toHaveCount(0);
+  await expect(page.locator('.school-loading-status')).toHaveCount(0);
   await expect(page.locator('.catalog-page').getByText(rows[0].name, { exact: true })).toBeVisible();
 });
 
@@ -129,7 +131,7 @@ test('a successful response with expired stock proof settles on Retry without re
   expired = true;
   await page.clock.fastForward(31_000);
   await page.getByRole('navigation', { name: 'School supply categories' }).getByRole('button', { name: 'Books', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Back to School is not available yet.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'We couldn’t refresh Back to School.' })).toBeVisible();
   const settledReads = reads;
   await page.clock.fastForward(2_000);
   await expect(page.getByRole('button', { name: 'Retry Back to School', exact: true })).toBeVisible();
@@ -154,11 +156,11 @@ test('cold-cache offline Retry makes one bounded attempt and can recover', async
   await dialog.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByRole('button', { name: /my profile/i })).toBeVisible();
   await openSchool(page);
-  await expect(page.getByRole('heading', { name: 'Back to School is not available yet.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'We couldn’t refresh Back to School.' })).toBeVisible();
   await page.waitForLoadState('networkidle');
   const before = reads;
   await page.getByRole('button', { name: 'Retry Back to School', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Back to School is not available yet.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'We couldn’t refresh Back to School.' })).toBeVisible();
   await page.waitForLoadState('networkidle');
   expect(reads).toBe(before + 1);
   offline = false;
@@ -217,7 +219,7 @@ test('exact identifier searches stay in school collection and category', async (
   await signInCatalogue(page);
   await page.goto('/#/?collection=back-to-school&schoolCategory=glue&q=BOOK-TEST');
   await expect(page.locator('.catalog-page').getByText(rows[0].name, { exact: true })).toHaveCount(0);
-  await expect(page.getByRole('heading', { name: 'No products match your current filters.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No school supplies match your search.' })).toBeVisible();
   await page.goto('/#/?collection=back-to-school&q=ORDINARY-TEST');
   await expect(page.locator('.catalog-page').getByText(rows[6].name, { exact: true })).toHaveCount(0);
 });
@@ -236,7 +238,7 @@ test('school collection can recover from catalogue failure', async ({ page, cont
   await login.locator('input[type="password"]').fill(TEST_PASSWORD);
   await login.getByRole('button', { name: 'Sign in', exact: true }).click();
   await openSchool(page);
-  await expect(page.getByRole('heading', { name: 'Back to School is not available yet.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'We couldn’t refresh Back to School.' })).toBeVisible();
   fail = false;
   await page.getByRole('button', { name: 'Retry Back to School', exact: true }).click();
   await expect(page.locator('.catalog-page').getByText(rows[1].name, { exact: true })).toBeVisible();
@@ -300,8 +302,8 @@ test('unconfigured collection reports unavailability and offers a clean catalogu
   await installAccessibilityServices(context, { products: rows.map(row => ({ ...row, schoolCollection: { ready: false, excluded: true } })) });
   await signInCatalogue(page);
   await openSchool(page);
-  await expect(page.getByRole('heading', { name: 'Back to School is not available yet.' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'No products match your current filters.' })).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'We couldn’t refresh Back to School.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'No school supplies match your search.' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Browse all products', exact: true }).click();
   await expect(page).not.toHaveURL(/collection=/);
   await expect(page.locator('.product-card').first()).toBeVisible();

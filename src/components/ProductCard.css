@@ -218,6 +218,45 @@
   white-space: nowrap;
 }
 
+/* Wholesale context stays with the product reference, ahead of its price.
+   Keep long native unit labels readable instead of truncating the pack. */
+.product-card.product-card--school .pc-sku {
+  gap: 4px;
+  color: #64748b;
+}
+
+.product-card.product-card--school .pc-sku-code {
+  color: #64748b;
+}
+
+.product-card.product-card--school .pc-order-quantity {
+  color: #334155;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.product-card.product-card--school .pc-price-vat {
+  color: #64748b;
+}
+
+.product-card.product-card--school .qty-stepper button {
+  min-height: 44px;
+}
+
+.product-card.product-card--school.product-card--unavailable .product-title-button,
+.product-card.product-card--school.product-card--unavailable .pc-sku,
+.product-card.product-card--school.product-card--unavailable .pc-price-block {
+  opacity: 1;
+}
+
+@media (max-width: 640px) {
+  .product-card.product-card--school .pc-order-quantity {
+    font-size: 16px;
+  }
+}
+
 .product-card .pc-sku-top {
   display: flex;
   align-items: center;
