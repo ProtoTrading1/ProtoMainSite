@@ -5,6 +5,7 @@ import {
   Search,
 } from 'lucide-react';
 import SchoolCollectionNav from './SchoolCollectionNav';
+import { SCHOOL_CATEGORIES } from '../lib/schoolCollection';
 import ProductCard from './ProductCard';
 import { ProductGridSkeleton } from './ProductCardSkeleton';
 import CategoryLanding from './CategoryLanding';
@@ -64,6 +65,9 @@ export default function MainContent({
   instoreSearch: unscopedInstoreSearch = EMPTY_INSTORE_SEARCH,
   onViewAllInstore = () => {},
 }) {
+  const isSchoolCollection = activeCollection === 'back-to-school';
+  const needsStockCheck = refinements.schoolAvailability === 'needs-checking';
+  const schoolCategoryLabel = SCHOOL_CATEGORIES.find(([id]) => id === refinements.schoolCategory)?.[1] || 'All school supplies';
   // Hidden cross-catalogue results must not alter this collection's empty state or announcements.
   const instoreSearch = activeCollection === 'back-to-school' ? EMPTY_INSTORE_SEARCH : unscopedInstoreSearch;
   const [showDelayedSkeleton, setShowDelayedSkeleton] = useState(false);
@@ -266,6 +270,10 @@ export default function MainContent({
   const sortSelectId = useId();
   const resultsControl = showResultsControl ? (
     <div className="results-control">
+      {isSchoolCollection && <div className="school-results-copy" role={!loading && !catalogueError ? 'status' : undefined}>
+        <strong>{catalogueError ? 'Stock could not be refreshed' : loading ? 'Updating selection…' : `${Math.max(0, Number(resultsTotal) || 0)} ${resultsTotal === 1 ? 'product' : 'products'}`}</strong>
+        <span>{schoolCategoryLabel} · {needsStockCheck ? 'Unavailable / needs checking' : 'Confirmed available stock'}</span>
+      </div>}
       <div className="results-control-actions">
         <label className="sort-control" htmlFor={sortSelectId}>
           <select id={sortSelectId} value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Sort products">
@@ -289,7 +297,7 @@ export default function MainContent({
   const instoreSearchTotal = Math.max(0, Number(instoreSearch.total) || 0);
 
   return (
-    <div className="catalog-page">
+    <div className={`catalog-page${isSchoolCollection ? ' catalog-page--school' : ''}`}>
       {/* Category browse pills */}
       {showCategoryGrid && (
         <section className="cat-browse">
@@ -313,7 +321,7 @@ export default function MainContent({
         </section>
       )}
 
-      {loading && products.length > 0 && !catalogueError && (
+      {!isSchoolCollection && loading && products.length > 0 && !catalogueError && (
         <p className="catalog-refresh-status" role="status">
           Updating products and availability… Please wait for this message to disappear before checking availability.
         </p>
@@ -354,7 +362,10 @@ export default function MainContent({
         </div>
       )}
 
-      {activeCollection === 'back-to-school' && <SchoolCollectionNav refinements={refinements} onFilter={onSchoolFilter} onReset={onSchoolReset} />}
+      {isSchoolCollection && <SchoolCollectionNav refinements={refinements} onFilter={onSchoolFilter} onReset={onSchoolReset} />}
+      {isSchoolCollection && loading && !catalogueError && (
+        <p className="school-loading-status" role="status">Refreshing school products and stock…<span>You can keep choosing product types while availability is checked.</span></p>
+      )}
 
       {searchQuery && (
         <div className="active-search-bar">
@@ -380,21 +391,30 @@ export default function MainContent({
           {resultsControl}
         </div>
       ) : resultsControl}
-      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{resultsAnnouncement}</p>
+      <p className="sr-only" role={isSchoolCollection ? undefined : "status"} aria-live={isSchoolCollection ? "off" : "polite"} aria-atomic="true">{resultsAnnouncement}</p>
 
       {catalogueError ? (
         <div className="empty-state" role="alert">
-          <h3>{activeCollection === 'back-to-school' ? 'Back to School is not available yet.' : activeCollection === 'just-added' ? "We couldn't load Just Added." : 'We couldn’t load the main catalogue.'}</h3>
-          <p>{activeCollection === 'back-to-school' ? 'Please try again later or browse all products. Your basket is still here.' : 'Check your connection, then try again. Your search and basket are still here.'}</p>
-          {activeCollection === 'back-to-school' && <button onClick={() => onShortcut('start')} type="button">Browse all products</button>}
-          <button onClick={onRetryCatalogue} type="button">{activeCollection === 'back-to-school' ? 'Retry Back to School' : activeCollection === 'just-added' ? 'Retry Just Added' : 'Retry catalogue'}</button>
+          <h3>{activeCollection === 'back-to-school' ? "We couldn’t refresh Back to School." : activeCollection === 'just-added' ? "We couldn't load Just Added." : 'We couldn’t load the main catalogue.'}</h3>
+          <p>{activeCollection === 'back-to-school' ? 'Your filters and basket are saved. Try again, or browse all products.' : 'Check your connection, then try again. Your search and basket are still here.'}</p>
+          {isSchoolCollection ? <div className="school-state-actions">
+            <button onClick={onRetryCatalogue} type="button">Retry Back to School</button>
+            <button className="school-secondary-action" onClick={() => onShortcut('start')} type="button">Browse all products</button>
+          </div> : <button onClick={onRetryCatalogue} type="button">{activeCollection === 'just-added' ? 'Retry Just Added' : 'Retry catalogue'}</button>}
         </div>
       ) : shouldShowSkeleton ? (
         <ProductGridSkeleton count={12} />
       ) : holdWhileEmptyLoading ? (
         <div aria-hidden="true" style={{ minHeight: '40vh' }} />
       ) : products.length === 0 && !instoreSearch.loading && !instoreSearch.error && instoreSearch.products.length === 0 ? (
-        <div className="empty-state">
+        isSchoolCollection ? <div className="empty-state school-empty-state">
+          <h3>{searchQuery ? 'No school supplies match your search.' : needsStockCheck ? 'No unavailable or unverified items in this selection.' : 'No confirmed stock in this selection.'}</h3>
+          <p>{searchQuery ? 'Try a shorter name or stock code, or clear the search for this product type.' : needsStockCheck ? 'Switch to confirmed stock or choose another product type.' : 'Choose another product type or view unavailable or unverified items.'}</p>
+          <div className="school-state-actions">
+            {searchQuery ? <button type="button" onClick={onClearSearch}>Clear search</button> : <button type="button" onClick={() => onSchoolFilter('schoolAvailability', needsStockCheck ? 'available' : 'needs-checking')}>{needsStockCheck ? 'View confirmed stock' : 'View unavailable or unverified items'}</button>}
+            <button className="school-secondary-action" type="button" onClick={onSchoolReset}>Reset school filters</button>
+          </div>
+        </div> : <div className="empty-state">
           <Search size={32} />
           <h3>No products match your current filters.</h3>
           {searchQuery && <p>Try a shorter product name or an exact stock code.</p>}
@@ -415,6 +435,7 @@ export default function MainContent({
                   <div key={`hdr-${group.key}`} className="product-grid-section-header">{group.label}</div>,
                   ...group.products.map((product) => (
                     <ProductCard
+                      schoolCollectionCard={isSchoolCollection}
                       key={product.id}
                       product={product}
                       addToCart={addToCart}
@@ -429,6 +450,7 @@ export default function MainContent({
                 ])
               : displayedProducts.map((product, idx) => (
                   <ProductCard
+                    schoolCollectionCard={isSchoolCollection}
                     key={product.id}
                     product={product}
                     addToCart={addToCart}

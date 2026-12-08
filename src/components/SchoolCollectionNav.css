@@ -1,12 +1,40 @@
 .school-nav { background: #7f1d1d; color: white; border: 0; border-radius: 6px; min-height: 44px; padding: 10px 12px; font: inherit; font-weight: 700; cursor: pointer; text-align: left; }
 .app-header--premium .header-nav-btn.school-nav { color: white; background: #7f1d1d; }
-.school-nav:focus-visible, .school-collection button:focus-visible, .school-collection select:focus-visible { outline: 3px solid #b88b3c; outline-offset: 3px; }
-.school-collection { border: 1px solid #e3d9c8; border-radius: 12px; padding: 20px; margin: 0 0 24px; background: #fffcf6; color: #292524; }
-.school-intro strong { color: #7f1d1d; }
-.school-intro p, .school-stock-note { line-height: 1.6; font-size: 14px; }
-.school-categories { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.school-nav:focus-visible, .school-collection button:focus-visible, .school-collection select:focus-visible, .catalog-page--school .empty-state button:focus-visible { outline: 3px solid #b88b3c; outline-offset: 2px; }
+.school-collection { border: 1px solid #e3d9c8; border-radius: 12px; padding: 20px; margin: 0 0 20px; background: #fffcf6; color: #292524; }
+.school-intro { margin: 0 0 16px; line-height: 1.5; font-size: 14px; }
+.school-filter-heading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; align-items: baseline; font-size: 14px; font-weight: 700; }
+.school-nav-hint { display: none; }
+.school-categories { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; }
 .school-categories button, .school-stock-controls button, .school-stock-controls select { min-height: 44px; border: 1px solid #c8bda9; padding: 9px 12px; border-radius: 6px; background: white; color: #292524; font: inherit; font-size: 14px; cursor: pointer; }
-.school-categories button[aria-pressed="true"] { background: #7f1d1d; border-color: #7f1d1d; color: white; }
-.school-stock-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
-.school-stock-controls label { display: grid; gap: 5px; font-size: 14px; }
-@media(max-width: 600px) { .school-collection { padding: 14px; } .school-stock-controls, .school-stock-controls label, .school-stock-controls select { width: 100%; } .school-categories button { flex: 1 1 45%; } }
+.school-categories button:hover, .school-stock-controls button:hover { background: #f6ece7; border-color: #7f1d1d; }
+.school-categories button[aria-pressed="true"] { background: #7f1d1d; border-color: #7f1d1d; color: white; font-weight: 700; }
+.school-stock-controls { display: grid; grid-template-columns: minmax(0, 300px) auto; align-items: end; justify-content: start; gap: 6px 12px; }
+.school-stock-controls label { grid-column: 1 / -1; font-size: 14px; font-weight: 700; }
+.school-stock-controls select { min-width: 0; width: 100%; }
+.school-stock-note { margin: 10px 0 0; font-size: 13px; line-height: 1.5; color: #4b423a; }
+.catalog-page--school .results-control { position: static; min-height: 44px; margin: 0 0 16px; pointer-events: auto; }
+.catalog-page--school .results-control-actions { padding: 0; border: 0; border-radius: 0; box-shadow: none; backdrop-filter: none; background: white; }
+.catalog-page--school .sort-control select { min-height: 44px; }
+.school-results-copy { min-width: 0; color: #292524; font-size: 14px; line-height: 1.5; }
+.school-results-copy span { display: block; font-size: 13px; color: #4b423a; }
+.catalog-page--school .empty-state { padding: 32px 20px; border-radius: 12px; }
+.school-state-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 18px; }
+.catalog-page--school .school-state-actions button { min-height: 44px; margin: 0; }
+.catalog-page--school .school-state-actions .school-secondary-action { background: white; color: #7f1d1d; border: 1px solid #c8bda9; }
+.school-loading-status { margin: 0 0 16px; padding: 12px 0; color: #7f1d1d; font-size: 14px; line-height: 1.5; }
+.school-loading-status span { display: block; color: #4b423a; }
+@media(max-width: 600px) {
+  .school-collection { padding: 14px; margin-bottom: 16px; }
+  .school-intro { margin-bottom: 12px; }
+  .school-nav-hint { display: inline; font-size: 12px; font-weight: 400; color: #4b423a; }
+  .school-categories { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; padding: 4px 3px 8px; margin: 4px -3px 10px; scrollbar-width: thin; }
+  .school-categories button { flex: 0 0 auto; max-width: 100%; white-space: normal; }
+  .school-stock-controls { grid-template-columns: minmax(0, 1fr); width: 100%; }
+  .school-stock-controls label { grid-column: 1; }
+  .school-stock-controls select { font-size: 16px; }
+  .school-stock-controls button { justify-self: start; padding-inline: 0; border-color: transparent; color: #7f1d1d; background: transparent; }
+  .catalog-page--school .results-control { align-items: flex-start; gap: 12px; }
+  .school-state-actions { flex-direction: column; }
+  .school-state-actions button { width: 100%; }
+}

@@ -7,36 +7,35 @@ export default function SchoolCollectionNav({ refinements, onFilter, onReset }) 
   const bookType = refinements.schoolBookType || 'all';
   return (
     <section className="school-collection" aria-label="Back to School collection">
-      <div className="school-intro">
-        <strong>Back to School</strong>
-        <p>Browse existing wholesale products, then compare the exact description and pack quantity with your school’s list. Requirements vary by school and grade; alternatives need school approval.</p>
-      </div>
+      <p className="school-intro">Choose a product type, then compare sizes, pages and selling units with your school’s list.</p>
+      <div className="school-filter-heading"><span>Product type</span><span className="school-nav-hint">Scroll for more types</span></div>
       <nav className="school-categories" aria-label="School supply categories">
         {[['all', 'All school supplies'], ...SCHOOL_CATEGORIES].map(([id, label]) => (
           <button key={id} type="button" aria-pressed={category === id} onClick={() => onFilter('schoolCategory', id)}>{label}</button>
         ))}
       </nav>
       {category === 'books' && (
-        <nav className="school-categories" aria-label="Book types">
-          {SCHOOL_BOOK_TYPES.map(([id, label]) => (
-            <button key={id} type="button" aria-pressed={bookType === id} onClick={() => onFilter('schoolBookType', id)}>{label}</button>
-          ))}
-        </nav>
+        <>
+          <div className="school-filter-heading"><span>Book type</span></div>
+          <nav className="school-categories school-book-types" aria-label="Book types">
+            {SCHOOL_BOOK_TYPES.map(([id, label]) => (
+              <button key={id} type="button" aria-pressed={bookType === id} onClick={() => onFilter('schoolBookType', id)}>{label}</button>
+            ))}
+          </nav>
+        </>
       )}
       <div className="school-stock-controls">
-        <label>
-          Availability
-          <select value={availability} onChange={event => onFilter('schoolAvailability', event.target.value)}>
-            <option value="available">Confirmed available stock</option>
-            <option value="needs-checking">Incoming, unavailable or unverified</option>
-          </select>
-        </label>
+        <label htmlFor="school-stock-view">Availability</label>
+        <select id="school-stock-view" value={availability} onChange={event => onFilter('schoolAvailability', event.target.value)}>
+          <option value="available">Confirmed available stock</option>
+          <option value="needs-checking">Unavailable / needs checking</option>
+        </select>
         <button type="button" onClick={onReset}>Reset school filters</button>
       </div>
       <p className="school-stock-note">
         {availability === 'available'
-          ? 'Only current, confirmed stock with a configured selling unit is shown. Quantities are wholesale packs or units as listed.'
-          : 'These items are not confirmed available now. Check the product’s status and live stock before choosing an alternative.'}
+          ? 'Current stock in the listed wholesale units. Requirements vary by school; check alternatives with your school.'
+          : 'Items may be out of stock, incoming or unverified. Read each item’s status before ordering.'}
       </p>
     </section>
   );
