@@ -1,4 +1,5 @@
 import { attachSchoolCollectionPolicy } from './_school-collection-policy.js';
+import {parseSchoolCatalogueQuery, requireSchoolCataloguePolicy, refreshSchoolCatalogue} from './_school-catalogue.js';
 import { isNewShowroomArrival } from '../lib/showroom-new-arrivals.mjs';
 import {attachBallsProducts} from './_834-family.js';
 import {stockUnitComparisonKey} from '../lib/stock-unit-comparison.mjs';
@@ -462,6 +463,8 @@ export default async function handler(req, res) {
   if (!access) return;
 
   try {
+    const schoolCollection = parseSchoolCatalogueQuery(req.query || {});
+    if (schoolCollection) requireSchoolCataloguePolicy();
     const requestedSkus = parseSkuQuery(req.query?.skus);
     const rawIdentifier = requestedSkus ? null : req.query?.identifier;
     const identifier = requestedSkus ? null : parseIdentifierQuery(rawIdentifier);
@@ -470,6 +473,10 @@ export default async function handler(req, res) {
     if (!requestedSkus && rawIdentifier !== undefined && !identifier) return res.status(200).json([]);
     const browsePath = requestedSkus || identifier ? null : parseBrowsePath(req.query?.browsePath);
     const supabase = createStockClient();
+    const schoolResponse = products => refreshSchoolCatalogue(products, {
+      prepare: async rows => attachBallsProducts(await applyFloralLiveStock(rows), {client:()=>createStockClient({legacyServiceRole:true})}),
+      finish: rows => withSarongiAvailability(rows, supabase),
+    });
 
     // This response is per-customer authorized, so it must never be stored by a
     // SHARED cache (Vercel's CDN keys on URL, not on the Authorization header —
@@ -571,6 +578,7 @@ export default async function handler(req, res) {
       const cached = catalogueBuild.peek(baseEtag);
       if (cached) {
         res.setHeader('Content-Type', 'application/json');
+        if (schoolCollection) return res.status(200).json(await schoolResponse(cached));
         return res.status(200).json(attachSchoolCollectionPolicy(await withSarongiAvailability(await refreshCatalogueStock(await attachBallsProducts(await applyFloralLiveStock(cached),{client:()=>createStockClient({legacyServiceRole:true})})), supabase)));
       }
     }
@@ -627,9 +635,10 @@ export default async function handler(req, res) {
       ? await catalogueBuild.get(`W/"cat-${version.stamp}-christmas-pens-serviettes-galleries-floral-live-tassel-clay-variants-v6${MOVE_GALLERY_CACHE_TAG}"`, buildProducts)
       : await buildProducts();
     res.setHeader('Content-Type', 'application/json');
+    if (schoolCollection) return res.status(200).json(await schoolResponse(products));
     return res.status(200).json(attachSchoolCollectionPolicy(await withSarongiAvailability(await refreshCatalogueStock(await attachBallsProducts(await applyFloralLiveStock(products),{client:()=>createStockClient({legacyServiceRole:true})})), supabase)));
   } catch (err) {
     console.error('products api error:', err);
-    return res.status(err.code === 'CATALOGUE_BUSY' ? 503 : 500).json({ error: err.message || 'Failed to fetch products' });
+    return res.status(err.code === 'INVALID_SCHOOL_SCOPE' ? 400 : ['CATALOGUE_BUSY', 'SCHOOL_COLLECTION_UNAVAILABLE'].includes(err.code) ? 503 : 500).json({ error: err.message || 'Failed to fetch products' });
   }
 }

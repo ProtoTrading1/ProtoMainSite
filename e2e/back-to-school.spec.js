@@ -34,7 +34,7 @@ test('school categories stay populated after stock proof expires and recover fro
   await page.clock.install();
   await installSchoolServices(context);
   let catalogueReads = 0;
-  await context.route('**/api/products', async route => {
+  await context.route('**/api/products**', async route => {
     catalogueReads += 1;
     await fulfillStockFixture(route, rows);
   });
@@ -60,7 +60,7 @@ test('expired school stock plus a failed refresh keeps menus visible and retries
   await page.clock.install();
   await installSchoolServices(context);
   let offline = false, catalogueReads = 0;
-  await context.route('**/api/products', route => {
+  await context.route('**/api/products**', route => {
     catalogueReads += 1;
     return offline
     ? route.fulfill({ status: 503, json: { error: 'Synthetic unavailable catalogue' } })
@@ -68,6 +68,7 @@ test('expired school stock plus a failed refresh keeps menus visible and retries
   });
   await signInCatalogue(page);
   await openSchool(page);
+  await expect(page.locator('.catalog-page').getByText(rows[0].name, { exact: true })).toBeVisible();
   offline = true;
   await page.clock.fastForward(31_000);
   const nav = page.getByRole('navigation', { name: 'School supply categories' });
@@ -89,7 +90,7 @@ test('school discovery waits through a slow catalogue refresh without a prematur
   await installSchoolServices(context);
   let slow = false, release, requested;
   const pending = new Promise(resolve => { requested = resolve; });
-  await context.route('**/api/products', async route => {
+  await context.route('**/api/products**', async route => {
     if (slow) {
       requested();
       await new Promise(resolve => { release = resolve; });
@@ -98,6 +99,7 @@ test('school discovery waits through a slow catalogue refresh without a prematur
   });
   await signInCatalogue(page);
   await openSchool(page);
+  await expect(page.locator('.catalog-page').getByText(rows[0].name, { exact: true })).toBeVisible();
   slow = true;
   await page.clock.fastForward(31_000);
   await page.getByRole('navigation', { name: 'School supply categories' }).getByRole('button', { name: 'Books', exact: true }).click();
@@ -115,7 +117,7 @@ test('a successful response with expired stock proof settles on Retry without re
   await page.clock.install();
   await installSchoolServices(context);
   let expired = false, reads = 0;
-  await context.route('**/api/products', async route => {
+  await context.route('**/api/products**', async route => {
     reads += 1;
     const now = await page.evaluate(() => Date.now());
     const products = expired ? rows.map(row => ({ ...row, stockSource: 'positill_live', stockCheckedAt: new Date(now - 31_000).toISOString(), stockUnitConfigured: true })) : rows;
@@ -123,6 +125,7 @@ test('a successful response with expired stock proof settles on Retry without re
   });
   await signInCatalogue(page);
   await openSchool(page);
+  await expect(page.locator('.catalog-page').getByText(rows[0].name, { exact: true })).toBeVisible();
   expired = true;
   await page.clock.fastForward(31_000);
   await page.getByRole('navigation', { name: 'School supply categories' }).getByRole('button', { name: 'Books', exact: true }).click();
@@ -139,7 +142,7 @@ test('a successful response with expired stock proof settles on Retry without re
 test('cold-cache offline Retry makes one bounded attempt and can recover', async ({ page, context }) => {
   await installSchoolServices(context);
   let offline = true, reads = 0;
-  await context.route('**/api/products', route => {
+  await context.route('**/api/products**', route => {
     reads += 1;
     return offline ? route.fulfill({ status: 503, json: { error: 'Synthetic cold outage' } }) : fulfillStockFixture(route, rows);
   });
@@ -233,7 +236,7 @@ test('school collection can recover from catalogue failure', async ({ page, cont
   await login.locator('input[type="password"]').fill(TEST_PASSWORD);
   await login.getByRole('button', { name: 'Sign in', exact: true }).click();
   await openSchool(page);
-  await expect(page.locator('.empty-state[role="alert"]')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Back to School is not available yet.' })).toBeVisible();
   fail = false;
   await page.getByRole('button', { name: 'Retry Back to School', exact: true }).click();
   await expect(page.locator('.catalog-page').getByText(rows[1].name, { exact: true })).toBeVisible();

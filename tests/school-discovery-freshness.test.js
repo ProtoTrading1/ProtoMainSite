@@ -1,3 +1,4 @@
+import {createSchoolCatalogueCache} from '../src/lib/schoolCatalogueCache.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -12,107 +13,50 @@ async function actualSchoolClient(t,{now,stored=null,load}){
  t.after(()=>{if(previous===undefined)delete globalThis.localStorage;else globalThis.localStorage=previous;});
  t.mock.method(Date,'now',()=>now.value);
  const source=(await readFile(new URL('../src/lib/products.js',import.meta.url),'utf8')).replace(/^import\s+[\s\S]*?from\s+['"][^'"]+['"];?\s*/gm,'').replace(/\bexport /g,'');
- const deps={schoolCategoryForProduct,filterSchoolCollection,scrubCachedShowroomStock,authenticatedGetJson:async url=>({response:{ok:true},data:await load(url)}),getFeaturedProducts:async()=>['8640000255'],invalidateFeaturedCache:()=>{},getActiveTaxonomy:()=>[],preloadProductImages:()=>{},fuzzyFilter:p=>p,applyCollection,sortNewArrivals:p=>p,isIdentifierQuery:query=>/^\d{10}$/.test(query),expandBarcodeSiblings:(_pool,p)=>p,groupProductsByBarcode:p=>p,spotlightChristmasPenCode:p=>p,resolveNavPathForProducts:path=>path,productCountKey:path=>path.join('/'),inferMotarroPathFromRow:()=>[],isMotarroBrowsePath:()=>false,isMotarroProduct:()=>false,motarroPathMatchesFilter:()=>false,applySkuOrder:p=>p,lookupSortOrder:()=>[]};
- return new Function('deps',`const {${Object.keys(deps).join(',')}}=deps;\n${source}\nreturn {subscribeCatalogRefresh,invalidateProductCache,fetchProducts,refreshProductCache,fetchProductPage,fetchCategoryCounts,fetchProductsBySkus,fetchIdentifierProducts};`)(deps);
+ const deps={createSchoolCatalogueCache,schoolCategoryForProduct,filterSchoolCollection,scrubCachedShowroomStock,authenticatedGetJson:async url=>({response:{ok:true},data:await load(url)}),getFeaturedProducts:async()=>['8640000255'],invalidateFeaturedCache:()=>{},getActiveTaxonomy:()=>[],preloadProductImages:()=>{},fuzzyFilter:p=>p,applyCollection,sortNewArrivals:p=>p,isIdentifierQuery:query=>/^\d{10}$/.test(query),expandBarcodeSiblings:(_pool,p)=>p,groupProductsByBarcode:p=>p,spotlightChristmasPenCode:p=>p,resolveNavPathForProducts:path=>path,productCountKey:path=>path.join('/'),inferMotarroPathFromRow:()=>[],isMotarroBrowsePath:()=>false,isMotarroProduct:()=>false,motarroPathMatchesFilter:()=>false,applySkuOrder:p=>p,lookupSortOrder:()=>[]};
+ return new Function('deps',`const {${Object.keys(deps).join(',')}}=deps;\n${source}\nreturn {refreshSchoolCollection,subscribeCatalogRefresh,invalidateProductCache,fetchProducts,refreshProductCache,fetchProductPage,fetchCategoryCounts,fetchProductsBySkus,fetchIdentifierProducts};`)(deps);
 }
 
-test('actual BTS pages and counts coalesce a fresh discovery after31seconds and retain stocked results',async t=>{
- const now={value:100000};let calls=0;let finish;
- const client=await actualSchoolClient(t,{now,load:async()=>{calls++;if(calls===2)await new Promise(resolve=>{finish=resolve;});return Array.from({length:200},(_,index)=>({...product(now.value),sku:`TEST-${index}`,id:`TEST-${index}`}));}});
- assert.equal((await client.fetchProductPage({collection:'back-to-school'})).total,200);
- now.value+=31000;
- const page=client.fetchProductPage({collection:'back-to-school',schoolCategory:'books'});
- const counts=client.fetchCategoryCounts({collection:'back-to-school'});
- await new Promise(resolve=>setImmediate(resolve));assert.equal(calls,2);finish();
- assert.equal((await page).total,200);assert.equal((await counts)[''],200);assert.equal(calls,2);
+
+test('scoped pages/counts coalesce200rowsafter31seconds and never download full catalogue for category switches',async t=>{
+ const now={value:100000};const calls=[];let finish;
+ const client=await actualSchoolClient(t,{now,load:async url=>{calls.push(url);if(calls.length===2)await new Promise(resolve=>{finish=resolve;});return Array.from({length:200},(_,index)=>({...product(now.value),sku:`TEST-${index}`,id:`TEST-${index}`}));}});
+ assert.equal((await client.fetchProductPage({collection:'back-to-school'})).total,200);now.value+=31000;
+ const page=client.fetchProductPage({collection:'back-to-school',schoolCategory:'books'}),counts=client.fetchCategoryCounts({collection:'back-to-school'});
+ await new Promise(resolve=>setImmediate(resolve));assert.equal(calls.length,2);finish();
+ assert.equal((await page).total,200);assert.equal((await counts)[''],200);assert.ok(calls.every(url=>url==='/api/products?collection=back-to-school'));
 });
-test('cold pre-policy persistent cache waits for current authenticated response before BTS filtering',async t=>{
- const now={value:100000};const old={...product(now.value-60000)};delete old.schoolCollection;let finish,calls=0;
- const client=await actualSchoolClient(t,{now,stored:{data:[old],ts:now.value-1000},load:async()=>{calls++;await new Promise(resolve=>{finish=resolve;});return [product(now.value)];}});
- let settled=false;const result=client.fetchProductPage({collection:'back-to-school'}).finally(()=>{settled=true;});
- await new Promise(resolve=>setImmediate(resolve));assert.equal(settled,false);assert.equal(calls,1);finish();assert.equal((await result).total,1);
+test('cold persisted pre-policy full catalogue cannot seed or block the scoped response',async t=>{
+ const now={value:100000};const old={...product(now.value-60000)};delete old.schoolCollection;let finish;const calls=[];
+ const client=await actualSchoolClient(t,{now,stored:{data:[old],ts:now.value-1000},load:async url=>{calls.push(url);await new Promise(resolve=>{finish=resolve;});return [product(now.value)];}});
+ let settled=false;const page=client.fetchProductPage({collection:'back-to-school'}).finally(()=>{settled=true;});
+ await new Promise(resolve=>setImmediate(resolve));assert.equal(settled,false);assert.deepEqual(calls,['/api/products?collection=back-to-school']);finish();assert.equal((await page).total,1);
 });
-test('expired memory/persistence plus network failure reports unavailable rather than an empty school range',async t=>{
- const now={value:100000};let offline=false;const client=await actualSchoolClient(t,{now,load:async()=>{if(offline)throw Error('offline');return [product(now.value)];}});
- await client.fetchProductPage({collection:'back-to-school'});offline=true;now.value+=31000;
- await assert.rejects(client.fetchProductPage({collection:'back-to-school'}),/School collection unavailable/);
- await assert.rejects(client.fetchCategoryCounts({collection:'back-to-school'}),/School collection unavailable/);
-});
-test('cold persisted stock cannot turn a failed authenticated read into empty school results',async t=>{
- const now={value:100000};const client=await actualSchoolClient(t,{now,stored:{data:[product(now.value-60000)],ts:now.value-1000},load:async()=>{throw Error('offline');}});
- await assert.rejects(client.fetchProductPage({collection:'back-to-school'}),/School collection unavailable/);
-});
-test('slow response cannot renew expired source proofs using arrival time or spin refresh requests',async t=>{
- const now={value:100000};let calls=0;const client=await actualSchoolClient(t,{now,load:async()=>{calls++;return [product(now.value-31000)];}});
- await assert.rejects(client.fetchProductPage({collection:'back-to-school'}),/School collection unavailable/);assert.equal(calls,1);
-});
-test('a freshly observed genuine zero remains an empty available range and appears under needs-checking',async t=>{
- const now={value:100000};let calls=0;const client=await actualSchoolClient(t,{now,load:async()=>{calls++;return [product(now.value,0)];}});
- assert.equal((await client.fetchProductPage({collection:'back-to-school'})).total,0);
- assert.equal((await client.fetchProductPage({collection:'back-to-school',schoolAvailability:'needs-checking'})).total,1);assert.equal(calls,1);
-});
-test('unrelated stale and separately preserved floral observations do not expire fresh school discovery',async t=>{
- const now={value:100000};const stale={...product(now.value-60000),sku:'OTHER',name:'Original flower',barcode:'8626000794',categoryPath:['Flowers'],schoolCollection:{ready:true}};
- const client=await actualSchoolClient(t,{now,load:async()=>[stale,product(now.value)]});
+test('separate scoped cache cannot truncate an ordinary thousands-row catalogue or alter Just Added',async t=>{
+ const now={value:100000};const all=Array.from({length:7879},(_,i)=>({...product(now.value),sku:`MAIN-${i}`,id:`MAIN-${i}`,isNew:i<3}));const calls=[];
+ const client=await actualSchoolClient(t,{now,load:async url=>{calls.push(url);return url.includes('collection=')?[product(now.value)]:all;}});
  assert.equal((await client.fetchProductPage({collection:'back-to-school'})).total,1);
- assert.equal((await client.fetchCategoryCounts({collection:'back-to-school'}))[''],1);
+ assert.equal((await client.fetchProducts()).length,7879);assert.equal((await client.fetchProductPage({collection:'just-added',sort:'name-asc'})).total,3);
+ assert.equal((await client.fetchProductPage({collection:'back-to-school'})).total,1);assert.deepEqual(calls,['/api/products?collection=back-to-school','/api/products']);
 });
-test('cache invalidation isolates new discovery and late old requests cannot replace data or clear new coalescing',async t=>{
+test('expired failed or HTTP-success-oldproof reads settle without subscriber loops; explicit scoped retry recovers once',async t=>{
+ const now={value:100000};let mode='fresh',calls=0,events=0;
+ const client=await actualSchoolClient(t,{now,load:async()=>{calls++;if(mode==='offline')throw Error('offline');return [product(now.value-(mode==='stale'?31000:0))];}});
+ const unsubscribe=client.subscribeCatalogRefresh(()=>{events++;});t.after(unsubscribe);
+ await client.fetchProductPage({collection:'back-to-school'});now.value+=31000;mode='stale';
+ await assert.rejects(client.fetchProductPage({collection:'back-to-school'}),/School collection unavailable/);
+ await assert.rejects(client.fetchCategoryCounts({collection:'back-to-school'}),/School collection unavailable/);assert.equal(calls,2);assert.equal(events,0);
+ mode='offline';await assert.rejects(client.refreshSchoolCollection(),/School collection unavailable/);await assert.rejects(client.fetchCategoryCounts({collection:'back-to-school'}),/School collection unavailable/);assert.equal(calls,3);
+ mode='fresh';await client.refreshSchoolCollection();assert.equal((await client.fetchProductPage({collection:'back-to-school'})).total,1);assert.equal(calls,4);assert.equal(events,0);
+});
+test('invalidation isolates pending old scoped reads and cannot clear new page/count coalescing',async t=>{
  const now={value:100000};let calls=0,oldFinish,newFinish;
- const client=await actualSchoolClient(t,{now,load:async()=>{const call=++calls;if(call===2)await new Promise(resolve=>{oldFinish=resolve;});if(call===3)await new Promise(resolve=>{newFinish=resolve;});return [product(now.value,call)];}});
- await client.fetchProductPage({collection:'back-to-school'});now.value+=31000;
- const old=client.fetchProductPage({collection:'back-to-school'});const oldRejected=assert.rejects(old,/cancelled/);
- await new Promise(resolve=>setImmediate(resolve));assert.equal(calls,2);
- client.invalidateProductCache();
- const current=client.fetchProductPage({collection:'back-to-school'});
- const counts=client.fetchCategoryCounts({collection:'back-to-school'});
- await new Promise(resolve=>setImmediate(resolve));assert.equal(calls,3);
- oldFinish();await oldRejected;
- const another=client.fetchCategoryCounts({collection:'back-to-school'});await new Promise(resolve=>setImmediate(resolve));assert.equal(calls,3);
- newFinish();assert.equal((await current).products[0].stockQty,3);assert.equal((await counts)[''],1);assert.equal((await another)[''],1);assert.equal(calls,3);
- assert.equal((await client.fetchProducts())[0].stockQty,3);
+ const client=await actualSchoolClient(t,{now,load:async()=>{const call=++calls;if(call===1)await new Promise(resolve=>{oldFinish=resolve;});if(call===2)await new Promise(resolve=>{newFinish=resolve;});return [product(now.value,call)];}});
+ const old=client.fetchProductPage({collection:'back-to-school'}),rejected=assert.rejects(old,/cancelled/);await new Promise(resolve=>setImmediate(resolve));
+ client.invalidateProductCache();const page=client.fetchProductPage({collection:'back-to-school'}),counts=client.fetchCategoryCounts({collection:'back-to-school'});await new Promise(resolve=>setImmediate(resolve));assert.equal(calls,2);
+ oldFinish();await rejected;newFinish();assert.equal((await page).products[0].stockQty,2);assert.equal((await counts)[''],1);assert.equal(calls,2);
 });
-test('offline fallback does not notify subscribers or loop page/count requests; a real retry notifies once',async t=>{
- const now={value:100000};let offline=false,calls=0,events=0;const pending=[];
- const client=await actualSchoolClient(t,{now,load:async()=>{calls++;if(offline)throw Error('offline');return [product(now.value)];}});
- await client.fetchProductPage({collection:'back-to-school'});
- const unsubscribe=client.subscribeCatalogRefresh(()=>{
-  events++;
-  if(events<4)pending.push(Promise.allSettled([client.fetchProductPage({collection:'back-to-school'}),client.fetchCategoryCounts({collection:'back-to-school'})]));
- });t.after(unsubscribe);
- now.value+=31000;offline=true;
- await assert.rejects(client.fetchProductPage({collection:'back-to-school'}),/School collection unavailable/);
- await new Promise(resolve=>setImmediate(resolve));await Promise.all(pending);await new Promise(resolve=>setImmediate(resolve));
- assert.equal(events,0);assert.equal(calls,2);assert.equal((await client.fetchProducts())[0].stockQty,null);
- offline=false;await client.refreshProductCache({maxAgeMs:0});await Promise.all(pending);
- assert.equal(events,1);assert.equal(calls,3);assert.equal((await client.fetchCategoryCounts({collection:'back-to-school'}))[''],1);
-});
-test('successful response with expired school proof settles unavailable without subscriber retry loops',async t=>{
- const now={value:100000};let stale=false,calls=0,events=0;const pending=[];
- const client=await actualSchoolClient(t,{now,load:async()=>{calls++;return [product(now.value-(stale?31000:0))];}});
- await client.fetchProductPage({collection:'back-to-school'});
- const unsubscribe=client.subscribeCatalogRefresh(()=>{
-  events++;
-  if(events<5)pending.push(Promise.allSettled([client.fetchProductPage({collection:'back-to-school'}),client.fetchCategoryCounts({collection:'back-to-school'})]));
- });t.after(unsubscribe);
- now.value+=31000;stale=true;
- await assert.rejects(client.fetchProductPage({collection:'back-to-school'}),/School collection unavailable/);
- await new Promise(resolve=>setImmediate(resolve));await Promise.all(pending);await new Promise(resolve=>setImmediate(resolve));
- assert.equal(calls,2);assert.equal(events,1);
- await assert.rejects(client.fetchCategoryCounts({collection:'back-to-school'}),/School collection unavailable/);assert.equal(calls,2);
- stale=false;await client.refreshProductCache({maxAgeMs:0});await Promise.all(pending);
- assert.equal(events,2);assert.equal(calls,3);assert.equal((await client.fetchProductPage({collection:'back-to-school'})).total,1);
-});
-test('each explicit offline retry makes one network attempt and settles page/count errors until fresh recovery',async t=>{
- const now={value:100000};let offline=false,calls=0;
- const client=await actualSchoolClient(t,{now,load:async()=>{calls++;if(offline)throw Error('offline');return [product(now.value)];}});
- await client.fetchProductPage({collection:'back-to-school'});now.value+=31000;offline=true;
- await assert.rejects(client.fetchProductPage({collection:'back-to-school'}),/School collection unavailable/);assert.equal(calls,2);
- await client.refreshProductCache({maxAgeMs:0});assert.equal(calls,3);
- await Promise.all([
-  assert.rejects(client.fetchProductPage({collection:'back-to-school'}),/School collection unavailable/),
-  assert.rejects(client.fetchCategoryCounts({collection:'back-to-school'}),/School collection unavailable/),
- ]);assert.equal(calls,3);
- offline=false;await client.refreshProductCache({maxAgeMs:0});
- assert.equal((await client.fetchProductPage({collection:'back-to-school'})).total,1);assert.equal(calls,4);
+test('fresh observed zero remains needs-checking without inventing availability',async t=>{
+ const now={value:100000};const client=await actualSchoolClient(t,{now,load:async()=>[product(now.value,0)]});
+ assert.equal((await client.fetchProductPage({collection:'back-to-school'})).total,0);assert.equal((await client.fetchProductPage({collection:'back-to-school',schoolAvailability:'needs-checking'})).total,1);
 });
