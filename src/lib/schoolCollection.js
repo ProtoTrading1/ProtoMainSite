@@ -28,7 +28,8 @@ function isSchoolFilingTitle(title) {
   // Filing/display books are document storage, not exercise/workbooks.
   // Mixed or ambiguous book descriptions keep their original book gate.
   if (/\b(?:exercise|college|counter|nature study|exam pads?|note ?books?|manuscript|workbooks?|diary|planner)\b/.test(words)) return false;
-  return /\b(?:filing|unifile) (?:pockets?|sleeves?)\b|\b(?:display|pocket|flip|filp) (?:files?|books?)\b|\blever ?arch files?\b|\b(?:expanding|suspension) files?\b|\bring binders?\b|\bfolders?\b/.test(words);
+  // Recorded filing descriptions may use "looses sleaves"; keep their source text intact.
+  return /\b(?:file|filing|unifile) (?:pockets?|sle[ea]ves?)\b|\bloose(?:s|leaf)?(?: leaf)? (?:plastic )?sle[ea]ves?\b|\b(?:display|pocket|flip|filp) (?:files?|books?)\b|\blever ?arch files?\b|\b(?:expanding|suspension) files?\b|\bring binders?\b|\bfolders?\b/.test(words);
 }
 function classifySchoolProduct(product) {
   if (!product) return null;
