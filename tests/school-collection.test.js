@@ -101,3 +101,16 @@ test('Files does not absorb excluded dividers, fasteners, cosmetic files or ambi
   assert.deepEqual(filterSchoolCollection([unknown], { category: 'files', now }), []);
   assert.deepEqual(filterSchoolCollection([unknown], { category: 'files', availability: 'needs-checking', now }), [unknown]);
 });
+
+test('recorded loose-sleeve spellings appear once in Files and never in Accessories', () => {
+  const rows = ['Synthetic LOOSES SLEAVES - 10 PAGES', 'Synthetic LOOSES SLEAVES - 100 PAGES', 'Synthetic loose-leaf sleeves', 'Synthetic file pockets'].map((name, index) => item(`SYNTHETIC-SLEEVE-${index}`, name, { unitsOfIssue: index === 0 ? 'PKT,10' : 'PACK 100', schoolCollection: { ready: true, category: 'accessories' } }));
+  const before = structuredClone(rows);
+  assert.deepEqual(filterSchoolCollection(rows, { category: 'files', now }), rows);
+  assert.deepEqual(filterSchoolCollection(rows, { category: 'accessories', now }), []);
+  assert.equal(new Set(filterSchoolCollection(rows, { now }).map(row => row.sku)).size, rows.length);
+  assert.deepEqual(rows, before);
+  for (const name of ['Synthetic sleeve dress', 'Synthetic plastic sleeves', 'Synthetic loose sleeves exercise book', 'Synthetic Christmas loose sleeves']) {
+    assert.notEqual(schoolCategoryForProduct(item('SYNTHETIC-NON-FILING', name)), 'files', name);
+  }
+  assert.equal(schoolCategoryForProduct({ ...rows[0], schoolCollection: { ready: true, excluded: true, category: 'accessories' } }), null);
+});
