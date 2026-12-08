@@ -59,7 +59,7 @@ test('school browse excludes unrelated office items and preserves an explicit us
 });
 
 test('server-approved category metadata supplies placement without embedded business identifiers', () => {
-  const fixture = item('TEST-CUSTOM', 'Synthetic display file', { schoolCollection: { ready: true, category: 'accessories' } });
+  const fixture = item('TEST-CUSTOM', 'Synthetic calculator', { schoolCollection: { ready: true, category: 'accessories' } });
   assert.equal(schoolCategoryForProduct(fixture), 'accessories');
   assert.equal(schoolCategoryForProduct({ ...fixture, categoryPath: ['Homeware'], schoolCollection: { ready: true, category: 'other' } }), 'other');
   assert.deepEqual(filterSchoolCollection([fixture], { now }), [fixture]);
@@ -74,4 +74,30 @@ test('exam-pad and planner types keep descriptions and page counts intact', () =
   assert.equal(schoolBookType(planner), 'other');
   assert.deepEqual(filterSchoolCollection([pad, planner], { category: 'books', bookType: 'exam', now }), [pad]);
   assert.equal(pad.name, 'A4 EXAM PADS 80PG PACK,5');
+});
+
+test('Files separates functional filing products from exercise books and preserves current mapped identities', () => {
+  const titles = ['Synthetic filing pockets A4 20PC', 'Synthetic display file 30 pockets', 'Synthetic display book 20PG', 'Synthetic flip file A4 40 pages', 'Synthetic pocket file A4 50 pages', 'Synthetic lever arch file', 'Synthetic leverarch file', 'Synthetic expanding file A4', 'Synthetic suspension files 5PC', 'Synthetic ring binder A4 2 rings', 'Synthetic button folder A4', 'Synthetic Unifile pockets of 100'];
+  for (const [index, name] of titles.entries()) {
+    for (const category of [undefined, 'accessories', 'other', 'books']) {
+      const original = item(`SYNTHETIC-FILING-${index}`, name, { unitsOfIssue: 'PACK 100', price: 17.5, schoolCollection: { ready: true, booksEligible: false, ...(category ? { category } : {}) } });
+      assert.equal(schoolCategoryForProduct(original), 'files', `${category}: ${name}`);
+      assert.deepEqual(filterSchoolCollection([original], { category: 'files', now }), [original]);
+      assert.deepEqual(filterSchoolCollection([original], { category: 'books', now }), []);
+      assert.equal(original.unitsOfIssue, 'PACK 100'); assert.equal(original.price, 17.5); assert.equal(original.stockQty, 8);
+    }
+  }
+  const held = item('SYNTHETIC-HELD', 'Synthetic display book 30PG', { schoolCollection: { ready: true, excluded: true } });
+  assert.equal(schoolCategoryForProduct(held), null);
+  assert.equal(schoolCategoryForProduct(item('SYNTHETIC-BOOK', 'Synthetic college exercise book', { schoolCollection: { ready: true, booksEligible: false, category: 'books' } })), null);
+});
+
+test('Files does not absorb excluded dividers, fasteners, cosmetic files or ambiguous exercise books', () => {
+  for (const name of ['Synthetic file dividers', 'Synthetic file deviders A-Z', 'Synthetic folder fasteners 6PC', 'Synthetic file fastener 80mm', 'Synthetic foot file', 'Synthetic nail file', 'Synthetic cuticle trimmer', 'Synthetic exercise book with folder', 'Synthetic college display book', 'Synthetic dividers for folders', 'Synthetic fasteners for folders', 'Synthetic Christmas folder']) {
+    assert.notEqual(schoolCategoryForProduct(item('SYNTHETIC-NON-FILE', name)), 'files', name);
+    assert.equal(schoolCategoryForProduct(item('SYNTHETIC-NON-FILE', name, { schoolCollection: { ready: true, category: 'files', booksEligible: false } })), null, `explicit Files: ${name}`);
+  }
+  const unknown = item('SYNTHETIC-UNKNOWN-FILE', 'Synthetic display file 30PG', { stockQty: null, stockSource: 'unavailable', stockCheckedAt: null });
+  assert.deepEqual(filterSchoolCollection([unknown], { category: 'files', now }), []);
+  assert.deepEqual(filterSchoolCollection([unknown], { category: 'files', availability: 'needs-checking', now }), [unknown]);
 });

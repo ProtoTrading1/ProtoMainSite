@@ -55,3 +55,10 @@ test('eligibility is applied after metadata caching and never mutates product/st
   assert.equal(row.schoolCollection, undefined);
   for (const key of ['sku', 'barcode', 'name', 'stockQty', 'price', 'unitsOfIssue']) assert.equal(second[key], row[key]);
 });
+
+test('private Files placement is accepted with exact source matching and existing exclusions', () => {
+  const raw = JSON.stringify({ ...JSON.parse(config), rules: { 'TEST-FILES': { sourceCode: 'TEST-FILING-SOURCE', category: 'files' } } });
+  assert.ok(parseSchoolCollectionPolicy(raw));
+  assert.deepEqual(schoolCollectionPolicyForRow({ sku: 'TEST-FILES', barcode: 'TEST-FILING-SOURCE' }, raw), { ready: true, category: 'files' });
+  assert.deepEqual(schoolCollectionPolicyForRow({ sku: 'TEST-FILES', barcode: 'WRONG' }, raw), { ready: true, excluded: true });
+});

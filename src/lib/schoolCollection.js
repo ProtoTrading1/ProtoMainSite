@@ -2,7 +2,7 @@ import { scrubCachedShowroomProduct } from './catalogueStockFreshness.js';
 
 // Browse candidates only. These groups are not a universal school requirement.
 export const SCHOOL_CATEGORIES = [
-  ['books', 'Books'], ['writing', 'Writing'],
+  ['books', 'Books'], ['files', 'Files'], ['writing', 'Writing'],
   ['measuring', 'Rulers & measuring'], ['erasers', 'Erasers & sharpeners'],
   ['glue', 'Glue & adhesives'], ['accessories', 'Accessories'],
   ['art', 'Art supplies'], ['other', 'Other school-list items'],
@@ -22,6 +22,14 @@ export function schoolCategoryForProduct(product) {
   const category = classifySchoolProduct(product);
   return category === 'books' && product?.schoolCollection?.booksEligible === false ? null : category;
 }
+function isSchoolFilingTitle(title) {
+  const words = title.replace(/[^a-z0-9]+/g, ' ');
+  if (/\b(?:foot|nail)\s*files?\b|\b(?:cuticle|dividers?|deviders?|fasteners?|christmas|santa|snowman)\b/.test(words)) return false;
+  // Filing/display books are document storage, not exercise/workbooks.
+  // Mixed or ambiguous book descriptions keep their original book gate.
+  if (/\b(?:exercise|college|counter|nature study|exam pads?|note ?books?|manuscript|workbooks?|diary|planner)\b/.test(words)) return false;
+  return /\b(?:filing|unifile) (?:pockets?|sleeves?)\b|\b(?:display|pocket|flip|filp) (?:files?|books?)\b|\blever ?arch files?\b|\b(?:expanding|suspension) files?\b|\bring binders?\b|\bfolders?\b/.test(words);
+}
 function classifySchoolProduct(product) {
   if (!product) return null;
   if (product.isVariantGroup) return schoolCategoryForProduct(product.variants?.[0]);
@@ -29,6 +37,11 @@ function classifySchoolProduct(product) {
   if (policy?.ready !== true || policy.excluded === true) return null;
   const title = String(product.name || product.title || '').toLowerCase();
   const path = (product.categoryPath || []).join('/').toLowerCase();
+  const ordinarySchoolPath = /stationery|school|motarro|mottaro|art/.test(path);
+  const filing = isSchoolFilingTitle(title);
+  if (policy.category === 'files') return filing ? 'files' : null;
+  const filingPlacement = ['books', 'accessories', 'other'].includes(policy.category);
+  if ((filingPlacement || (!policy.category && ordinarySchoolPath)) && filing) return 'files';
   if (SCHOOL_CATEGORIES.some(([id]) => id === policy.category)) return policy.category;
   if (!/stationery|school|motarro|mottaro|art/.test(path)) return null;
   if (/hot glue|silicone bars|glue gun|paper cutter|duplicate|carbon book|invoice|cash sale|receipt book|order book|diary|banknote|santa|snowman|christmas|desk.?organi|file divider|slide binder|bath crayon|stretch canvas/.test(title)) return null;
