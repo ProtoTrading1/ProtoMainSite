@@ -1,3 +1,4 @@
+import { REVIEWED_SEARCH_SKUS, needsReviewedSearchCandidates } from '../lib/reviewed-search-keywords.mjs';
 import { createHash, randomUUID } from 'node:crypto';
 import { compareInstoreSearch, discoveryGroup, instoreSearchTokens, matchesInstoreSearch, searchTermSets, searchTerms } from '../lib/instore-discovery.mjs';
 import { isIdentifierQuery } from '../src/lib/identifierNormalize.js';
@@ -220,6 +221,17 @@ export async function readCatalogueSearchCandidates(client, { query, category = 
     for (const rows of supplements) {
       for (const row of rows) products.set(String(row.sku || row.payload?.sku || ''), row.payload);
     }
+  }
+  // Photo-reviewed metadata supplements only rows already in this eligible
+  // snapshot; a missing, hidden or differently categorised listing stays held.
+  if (needsReviewedSearchCandidates(query)) {
+    const rows = await readCompleteRows(() => {
+      let request = client.from('instore_catalogue').select('sku, payload', { count: 'exact' })
+        .in('sku', REVIEWED_SEARCH_SKUS);
+      if (category) request = request.eq('discovery_group', category);
+      return request;
+    });
+    for (const row of rows) products.set(String(row.sku || row.payload?.sku || ''), row.payload);
   }
   // Old snapshots predate option-label tokens. Supplement only already-eligible
   // rows, after the normal typo fallback so unrelated gallery rows cannot
