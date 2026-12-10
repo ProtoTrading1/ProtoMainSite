@@ -70,7 +70,7 @@ function tokenFor(user) {
   return `${encode({ alg: 'none', typ: 'JWT' })}.${encode({ sub: user.id, email: user.email, exp: Math.floor(Date.now() / 1000) + 3600 })}.c3ludGhldGlj`;
 }
 
-async function installSyntheticServices(context, { delayedCatalogueResponse, taxonomy = [], catalogue = catalogueProducts } = {}) {
+async function installSyntheticServices(context, { delayedCatalogueResponse, taxonomy = [], catalogue = catalogueProducts, specials = [] } = {}) {
   await context.route('**/*', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -124,7 +124,7 @@ async function installSyntheticServices(context, { delayedCatalogueResponse, tax
     if (pathname === '/api/account-cart') return json(route, { items: [], activityAt: null, revision: 1 });
     if (pathname === '/api/taxonomy') return json(route, { categories: taxonomy });
     if (pathname === '/api/stock') return json(route, { qty: 50, to_order: false });
-    if (pathname === '/api/specials') return json(route, { specials: [] });
+    if (pathname === '/api/specials') return json(route, { items: specials });
     if (pathname === '/api/banner' || pathname === '/api/popup-special') return json(route, null);
     if (pathname === '/api/sort-orders') return json(route, {});
     // Explicitly prevent any unmodelled mutation endpoint from having effects.
@@ -184,6 +184,66 @@ test('header search finds older products while browsing Just Added', async ({ pa
   await input.press('Enter');
   await expect(page).toHaveURL(/#\/\?q=Natural\+wooden\+frame$/);
   await expect(grid.getByRole('heading', { name: older.name, exact: true })).toBeVisible();
+});
+
+test('Specials stays hidden when there are no offers', async ({ page, context }) => {
+  await installSyntheticServices(context);
+  const loaded = page.waitForResponse(response => new URL(response.url()).pathname === '/api/specials');
+  await signIn(page);
+  await loaded;
+  await expect(page.locator('.header-nav-specials')).toHaveCount(0);
+});
+
+test('main search leaves Specials and finds a product outside the offers', async ({ page, context }, testInfo) => {
+  const [offer, regular] = catalogueProducts;
+  await installSyntheticServices(context, { specials: [{ productId: offer.id, mode: 'percent', value: 10 }] });
+  await signIn(page);
+
+  const input = page.getByRole('combobox', { name: 'Search by product name, SKU or barcode' });
+  const mobile = testInfo.project.name === 'mobile-chromium';
+  if (mobile) {
+    await input.press('Escape');
+    await page.goto('/#/?collection=specials');
+  } else {
+    await page.getByRole('button', { name: 'Specials', exact: true }).click();
+  }
+  const grid = page.locator('.catalog-page');
+  await expect(grid.getByRole('heading', { name: offer.name, exact: true })).toBeVisible();
+  await expect(grid.getByRole('heading', { name: regular.name, exact: true })).toHaveCount(0);
+  if (mobile) {
+    await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('button', { name: 'Search', exact: true }).click();
+  }
+
+  await input.fill('Cobalt');
+  const suggestions = mobile ? page.locator('.mobile-search-results') : page.locator('.header-search-dropdown');
+  await suggestions.getByText(regular.name, { exact: true }).click();
+  await expect(page).toHaveURL(/#\/\?q=Cobalt\+synthetic\+result$/);
+  await expect(grid.getByRole('heading', { name: regular.name, exact: true })).toBeVisible();
+});
+
+test('main search from In-store finds a Showroom product and keeps local search available', async ({ page, context }, testInfo) => {
+  await installSyntheticServices(context);
+  await signIn(page);
+
+  const input = page.getByRole('combobox', { name: 'Search by product name, SKU or barcode' });
+  const mobile = testInfo.project.name === 'mobile-chromium';
+  if (mobile) await input.press('Escape');
+  await page.goto('/#/instore-products');
+  const instoreInput = page.getByRole('searchbox', { name: 'Search Instore Products' });
+  await expect(instoreInput).toBeVisible();
+  await instoreInput.fill('soft toys');
+  await instoreInput.press('Enter');
+  await expect(page).toHaveURL(/#\/instore-products\?q=soft\+toys$/);
+
+  if (mobile) {
+    await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('button', { name: 'Search', exact: true }).click();
+  }
+  const target = catalogueProducts[1];
+  await input.fill('Cobalt');
+  const suggestions = mobile ? page.locator('.mobile-search-results') : page.locator('.header-search-dropdown');
+  await suggestions.getByText(target.name, { exact: true }).click();
+  await expect(page).toHaveURL(/#\/\?q=Cobalt\+synthetic\+result$/);
+  await expect(page.locator('.catalog-page').getByRole('heading', { name: target.name, exact: true })).toBeVisible();
 });
 
 test('Instore pagination advances and reverses URL/page/results, and restores page 2 from the route', async ({ browser }) => {

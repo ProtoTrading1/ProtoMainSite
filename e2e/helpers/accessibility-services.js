@@ -25,7 +25,7 @@ export function syntheticSession() {
 }
 
 // Fixtures never contact a production service. Unknown APIs fail closed.
-export async function installAccessibilityServices(context, { products = catalogueProducts, cartItems = [], lastOrder = null, safety = { blockedRequests: [] } } = {}) {
+export async function installAccessibilityServices(context, { products = catalogueProducts, cartItems = [], lastOrder = null, specials = [], safety = { blockedRequests: [] } } = {}) {
   const cart = { items: cartItems, activityAt: cartItems.length ? Date.now() : null, revision: 1 };
   await context.route('**/*', async (route) => {
     const request = route.request();
@@ -59,7 +59,7 @@ export async function installAccessibilityServices(context, { products = catalog
       return json({ qty: product?.stockOnHand ?? product?.stockQty ?? 100, to_order: false });
     }
     if (path === '/api/extended-range') return json({ products: [], total: 0, page: 1, pageSize: 24, catalogue: [], tiles: [] });
-    if (path === '/api/specials') return json({ specials: [] });
+    if (path === '/api/specials') return json({ items: specials });
     if (path === '/api/banner' || path === '/api/popup-special') return json(null);
     if (path === '/api/sort-orders') return json({});
     if (['/api/shopping-events', '/api/journey-analytics', '/api/presence', '/api/search-analytics', '/api/track-event'].includes(path)) return json({ ok: true });
