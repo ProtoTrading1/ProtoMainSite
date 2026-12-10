@@ -290,7 +290,7 @@ export default function App({
 
   const navigateForSearch = useCallback((newPath, newRefinements) => {
     const collection = refinements.collection;
-    const shouldClearCollection = Boolean(newRefinements?.q) && ['just-added', 'back-to-school'].includes(collection);
+    const shouldClearCollection = Boolean(newRefinements?.q) && ['just-added', 'back-to-school', 'specials'].includes(collection);
     const next = collection && !shouldClearCollection && !['instore-products', 'extended-range'].includes(newPath[0])
       ? { ...newRefinements, collection, ...(collection === 'back-to-school' ? { schoolCategory: refinements.schoolCategory || 'all', schoolBookType: refinements.schoolBookType || 'all', schoolAvailability: refinements.schoolAvailability || 'available' } : {}) } : newRefinements;
     hashNavigate(newPath, next, { scroll: true });
@@ -2358,10 +2358,6 @@ export default function App({
       trackShoppingProduct(change.eventType, change.product, { quantity: change.quantity });
     }
   }, [customer?.id, cartHydrated, cartItems, cartLastActivityAt]);
-  const focusInstoreSearch = useCallback(() => {
-    instoreSearchInputRef.current?.scrollIntoView({ block: 'center', behavior: 'auto' });
-    instoreSearchInputRef.current?.focus({ preventScroll: true });
-  }, []);
   const viewAllInstoreMatches = useCallback(() => {
     const route = instoreSearchRoute(searchQuery);
     hashNavigate(route.path, route.refinements, { scroll: true });
@@ -2447,15 +2443,12 @@ export default function App({
         hasLastOrder={!!lastOrder}
         previousOrderItems={lastOrder?.items || []}
         onLogout={onLogout}
-        onSpecials={() => handleShortcut('specials')}
+        onSpecials={Object.keys(specialsMap).length ? () => handleShortcut('specials') : undefined}
         onBackToSchool={() => handleShortcut('back-to-school')}
         onJustAdded={() => handleShortcut('just-added')}
         onInstoreProducts={() => navigate(['instore-products'])}
         onSearchAddToCart={(product, qty) => addToCart(product, qty)}
         onCartClick={handleCartOpen}
-        onMobileSearchRequest={viewingInstoreProducts ? focusInstoreSearch : undefined}
-        mobileSearchLabel={viewingInstoreProducts ? 'Search Instore Products' : 'Search'}
-        mobileSearchControlsId={viewingInstoreProducts ? 'instore-search' : undefined}
       />
 
       {searchTipPrompt}

@@ -1,11 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { catalogueProducts, installAccessibilityServices, signInCatalogue } from './helpers/accessibility-services.js';
 
+const specials = [{ productId: catalogueProducts[0].id, mode: 'percent', value: 10 }];
 const desktopWidths = [901, 999, 1000, 1001, 1024, 1100, 1101, 1150, 1199, 1200, 1201, 1279, 1280, 1281, 1300, 1301, 1440, 1441, 1600, 1601, 1749, 1750, 1751, 1920];
 
 test('header controls stay within the viewport and keyboard reachable across desktop widths', async ({ browser }, testInfo) => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   await installAccessibilityServices(context, {
+    specials,
     cartItems: [{ product: catalogueProducts[0], qty: 99 }],
     lastOrder: {
       id: 'E2E-ORDER', order_number: 'E2E-1',
@@ -97,7 +99,7 @@ test('header controls stay within the viewport and keyboard reachable across des
 
 test('tablet keeps the brand, search and top basket; phone uses the bottom basket', async ({ browser }, testInfo) => {
   const context = await browser.newContext({ viewport: { width: 1024, height: 900 } });
-  await installAccessibilityServices(context);
+  await installAccessibilityServices(context, { specials });
   const page = await context.newPage();
 
   try {

@@ -500,7 +500,6 @@ export default function Header({
   previousOrderItems = [],
   categories = categoriesData,
   mobileSearchOpen: mobileSearchOpenProp, onMobileSearchOpenChange,
-  onMobileSearchRequest, mobileSearchLabel = 'Search', mobileSearchControlsId,
 }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const searchableCategories = useMemo(() => flattenCategories(categories), [categories]);
@@ -884,11 +883,6 @@ export default function Header({
     setMobileActiveIdx(-1);
   }, [setMobileSearchOpen]);
   const requestMobileSearch = () => {
-    if (onMobileSearchRequest) {
-      closeMobileSearch();
-      onMobileSearchRequest();
-      return;
-    }
     if (mobileSearchOpen) closeMobileSearch();
     else openMobileSearch();
   };
@@ -1143,10 +1137,10 @@ export default function Header({
               Instore Products
             </button>}
 
-            <button className="header-nav-btn header-nav-specials" type="button" onClick={onSpecials}>
+            {onSpecials && <button className="header-nav-btn header-nav-specials" type="button" onClick={onSpecials}>
               <Star size={14} className="spinning-star" />
               Specials
-            </button>
+            </button>}
             <button className="header-nav-btn school-nav" type="button" onClick={onBackToSchool}>Back to School</button>
             <button className="header-nav-btn just-added-nav" type="button" onClick={onJustAdded}>Just Added</button>
           </nav>
@@ -1206,7 +1200,7 @@ export default function Header({
           <Home size={20} />
           <span>Home</span>
         </button>
-        <button type="button" className={`mobile-tab-bar-btn${mobileSearchOpen ? ' active' : ''}`} onClick={requestMobileSearch} aria-label={mobileSearchLabel} aria-controls={mobileSearchControlsId}>
+        <button type="button" className={`mobile-tab-bar-btn${mobileSearchOpen ? ' active' : ''}`} onClick={requestMobileSearch} aria-label="Search">
           <Search size={20} />
           <span>Search</span>
         </button>
