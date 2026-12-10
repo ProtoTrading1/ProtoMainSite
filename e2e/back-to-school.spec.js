@@ -210,6 +210,43 @@ test('product menus, wholesale packs, availability separation, refresh and clean
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   expect(errors).toEqual([]);
 });
+test('header search finds products outside Back to School and its filters', async ({ page, context }) => {
+  const ordinaryProduct = make('DESK-042', 'OFFICE DESKBELL');
+  const products = [...rows.slice(0, 6), ordinaryProduct];
+  await installAccessibilityServices(context, { products });
+  await context.route('**/api/products?identifier=*', route => {
+    const query = new URL(route.request().url()).searchParams.get('identifier');
+    return fulfillStockFixture(route, products.filter(product => product.sku === query));
+  });
+  await signInCatalogue(page);
+  const mobile = (page.viewportSize()?.width || 1440) < 901;
+  const input = page.getByRole('combobox', { name: 'Search by product name, SKU or barcode' });
+  const result = page.locator('.catalog-page').getByRole('heading', { name: ordinaryProduct.name, exact: true });
+  const openFilteredSchoolSearch = async () => {
+    await openSchool(page);
+    const categories = page.getByRole('navigation', { name: 'School supply categories' });
+    await categories.getByRole('button', { name: 'Glue & adhesives', exact: true }).click();
+    await expect(page).toHaveURL(/collection=back-to-school.*schoolCategory=glue/);
+    await expect(result).toHaveCount(0);
+    if (mobile) {
+      await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('button', { name: 'Search', exact: true }).click();
+    }
+  };
+
+  await openFilteredSchoolSearch();
+  await input.fill(ordinaryProduct.sku);
+  const listbox = page.getByRole('listbox', { name: mobile ? 'Mobile search suggestions' : 'Search suggestions' });
+  await listbox.getByText(ordinaryProduct.name, { exact: true }).click();
+  await expect(page).toHaveURL(mobile ? /#\/\?q=OFFICE\+DESKBELL$/ : /#\/\?q=DESK-042$/);
+  await expect(result).toBeVisible();
+
+  await openFilteredSchoolSearch();
+  await input.fill(ordinaryProduct.name);
+  await input.press('Enter');
+  await expect(page).toHaveURL(/#\/\?q=OFFICE\+DESKBELL$/);
+  await expect(result).toBeVisible();
+});
+
 test('exact identifier searches stay in school collection and category', async ({ page, context }) => {
   await installSchoolServices(context);
   await context.route('**/api/products?identifier=*', route => {
