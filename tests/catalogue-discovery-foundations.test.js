@@ -37,7 +37,7 @@ test('unavailable products remain discoverable and are visually disabled', async
   assert.match(card, /product-card--unavailable/);
   assert.match(cardCss, /\.product-card\.product-card--unavailable/);
   assert.doesNotMatch(cardCss, /filter:\s*grayscale\(/, 'photos retain their original colours');
-  assert.doesNotMatch(cardCss, /\.product-card--unavailable \.product-image\s*[,\{]/, 'photo containers are not faded');
+  assert.doesNotMatch(cardCss, /\.product-card--unavailable \.product-image\s*[,{]/, 'photo containers are not faded');
   assert.match(card, /disabled=\{!cardCanOrder \|\| needsColourChoice\}/, 'stock and option ordering gates remain enforced');
 });
 
