@@ -290,7 +290,8 @@ export default function App({
 
   const navigateForSearch = useCallback((newPath, newRefinements) => {
     const collection = refinements.collection;
-    const next = collection && !['instore-products', 'extended-range'].includes(newPath[0])
+    const searchingOutsideJustAdded = collection === 'just-added' && Boolean(newRefinements?.q);
+    const next = collection && !searchingOutsideJustAdded && !['instore-products', 'extended-range'].includes(newPath[0])
       ? { ...newRefinements, collection, ...(collection === 'back-to-school' ? { schoolCategory: refinements.schoolCategory || 'all', schoolBookType: refinements.schoolBookType || 'all', schoolAvailability: refinements.schoolAvailability || 'available' } : {}) } : newRefinements;
     hashNavigate(newPath, next, { scroll: true });
   }, [hashNavigate, refinements.collection, refinements.schoolCategory, refinements.schoolBookType, refinements.schoolAvailability]);
