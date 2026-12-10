@@ -151,6 +151,41 @@ async function openInstore(page) {
   await expect(page.getByRole('status').filter({ hasText: '53 products' })).toBeVisible();
 }
 
+test('header search finds older products while browsing Just Added', async ({ page, context }, testInfo) => {
+  const older = { ...product(114, 'Natural wooden frame'), isNew: false };
+  const recent = { ...product(115, 'Recently added synthetic product'), isNew: true };
+  await installSyntheticServices(context, { catalogue: [older, recent] });
+  await signIn(page);
+
+  const input = page.getByRole('combobox', { name: 'Search by product name, SKU or barcode' });
+  const grid = page.locator('.catalog-page');
+  const mobile = testInfo.project.name === 'mobile-chromium';
+  if (mobile) await input.press('Escape');
+
+  const openJustAdded = async () => {
+    await page.goto('/#/?collection=just-added');
+    await expect(grid.getByRole('heading', { name: recent.name, exact: true })).toBeVisible();
+    await expect(grid.getByRole('heading', { name: older.name, exact: true })).toHaveCount(0);
+    if (mobile) {
+      await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('button', { name: 'Search', exact: true }).click();
+    }
+  };
+
+  await openJustAdded();
+  await input.fill(older.sku);
+  const list = mobile ? page.locator('.mobile-search-results') : page.locator('.header-search-dropdown');
+  await list.getByText(older.name, { exact: true }).click();
+  const selectedQuery = mobile ? 'Natural+wooden+frame' : older.sku;
+  await expect(page).toHaveURL(`${page.url().split('#')[0]}#/?q=${selectedQuery}`);
+  await expect(grid.getByRole('heading', { name: older.name, exact: true })).toBeVisible();
+
+  await openJustAdded();
+  await input.fill(older.name);
+  await input.press('Enter');
+  await expect(page).toHaveURL(/#\/\?q=Natural\+wooden\+frame$/);
+  await expect(grid.getByRole('heading', { name: older.name, exact: true })).toBeVisible();
+});
+
 test('Instore pagination advances and reverses URL/page/results, and restores page 2 from the route', async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   await installSyntheticServices(context);
