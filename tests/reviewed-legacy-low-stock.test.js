@@ -32,28 +32,30 @@ for(const c of cases){
   assert.doesNotThrow(()=>assertArrivedOrderTotals([{qty:c.stock,product:{sku:c.sku}}],records,sources));
   assert.throws(()=>assertArrivedOrderTotals([{qty:c.stock,product:{sku:c.sku}},{qty:1,product:{sku:c.sku}}],records,sources),/only/);
  });
- test(c.sku+' only fresh received exact EACH observations qualify',async()=>{
-  const cached={...base(c),available_stock:9,reviewedLegacyLiveStock:true};assert.equal(buildExtendedRangeProducts([cached]).length,0);
+ test(c.sku+' legacy proof still requires fresh received exact EACH observations',async()=>{
+  const cached={...base(c),available_stock:9,reviewedLegacyLiveStock:true};assert.equal(reviewedLegacyLowStockEligible(cached),false);
   for(const options of [{row:cached,enabled:false},{row:cached,arrival:null},{row:cached,fail:true},{source:{...bridge(c),CODE:'OTHER'}},{source:{...bridge(c),UNITS:'PACK 10'}},{source:{...bridge(c),ONHAND:null}},{source:{...bridge(c),PRICE_A:0}}]){
-   assert.equal(buildExtendedRangeProducts([await observe(c,options)]).length,0);
+   assert.equal(reviewedLegacyLowStockEligible(await observe(c,options)),false);
   }
   for(const qty of [0,-1])assert.equal(buildExtendedRangeProducts([await observe(c,{qty})]).length,0);
   const observed=await observe(c);assert.ok(reviewedLegacyLowStockEligible(observed));
-  assert.equal(buildExtendedRangeProducts([JSON.parse(JSON.stringify(observed))]).length,0);
+  assert.equal(reviewedLegacyLowStockEligible(JSON.parse(JSON.stringify(observed))),false);
   assert.equal(reviewedLegacyLowStockEligible({...observed,available_stock:observed.available_stock+1}),false);
  });
- test(c.sku+' changed identity/provenance/photo and normal hide controls stay closed below threshold',async()=>{
+ test(c.sku+' changed identity/provenance/photo cannot forge legacy proof and hide controls stay closed',async()=>{
   const fields=[{sku:c.sku+'X'},{barcode:'OTHER'},{supplier_name:'OTHER'},{image_source:'other'},{image_source_key:'local-folder-live:OTHER.jpg'},{image_url:base(c).image_url+'?changed=1'},{minimum_stock:10},{image_review_status:'pending'},{visibility_status:'hidden'},{is_active:false}];
-  for(const changed of fields){const row={...base(c),...changed,available_stock:9};const observed=await observe(c,{row,arrival:{...receipt(c),code:row.sku}});assert.equal(buildExtendedRangeProducts([observed]).length,0,JSON.stringify(changed));}
+  for(const changed of fields){const row={...base(c),...changed,available_stock:9};const observed=await observe(c,{row,arrival:{...receipt(c),code:row.sku}});assert.equal(reviewedLegacyLowStockEligible(observed),false,JSON.stringify(changed));}
   const observed=await observe(c);
   assert.equal(buildExtendedRangeProducts(applyInstoreImageControls([observed],new Map(),new Map([[c.sku,'hidden']]))).length,0);
   const [hiddenImage]=buildExtendedRangeProducts(applyInstoreImageControls([observed],new Map([[c.sku,'hidden']])));assert.equal(hiddenImage.image,'');assert.equal(hiddenImage.imageStatus,'hidden');
  });
 }
-test('unrelated local-folder imports keep the original greater-than-ten discovery threshold',async()=>{
+test('ordinary local-folder imports use the positive-stock minimum',async()=>{
  const row={...base(cases[0]),sku:'8630000032',barcode:'8630000032',available_stock:9};
- assert.equal(buildExtendedRangeProducts([row]).length,0);
- assert.equal(buildExtendedRangeProducts([{...row,available_stock:10}]).length,0);
+ assert.equal(buildExtendedRangeProducts([row]).length,1);
+ assert.equal(buildExtendedRangeProducts([{...row,available_stock:10}]).length,1);
+ assert.equal(buildExtendedRangeProducts([{...row,available_stock:1}]).length,1);
+ assert.equal(buildExtendedRangeProducts([{...row,available_stock:0}]).length,0);
  assert.equal(buildExtendedRangeProducts([{...row,available_stock:11}]).length,1);
 });
 
@@ -88,8 +90,10 @@ test('authenticated HTTP browse and exact fallback keep fresh markers through th
   listing=[{sku:cases[0].sku,status:'hidden'}];assert.equal((await request({q:cases[0].sku,exact:'1'})).products.length,0);listing=[];
   image=[{sku:cases[0].sku,status:'hidden'}];assert.equal((await request({q:cases[0].sku,exact:'1'})).products[0].image,'');image=[];
   fail=true;assert.equal((await request({q:cases[0].sku,exact:'1'})).products.length,0);fail=false;
-  // Persisted low-stock rows/marker-like JSON cannot replace a fresh observation.
+  // Marker-like JSON cannot manufacture the legacy proof. Ordinary positive
+  // rows no longer need the historical threshold exception to be discoverable.
   rows=JSON.parse(JSON.stringify(cases.map(c=>({...base(c),available_stock:9,reviewedLegacyLiveStock:true}))));delete process.env.INSTORE_ARRIVED_STOCK_ENABLED;
-  assert.equal((await request({q:cases[0].sku,exact:'1'})).products.length,0);
+  assert.equal(reviewedLegacyLowStockEligible(rows[0]),false);
+  assert.equal((await request({q:cases[0].sku,exact:'1'})).products.length,1);
  }finally{globalThis.fetch=originalFetch;for(const key of envKeys){if(saved[key]===undefined)delete process.env[key];else process.env[key]=saved[key];}}
 });

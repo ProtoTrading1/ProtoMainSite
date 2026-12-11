@@ -20,7 +20,7 @@ test('Instore API preserves full-title qualifiers and slash-separated technical 
   assert.equal(buildExtendedRangeProducts([{ ...beads, listing_control_status: 'hidden' }], 'beads 11/0').length, 0);
 });
 
-test('Instore feed includes only reviewed priced records with more than ten available units', () => {
+test('Instore feed includes reviewed priced records with at least one whole available unit', () => {
   const products = buildExtendedRangeProducts([
     { ...valid, available_stock: 11 },
     { ...valid, sku: '8618100139', available_stock: 10.9 },
@@ -30,7 +30,7 @@ test('Instore feed includes only reviewed priced records with more than ten avai
     { ...valid, sku: '8618100136', image_review_status: 'pending' },
     { ...valid, sku: '8618100137', visibility_status: 'hidden' },
   ]);
-  assert.deepEqual(products.map((product) => product.sku), ['8618100133']);
+  assert.deepEqual(products.map((product) => product.sku), ['8618100133', '8618100139', '8618100138']);
   assert.equal(products[0].availability.canOrder, true);
   assert.equal(products[0].stockQty, 11);
 });
@@ -40,16 +40,18 @@ test('plain language discovery search does not loosen eligibility', () => {
   assert.equal(buildExtendedRangeProducts([{ ...valid, available_stock: 0 }], 'bracelet').length, 0);
 });
 
-test('the Archive override makes only positive verified stock eligible below the normal threshold', () => {
+test('positive reviewed stock uses the same minimum regardless of old low-stock provenance', () => {
   const archived = { ...valid, minimum_stock: 1, image_source_key: `archive-publication-v1:${'a'.repeat(64)}` };
   for (const quantity of [1, 9, 10]) {
     const [product] = buildExtendedRangeProducts([{ ...archived, available_stock: quantity }], archived.sku);
     assert.equal(product.stockQty, quantity);
     assert.equal(product.availability.canOrder, true);
   }
-  for (const fields of [{available_stock:0}, {available_stock:null}, {listing_control_status:'hidden'},
-    {minimum_stock:10}, {image_source_key:'other-source'}]) {
+  for (const fields of [{available_stock:0}, {available_stock:null}, {listing_control_status:'hidden'}]) {
     assert.deepEqual(buildExtendedRangeProducts([{ ...archived, ...fields }]), []);
+  }
+  for (const fields of [{minimum_stock:10}, {image_source_key:'other-source'}]) {
+    assert.equal(buildExtendedRangeProducts([{ ...archived, ...fields }]).length, 1);
   }
 });
 
@@ -117,8 +119,8 @@ test('an explicit Instore listing removal excludes the SKU from the customer fee
   assert.equal(buildExtendedRangeProducts(rows).length, 0);
 });
 
-test('staged hidden products are preview-only and still need more than ten available units', () => {
-  const staged = { ...valid, available_stock: 11, visibility_status: 'hidden', is_active: false };
+test('staged hidden products are preview-only and still need positive available units', () => {
+  const staged = { ...valid, available_stock: 1, visibility_status: 'hidden', is_active: false };
   assert.equal(buildExtendedRangeProducts([staged]).length, 0);
   assert.equal(buildExtendedRangeProducts([staged], '', { includeStaged: true }).length, 1);
   assert.equal(buildExtendedRangeProducts([{ ...staged, available_stock: 0 }], '', { includeStaged: true }).length, 0);
