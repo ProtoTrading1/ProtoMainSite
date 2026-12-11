@@ -44,18 +44,20 @@ test('combined search keeps its query and announces the combined result truthful
   assert.match(app, /onSearchQueryChange=\{\(nextQuery\) => \{[\s\S]*instoreSearchRefinements\(refinements, nextQuery\)/);
   assert.match(app, /initialPage=\{instoreRoutePage\}/);
   assert.match(app, /onPageChange=\{\(nextPage\) => \{[\s\S]*instorePageRefinements\(refinements, nextPage\)/);
-  assert.match(app, /onMobileSearchRequest=\{viewingInstoreProducts \? focusInstoreSearch : undefined\}/);
+  assert.match(app, /navigateForSearch=\{navigateForSearch\}/);
   assert.match(main, /matching products across Proto/);
   assert.match(main, /products found in Instore/);
 });
 
-test('mobile Search focuses the existing Instore search instead of opening a second interface', async () => {
+test('mobile Search uses the shared catalogue overlay and keeps typed text separate from committed results', async () => {
   const app = await readFile(new URL('../src/App.jsx', import.meta.url), 'utf8');
   const header = await readFile(new URL('../src/components/Header.jsx', import.meta.url), 'utf8');
   const instore = await readFile(new URL('../src/components/ExtendedRangePage.jsx', import.meta.url), 'utf8');
 
-  assert.match(app, /mobileSearchControlsId=\{viewingInstoreProducts \? 'instore-search' : undefined\}/);
-  assert.match(header, /if \(onMobileSearchRequest\) \{[\s\S]*closeMobileSearch\(\);[\s\S]*onMobileSearchRequest\(\);[\s\S]*return;/);
+  assert.match(app, /navigateForSearch=\{navigateForSearch\}/);
+  assert.match(header, /const requestMobileSearch = \(\) => \{\s*if \(mobileSearchOpen\) closeMobileSearch\(\);\s*else openMobileSearch\(\);/);
+  assert.match(header, /const openMobileSearch = \(\) => \{\s*setMobileSearchOpen\(true\);\s*setMobileInput\(''\)/);
+  assert.match(header, /mobileSearchInputRef\.current\?\.focus\(\)/);
   assert.match(header, /onClick=\{requestMobileSearch\}/);
   assert.match(instore, /const searchRef = searchInputRef \|\| internalSearchRef/);
   assert.match(instore, /ref=\{searchRef\} id="instore-search"/);
