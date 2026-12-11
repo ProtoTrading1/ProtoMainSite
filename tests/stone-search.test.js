@@ -50,7 +50,7 @@ test('stone search keeps feed visibility, verified-photo and stock eligibility g
     listing_control_status: state === 'hidden' ? 'hidden' : undefined,
   }));
   const products = buildExtendedRangeProducts(rows, 'stones');
-  assert.deepEqual(products.map(p => p.sku), [rows[0].sku]);
+  assert.deepEqual(products.map(p => p.sku), [rows[0].sku, rows[2].sku]);
 });
 
 test('stone result totals and paging preserve every matching code exactly once', () => {

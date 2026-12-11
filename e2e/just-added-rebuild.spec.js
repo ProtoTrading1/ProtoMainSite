@@ -31,7 +31,7 @@ test('Just Added shows flagged arrivals, keeps scope on refresh and does not inv
   expect(errors).toEqual([]);
 });
 
-test('search remains within Just Added, including exact item-code searches', async ({ page, context }) => {
+test('header search leaves Just Added for the whole catalogue, including exact item-code searches', async ({ page, context }) => {
   await installAccessibilityServices(context, { products: rows });
   await context.route('**/api/sort-orders', route => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ orders: { 'collection:just-added': { skuOrder: [], updatedAt: null } } }) }));
   await context.route('**/api/products?identifier=*', route => {
@@ -46,13 +46,14 @@ test('search remains within Just Added, including exact item-code searches', asy
   }
   await search.fill('notebook');
   await search.press('Enter');
-  await expect(page).toHaveURL(/collection=just-added/);
+  await expect(page).toHaveURL(/#\/\?q=notebook$/);
   await expect(page.locator('.catalog-page').getByText('New blue notebook', { exact: true })).toBeVisible();
-  await expect(page.locator('.catalog-page').getByText('Ordinary pink notebook', { exact: true })).toHaveCount(0);
+  await expect(page.locator('.catalog-page').getByText('Ordinary pink notebook', { exact: true })).toBeVisible();
   if ((page.viewportSize()?.width || 1440) < 901 && !await search.isVisible()) {
     await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('button', { name: 'Search', exact: true }).click();
   }
   await search.fill(rows[1].sku);
   await search.press('Enter');
-  await expect(page.locator('.catalog-page').getByText('Ordinary pink notebook', { exact: true })).toHaveCount(0);
+  await expect(page).not.toHaveURL(/collection=just-added/);
+  await expect(page.locator('.catalog-page').getByText('Ordinary pink notebook', { exact: true })).toBeVisible();
 });

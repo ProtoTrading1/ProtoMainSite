@@ -11,7 +11,6 @@ import { attachPrivateReviewGalleries } from '../lib/private-review-galleries.mj
 import { sendInstoreResponse as baseSendInstoreResponse } from './_instore-response.js';
 import {attachCatalogueColourControls} from '../lib/catalogue-colour-controls.mjs';
 import {arrivedStockEnabled,overlayArrivedStock} from './_arrived-stock.js';
-import {reviewedLegacyLowStockEligible} from '../lib/reviewed-legacy-low-stock.mjs';
 import {attachVerifiedCat07Rows,cat07RowProof} from './_cat07-family.js';
 import { createStockClient } from '../lib/stock-supabase.mjs';
 import { createClient } from '@supabase/supabase-js';
@@ -35,10 +34,9 @@ const matchesExactCode = (value, code) => { const id=normalizeIdentifier(value);
 
 const PAGE_SIZE = 24;
 const MAX_PAGE = 10_000;
-// Instore is intentionally a high-availability collection. Small residual
-// quantities create disappointing customer journeys, so do not show an item
-// until there are more than ten units available to sell.
-export const MIN_INSTORE_AVAILABLE_STOCK = 10;
+// Ordinary Instore listings need at least one available whole selling unit.
+// Price, image review, visibility and fresh stock checks remain independent.
+export const MIN_INSTORE_AVAILABLE_STOCK = 1;
 const PREVIEW_IMAGE_BUCKET = 'preview-instore-images';
 const PREVIEW_IMAGE_URL_TTL_SECONDS = 60 * 60;
 // This only caches the already-verified read model inside a warm function.
@@ -112,10 +110,7 @@ export function buildExtendedRangeProducts(rows, rawQuery = '', { includeStaged 
     const imageUrl = imageHidden ? '' : String(row?.image_url || '').trim();
     const availableStock = row?.available_stock === null || row?.available_stock === undefined || row?.available_stock === '' ? NaN : Number(row.available_stock);
     const customerVisibleStock = Number.isFinite(availableStock) ? Math.floor(availableStock) : null;
-    // Legacy imports may also have minimum_stock = 1. Require Archive provenance.
-    const archiveStockOverride = row?.minimum_stock === 1 && /^archive-publication-v1:[a-f0-9]{64}$/.test(row?.image_source_key || '');
-    const stockEligible = archiveStockOverride || reviewedLegacyLowStockEligible(row)
-      ? customerVisibleStock >= 1 : customerVisibleStock > MIN_INSTORE_AVAILABLE_STOCK;
+    const stockEligible = customerVisibleStock >= MIN_INSTORE_AVAILABLE_STOCK;
     const family=sku==='8640000274'?cat07RowProof(row):null;
     const rawPrice = Number(row?.price);
     const price = pricesAreInclusive
