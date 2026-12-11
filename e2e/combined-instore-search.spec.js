@@ -96,8 +96,8 @@ test('school scope ignores hidden Instore matches in its empty state and announc
   const loaded = page.waitForResponse(response => response.url().includes('/api/extended-range'));
   await page.goto('/e2e/fixtures/combined-instore-search.html?school=1');
   await loaded;
-  await expect(page.getByRole('heading', { name: 'No products match your current filters.' })).toBeVisible();
-  await expect(page.locator('.catalog-page > .sr-only[role="status"]')).toHaveText('No products match your current filters.');
+  await expect(page.getByRole('heading', { name: 'No school supplies match your search.' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: '0 products' })).toBeVisible();
   await expect(page.locator('.catalog-instore-results')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Reset Filters', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reset school filters', exact: true }).first()).toBeVisible();
 });

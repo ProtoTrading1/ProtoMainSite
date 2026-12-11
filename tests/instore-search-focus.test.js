@@ -57,7 +57,8 @@ test('mobile Search uses the shared catalogue overlay and keeps typed text separ
   assert.match(app, /navigateForSearch=\{navigateForSearch\}/);
   assert.match(header, /const requestMobileSearch = \(\) => \{\s*if \(mobileSearchOpen\) closeMobileSearch\(\);\s*else openMobileSearch\(\);/);
   assert.match(header, /const openMobileSearch = \(\) => \{\s*setMobileSearchOpen\(true\);\s*setMobileInput\(''\)/);
-  assert.match(header, /mobileSearchInputRef\.current\?\.focus\(\)/);
+  const openMobileSearch = header.slice(header.indexOf('const openMobileSearch = () => {'), header.indexOf('const closeMobileSearch ='));
+  assert.match(openMobileSearch, /mobileSearchInputRef\.current\?\.focus\(\)/);
   assert.match(header, /onClick=\{requestMobileSearch\}/);
   assert.match(instore, /const searchRef = searchInputRef \|\| internalSearchRef/);
   assert.match(instore, /ref=\{searchRef\} id="instore-search"/);

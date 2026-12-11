@@ -63,7 +63,7 @@ for (const [file, hash] of [
   ['lib/834-reviewed-views.json', '6b8a9aa38341bf2bfaae60b5b5d14bdf2faee7115e9bc42917333f9eadcf203a'],
   ['api/_cat07-family.js', '78f64e96bdcea77212ac08465ee00c321bdffe53146622d20b3b097dad9dcb1d'],
   ['api/stock.js', 'fc91202cb00a5ba59be27944d7e5bf4f26eddb77b48c75b8edd47448a38ac1ce'],
-  ['api/extended-range.js', '12d9bba48f5a5cb42b41494b885bb1c21862a7d460d1d01aeb716795fa47f50d'],
+  ['api/extended-range.js', '2b582f4be9007d82b1bde0126a4115b642d8cd4d6ceba69511879bbbac1a8db8'],
   ['lib/instore-secondary-galleries.mjs', 'f09793970e317e7120175f18275b7205904a14924c63fa5e568bc449cb041995'],
   ['lib/cat07-customer-gallery.mjs', 'e12a3999c7329b43ee42233bf3dc079e013ba5f8fbaea5a8e62359a9af08d4f4'],
   ['lib/cat07-order-preview.mjs', 'de3c4c8482e94234263fa4e6c645d265f1bc8635d864c8b9466403d9d148b688'],
