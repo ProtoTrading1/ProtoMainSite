@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { compareInstoreSearch, discoveryGroup, instoreSearchTokens, matchesInstoreSearch, searchTermSets, searchTerms } from '../lib/instore-discovery.mjs';
-import { isIdentifierQuery } from '../src/lib/identifierNormalize.js';
+import { compareInstoreSearch, discoveryGroup, instoreSearchTokens, prepareInstoreSearch, searchTermSets, searchTerms } from '../lib/instore-discovery.mjs';
+import { isIdentifierQuery, numericSkuPrefix } from '../src/lib/identifierNormalize.js';
 import { readCompleteRows } from './_complete-rows.js';
 import { REVIEWED_OPTION_SKUS } from '../lib/instore-option-search.mjs';
 import { parseSearchQuery } from '../lib/search-language.mjs';
@@ -162,7 +162,7 @@ export async function readCatalogueOrderedPage(client, { category = '', from = 0
 // token matches first, in SKU order, which is the order the live read produced
 // and therefore the order equal-scoring products have always tied in.
 export async function readCatalogueSearchCandidates(client, { query, category = '' } = {}) {
-  if (isIdentifierQuery(query)) {
+  if (isIdentifierQuery(query) || numericSkuPrefix(query)) {
     // Old stored tokens split separators in codes/barcodes. Read the existing
     // eligible snapshot for exact identifiers so its punctuation cannot hide
     // an exact match. No source/stock/visibility gates are bypassed or rebuilt.
@@ -171,7 +171,8 @@ export async function readCatalogueSearchCandidates(client, { query, category = 
       if (category) request = request.eq('discovery_group', category);
       return request;
     });
-    return rows.map((row) => row.payload).filter((product) => matchesInstoreSearch(product, query));
+    const eligible = rows.map(row => row.payload);
+    return eligible.filter(prepareInstoreSearch(query, eligible).matches);
   }
   const patternSets = catalogueSearchPatternSets(query);
   const readPatterns = (patterns) => readCompleteRows(() => {

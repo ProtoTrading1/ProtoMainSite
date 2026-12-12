@@ -1,4 +1,5 @@
 import {ballsAliasMatches,isBallsAlias} from '../../lib/834-customer-gallery.mjs';
+import { verifiedProductSearchTerms } from '../../lib/verified-product-search-terms.mjs';
 import { stoneSearchKeywords } from '../../lib/stone-search.mjs';
 import { isMeasurementText } from '../../lib/search-normalization.mjs';
 export const SEARCH_MIN_CONFIDENCE = 50;
@@ -7,6 +8,8 @@ import {
   isAlphabeticSuffixVariant,
   isIdentifierQuery,
   normalizeIdentifier,
+  numericSkuMatchRank,
+  numericSkuPrefix,
 } from './identifierNormalize.js';
 import {
   firstRelatedSearchTerm, parseSearchQuery, productMatchesSearchIntent,
@@ -144,8 +147,10 @@ function getSearchIndex(product) {
   const nameWords = words(product.name);
   const description = normalize(product.description || product.originalDescription || '');
   const descWords = words(product.description || product.originalDescription || '');
+  const reviewedTerms = verifiedProductSearchTerms(product);
   const keywordText = normalize([
     stoneSearchKeywords(product),
+    reviewedTerms,
     product.colour,
     product.size,
     product.style,
@@ -159,6 +164,7 @@ function getSearchIndex(product) {
   ].filter(Boolean).join(' '));
   const specificKeywordText = normalize([
     stoneSearchKeywords(product),
+    reviewedTerms,
     product.colour, product.size, product.style, product.casePack,
     product.marginCue, product.supplier, product.brand,
     ...(product.badges || []),
@@ -180,6 +186,7 @@ function getSearchIndex(product) {
     name,
     nameCompact,
     nameWords,
+    reviewedWords: words(reviewedTerms),
     phraseWords: primaryNameWords(product.name),
     phraseHead: phraseHead(product.name),
     description,
@@ -342,6 +349,10 @@ function scoreTypoOnName(index, token) {
   for (const word of index.nameWords) {
     if (searchTypoMatch(token, word)) return SCORE.TYPO;
   }
+  // Only reviewed product language, never category labels, codes or pack data.
+  for (const word of index.reviewedWords) {
+    if (searchTypoMatch(token, word)) return SCORE.TYPO;
+  }
   return 0;
 }
 
@@ -436,9 +447,20 @@ function scoreProduct(product, query, allowCategory = true, allowModelFallback =
   return total;
 }
 
-export function fuzzyFilter(products, query) {
+export function fuzzyFilter(products, query, { progressive = false } = {}) {
   // Exact reviewed aliases are identifiers, even when slash syntax resembles a measurement.
   if(isBallsAlias(query))return products.filter(product=>ballsAliasMatches(product,query));
+  const prefix = numericSkuPrefix(query);
+  const yearQuery = /^20\d{2}$/.test(prefix);
+  const prefixMatches = prefix ? products
+    .map((product) => ({ product, rank: numericSkuMatchRank(product, prefix) }))
+    .filter(({ rank }) => rank > 0)
+    .sort((left, right) => right.rank - left.rank)
+    .map(({ product }) => product) : [];
+  // Longer input can itself be a complete code. Only storefront discovery
+  // may fall back to longer neighbours, and only when no exact item exists.
+  if (prefix && !yearQuery && (prefix.length <= 4 ||
+      (progressive && !prefixMatches.some(p => numericSkuMatchRank(p, prefix) >= 2)))) return prefixMatches;
   const intent = parseSearchQuery(query);
   const variants = searchQueryVariants(query);
   const eligible = products.filter((product) => productMatchesSearchIntent(product, intent));
@@ -446,7 +468,7 @@ export function fuzzyFilter(products, query) {
   const minimumScore = variants.length > 1 ? SCORE.KEYWORD : SEARCH_MIN_CONFIDENCE;
   const isSoftToyFamily = searchQueryUsesFamily(query, 'soft toy');
   // A category named "Bags & wallets" must not make a backpack a wallet.
-  const objectQuery = ['wallet', 'handbag', 'backpack', 'notebook', 'hair clip', 'hair tie', 'paint brush', 'hair brush', 'gift bag', 'makeup brush', 'sticky note', 't shirt']
+  const objectQuery = ['wallet', 'handbag', 'backpack', 'notebook', 'salad server', 'hair clip', 'hair tie', 'paint brush', 'hair brush', 'gift bag', 'makeup brush', 'sticky note', 't shirt']
     .some((family) => searchQueryUsesFamily(query, family)) || /\bbags?\b/.test(intent.text);
 
   const candidateSet = new Set();
@@ -481,7 +503,8 @@ export function fuzzyFilter(products, query) {
       return Number(isAvailable(b.product)) - Number(isAvailable(a.product));
     });
 
-  return scored.map((item) => item.product);
+  const textMatches = scored.map((item) => item.product);
+  return yearQuery ? [...new Set([...prefixMatches, ...textMatches])] : textMatches;
 }
 
 export function getSuggestions(products, query, limit = 8) {
@@ -495,7 +518,7 @@ export function getSuggestions(products, query, limit = 8) {
   // be erased from the cache identity before the query is parsed.
   const key = `${String(query).trim().toLowerCase()}::${limit}`;
   if (cache.has(key)) return cache.get(key);
-  const result = fuzzyFilter(products, query).slice(0, limit);
+  const result = fuzzyFilter(products, query, { progressive: true }).slice(0, limit);
   cache.set(key, result);
   if (cache.size > 80) cache.delete(cache.keys().next().value);
   return result;

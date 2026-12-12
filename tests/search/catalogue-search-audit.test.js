@@ -27,9 +27,9 @@ test('committing a header search clears a stale department route', () => {
   assert.match(pickBlock, /catalogueSearchRoute\(directCode\)/, 'picking a product suggestion builds a shareable root route');
 });
 
-test('search results continue to use the full catalogue rather than the active browse branch', () => {
+test('global text search uses the full catalogue and explicit prefix routes retain category filters', () => {
   assert.match(products, /const isCategoryBrowse = categoryPath\.length && !hasSearch/);
-  assert.match(products, /if \(!hasSearch && !isCategoryBrowse\) \{\s*products = applyPathFilter\(products, categoryPath\);/);
+  assert.match(products, /if \(\(!hasSearch \|\| prefix\) && !isCategoryBrowse\) \{\s*products = applyPathFilter\(products, categoryPath\);/);
 });
 
 test('subcategory type count uses singular copy for one child', () => {

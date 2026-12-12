@@ -1,4 +1,6 @@
 import { fulfillStockFixture } from './helpers/live-stock-fixture.js';
+import { fuzzyFilter } from '../src/lib/fuzzySearch.js';
+import { instorePage } from '../lib/instore-page.mjs';
 import { expect, test } from '@playwright/test';
 import { Buffer } from 'node:buffer';
 import process from 'node:process';
@@ -70,7 +72,7 @@ function tokenFor(user) {
   return `${encode({ alg: 'none', typ: 'JWT' })}.${encode({ sub: user.id, email: user.email, exp: Math.floor(Date.now() / 1000) + 3600 })}.c3ludGhldGlj`;
 }
 
-async function installSyntheticServices(context, { delayedCatalogueResponse, taxonomy = [], catalogue = catalogueProducts, specials = [] } = {}) {
+async function installSyntheticServices(context, { delayedCatalogueResponse, taxonomy = [], catalogue = catalogueProducts, specials = [], instore, strictIdentifiers = false } = {}) {
   await context.route('**/*', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -105,17 +107,20 @@ async function installSyntheticServices(context, { delayedCatalogueResponse, tax
         delayedCatalogueResponse.started?.();
         await new Promise((resolve) => { delayedCatalogueResponse.resolve = resolve; });
       }
-      const rows = query ? instoreProducts : instoreProducts;
-      const start = (page - 1) * 24;
+      const rows = instore || instoreProducts;
+      const result = instore
+        ? instorePage(rows, { query, page, category: url.searchParams.get('category') || '' })
+        : { products: rows.slice((page - 1) * 24, page * 24), total: rows.length };
       try { return await json(route, {
-        products: rows.slice(start, start + 24), total: rows.length, page, pageSize: 24,
+        ...result, page, pageSize: 24,
         ...(includeCatalogue && !delayedCatalogueResponse ? { catalogue: rows } : {}), tiles: [],
       }); } finally {
         if (query.toLowerCase() === 'cobalt') delayedCatalogueResponse?.settled?.();
       }
     }
     if (pathname === '/api/products') {
-      return json(route, catalogue);
+      const identifier = url.searchParams.get('identifier');
+      return json(route, strictIdentifiers && identifier ? fuzzyFilter(catalogue, identifier) : catalogue);
     }
     if (pathname === '/api/featured-products') return json(route, { items: catalogueProducts.map(({ sku }) => ({ sku })) });
     if (pathname === '/api/customer-profile') {
@@ -151,6 +156,112 @@ async function openInstore(page) {
   await expect(page.getByRole('status').filter({ hasText: '53 products' })).toBeVisible();
 }
 
+test('a fresh exact numeric SKU wins over its cached longer neighbour', async ({ page, context }) => {
+  const fresh = { ...product(900, 'Fresh numeric item'), sku: '812345', code: '812345' };
+  const older = { ...product(901, 'Cached longer code'), sku: '8123459', code: '8123459' };
+  await installSyntheticServices(context, { catalogue: [older], instore: [] });
+  await context.route('**/api/products?identifier=*', route => {
+    const id = new URL(route.request().url()).searchParams.get('identifier');
+    return fulfillStockFixture(route, id === 'SKU: 812345' ? [fresh] : []);
+  });
+  await signIn(page);
+  const input = page.getByRole('combobox', { name: 'Search by product name, SKU or barcode' });
+  if (!await input.isVisible()) {
+    await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('button', { name: 'Search', exact: true }).click();
+  }
+  await input.fill('812345');
+  await expect(page.getByRole('listbox').getByText(fresh.name, { exact: true })).toBeVisible();
+  await input.press('Enter');
+  const grid = page.locator('.catalog-page');
+  await expect(grid.getByText(fresh.name, { exact: true })).toBeVisible();
+  await expect(grid.getByText(older.name, { exact: true })).toHaveCount(0);
+});
+
+test('the main search keeps three and four digits and hands off to In-store', async ({ page, context }) => {
+  const showroom = [
+    { ...product(101, 'Exact short item'), sku: '8610', code: '8610' },
+    { ...product(102, 'Four digit prefix item'), sku: '86104567', code: '86104567' },
+    { ...product(103, 'Three digit prefix item'), sku: '86119999', code: '86119999' },
+    { ...product(104, 'Middle digits decoy'), sku: '68610001', code: '68610001' },
+  ];
+  const instore = Array.from({ length: 27 }, (_, index) => {
+    const sku = '8610' + String(index + 8000);
+    return { ...product(index, 'In-store prefix item ' + String(index).padStart(2, '0')), sku, code: sku };
+  });
+  await installSyntheticServices(context, { catalogue: showroom, instore });
+  await signIn(page);
+  const search = page.getByRole('combobox', { name: 'Search by product name, SKU or barcode' });
+  const grid = page.locator('.catalog-page');
+  const submit = async (query) => {
+    if (!await search.isVisible()) {
+      await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('button', { name: 'Search', exact: true }).click();
+    }
+    await search.fill(query);
+    await search.press('Enter');
+  };
+  await submit('861');
+  await expect(grid.getByText('Three digit prefix item', { exact: true })).toBeVisible();
+  await expect(grid.getByText('Middle digits decoy', { exact: true })).toHaveCount(0);
+  await submit('86104');
+  await expect(grid.getByText('Four digit prefix item', { exact: true })).toBeVisible();
+  await expect(grid.getByText('Three digit prefix item', { exact: true })).toHaveCount(0);
+  await submit('861080');
+  await expect(page.getByText('In-store prefix item 00', { exact: true })).toBeVisible();
+  await expect(grid.getByText('Four digit prefix item', { exact: true })).toHaveCount(0);
+  await submit('8610');
+  await expect(grid.getByText('Four digit prefix item', { exact: true })).toBeVisible();
+  await expect(grid.getByText('Three digit prefix item', { exact: true })).toHaveCount(0);
+  const orderedCards = grid.getByRole('button', { name: /View (Exact short item|Four digit prefix item)/ });
+  await expect(orderedCards.first()).toHaveAccessibleName('View Exact short item');
+  await expect(page.getByText('In-store prefix item 00', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /see all/i }).first().click();
+  await expect(page).toHaveURL(/instore-products.*q=8610/);
+  const pagination = page.getByRole('navigation', { name: 'Product pages' });
+  await pagination.getByRole('button', { name: 'Next' }).click();
+  await expect(pagination.getByText('Page 2 of 2')).toBeVisible();
+  await expect(page.getByText('In-store prefix item 26', { exact: true })).toBeVisible();
+});
+
+test('the main search finds both reviewed paper brands and the exact kraft roll', async ({ page, context }) => {
+  const catalogue = [
+    { ...product(101, 'NAVIGATOR UNIVERSAL | A4 | PHOTOCOPY PAPER | 80 g/m² | 500 SHEETS'), sku: 'NAVIGATOR' },
+    { ...product(102, 'A4 Rotatrim Premium – 80g Copy Paper, White'), sku: 'ROTA-500', barcode: 'ROTATRIM' },
+    { ...product(103, 'CRAFT PAPER | BROWN'), sku: '001G', code: '001G' },
+    { ...product(104, 'A3 White Copier Paper'), sku: 'A3P' },
+    { ...product(105, 'MOTARRO LOOSES SLEAVES | 10 PAGES'), sku: 'MQ005-10' },
+    { ...product(106, 'MOTARRO LOOSES SLEAVES | 100 PAGES'), sku: 'MQ005-100' },
+    { ...product(107, 'WOODEN SALAD SPOON SET | 20cm | 2PCS'), sku: 'NJS1' },
+    { ...product(108, 'WOODEN SALAD SPOON SET | 30cm | 2PCS'), sku: 'NJS1A' },
+  ];
+  const instore = [{ ...product(109, 'PHOTO FRAME WOOD A4'), sku: '8620200108' }];
+  await installSyntheticServices(context, { catalogue, instore, strictIdentifiers: true });
+  await signIn(page);
+  const search = page.getByRole('combobox', { name: 'Search by product name, SKU or barcode' });
+  const grid = page.locator('.catalog-page');
+  for (const [query, names] of [
+    ['a4 printer paper', [catalogue[0].name, catalogue[1].name]],
+    ['ream paper', [catalogue[0].name, catalogue[1].name]],
+    ['brown kraft roll', [catalogue[2].name]],
+    ['001G', [catalogue[2].name]],
+    ['plastic sleeves', [catalogue[4].name, catalogue[5].name]],
+    ['salad servers', [catalogue[6].name, catalogue[7].name]],
+  ]) {
+    if (!await search.isVisible()) {
+      await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('button', { name: 'Search', exact: true }).click();
+    }
+    await search.fill(query);
+    await search.press('Enter');
+    for (const name of names) await expect(grid.getByRole('button', { name: 'View ' + name, exact: true })).toBeVisible();
+    await expect(grid.getByText(catalogue[3].name, { exact: true })).toHaveCount(0);
+  }
+  if (!await search.isVisible()) {
+    await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('button', { name: 'Search', exact: true }).click();
+  }
+  await search.fill('A4 wooden photo frames');
+  await search.press('Enter');
+  await expect(page.getByText(instore[0].name, { exact: true })).toBeVisible();
+});
+
 test('header search finds older products while browsing Just Added', async ({ page, context }, testInfo) => {
   const older = { ...product(114, 'Natural wooden frame'), isNew: false };
   const recent = { ...product(115, 'Recently added synthetic product'), isNew: true };
@@ -175,8 +286,7 @@ test('header search finds older products while browsing Just Added', async ({ pa
   await input.fill(older.sku);
   const list = mobile ? page.locator('.mobile-search-results') : page.locator('.header-search-dropdown');
   await list.getByText(older.name, { exact: true }).click();
-  const selectedQuery = mobile ? 'Natural+wooden+frame' : older.sku;
-  await expect(page).toHaveURL(`${page.url().split('#')[0]}#/?q=${selectedQuery}`);
+  await expect(page).toHaveURL(`${page.url().split('#')[0]}#/?q=${older.sku}`);
   await expect(grid.getByRole('heading', { name: older.name, exact: true })).toBeVisible();
 
   await openJustAdded();
