@@ -755,7 +755,8 @@ export async function applyPublishedColourChoices(items,client){
   });
   return resolved.map(item=>{
     if(!item.product?.sharedGalleryAnchor)return item;
-    const {sharedGalleryAnchor,...product}=item.product;
+    const product={...item.product};
+    delete product.sharedGalleryAnchor;
     return {...item,product};
   });
 }
