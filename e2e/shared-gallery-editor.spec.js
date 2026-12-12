@@ -24,6 +24,9 @@ test('promoted cover stays independent of option order and a new shared colour a
   await expect(card.locator('.pc-product-img')).toHaveAttribute('src',/shared=promoted-cover/);
   await page.getByRole('button',{name:`View ${name}`,exact:true}).click();
   const modal=page.getByRole('dialog').last(),choices=modal.getByRole('group',{name:'Colour or design options'});
+  await expect(modal.locator('.pz-main-image-img')).toHaveAttribute('src',/shared=promoted-cover/);
+  const thumbnailLabels = await modal.locator('.pz-gallery-thumb').evaluateAll(buttons => buttons.map(button => button.getAttribute('aria-label')));
+  expect(thumbnailLabels.slice(0, options.length)).toEqual(options.map(option => 'View ' + option.label));
   await expect(choices.getByRole('button')).toHaveCount(8);
   await choices.getByRole('button',{name:'Neon Green',exact:true}).click();
   await expect(choices.getByRole('button',{name:'Neon Green',exact:true})).toHaveAttribute('aria-pressed','true');

@@ -513,7 +513,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
   }, [zoomOpen, product]);
   const [focusOptionsOnOpen, setFocusOptionsOnOpen] = useState(initialFocusOptions);
   const [selectedVariant, setSelectedVariant] = useState(() => initialVariantForProduct(product));
-  const [activeImageIdx, setActiveImageIdx] = useState(0);
+  const [activeImageIdx, setActiveImageIdx] = useState(null);
   const reviewedColourSelector = hasChoices && (soldOut?soldMessage:
     <fieldset className="pc-colour-options">
       <legend>Choose a colour or design</legend>
@@ -522,7 +522,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
         {colourOptions.map(option => <button type="button" key={option.label}
           aria-pressed={selectedColour?.label === option.label}
           className={`pc-colour-option${selectedColour?.label === option.label ? ' pc-colour-option--selected' : ''}`}
-          onClick={() => { setColourChoice(option.label); setActiveImageIdx(0); }}>
+          onClick={() => { setColourChoice(option.label); setActiveImageIdx(null); }}>
           <img src={optimizedImageUrl(displayPhoto(product,option.image))} alt="" loading="lazy" />
           <span>{option.label}{option.unavailable?' — Unavailable':''}</span>
           {option.stockAvailable && <small className="pc-supplier-stock">Stock available</small>}
@@ -544,9 +544,18 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
   const currentVariant=selectedVariant&&variants.find(variant=>variant.id===selectedVariant.id);
   const activeProduct = currentVariant || product;
   const priceUnitSuffix = schoolCollectionCard ? schoolPriceUnitSuffix(activeProduct) : productSellingUnit(activeProduct).priceSuffix;
-  const visibleImages=(activeProduct.images||[]).filter(shown);
-  const galleryImages=visibleImages.length>1?visibleImages:null;
-  const visibleIndex=activeImageIdx<visibleImages.length?activeImageIdx:0;
+  const sharedGallery = activeProduct.publicationColourGallery;
+  const managedGallery = sharedGallery?.anchor && Array.isArray(sharedGallery.options) ? sharedGallery : null;
+  const originalImages = activeProduct.images || [];
+  const orderedImages = managedGallery
+    ? [...new Set([...managedGallery.options.map(option => option.image), ...originalImages])]
+    : originalImages;
+  const visibleImages = orderedImages.filter(shown);
+  const galleryImages = visibleImages.length > 1 ? visibleImages : null;
+  const primaryImage = activeProduct.localImage || activeProduct.image;
+  const defaultImageIdx = managedGallery ? Math.max(0, visibleImages.indexOf(primaryImage)) : 0;
+  const requestedImageIdx = activeImageIdx ?? defaultImageIdx;
+  const visibleIndex = requestedImageIdx < visibleImages.length ? requestedImageIdx : defaultImageIdx;
   const visiblePhoto=(item,img,main)=>{
     const source=shown(img)?img:visibleImages[0];
     if(!source)return '';
@@ -568,7 +577,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
     if (previous.id===product?.id && previous.primaryVariantId===product?.primaryVariantId) return;
     variantIdentity.current={id:product?.id,primaryVariantId:product?.primaryVariantId};
     setSelectedVariant(initialVariantForProduct(product));
-    setActiveImageIdx(0);
+    setActiveImageIdx(null);
     setColourChoice('');
   }, [product]);
 
@@ -576,7 +585,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
     if (!variant) return;
     setSelectedVariant(variant);
     setQty(variant.minQty || 1);
-    setActiveImageIdx(0);
+    setActiveImageIdx(null);
   };
 
   // Image-panel arrows: step through the group's variants, wrapping at either end.
@@ -958,7 +967,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
                 <ProductImage
                   className="pz-main-image-img"
                   variant="modal"
-                  src={optimizedImageUrl(visiblePhoto(activeProduct,galleryImages ? galleryImages[visibleIndex] : (activeProduct.localImage || activeProduct.image),!selectedColour && !isBracelet&&!activeProduct.sharedGalleryMainPromoted && visibleIndex===0))}
+                  src={optimizedImageUrl(visiblePhoto(activeProduct,galleryImages ? galleryImages[visibleIndex] : (activeProduct.localImage || activeProduct.image),!selectedColour && !isBracelet&&!activeProduct.sharedGalleryMainPromoted && visibleIndex===defaultImageIdx))}
                   alt={activeProduct.name}
                   imageStatus={activeProduct.imageStatus}
                 />
@@ -970,10 +979,10 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
                       key={idx}
                       type="button"
                       className={`pz-gallery-thumb${idx === visibleIndex ? ' pz-gallery-thumb--active' : ''}`}
-                      onClick={(e) => { e.stopPropagation(); const option = colourOptions.find(p => p.image === img || p.images?.includes(img)); if (option) { setColourChoice(option.label); setActiveImageIdx(0); } else if (colourOptions.length) { setColourChoice(''); setActiveImageIdx(Math.max(0,sourceProduct.images?.filter(shown).indexOf(img)??0)); } else setActiveImageIdx(idx); }}
+                      onClick={(e) => { e.stopPropagation(); const option = colourOptions.find(p => p.image === img || p.images?.includes(img)); if (option) { setColourChoice(option.label); setActiveImageIdx(null); } else if (colourOptions.length) { setColourChoice(''); setActiveImageIdx(managedGallery ? idx : Math.max(0,sourceProduct.images?.filter(shown).indexOf(img)??0)); } else setActiveImageIdx(idx); }}
                       aria-label={colourOptions.find(p => p.image === img || p.images?.includes(img))?.label ? `View ${colourOptions.find(p => p.image === img || p.images?.includes(img)).label}` : `View image ${idx + 1}`}
                     >
-                      <img src={optimizedImageUrl(visiblePhoto(activeProduct,img,!selectedColour && !isBracelet&&!activeProduct.sharedGalleryMainPromoted && idx===0))} alt={`${activeProduct.name} ${idx + 1}`} />
+                      <img src={optimizedImageUrl(visiblePhoto(activeProduct,img,!selectedColour && !isBracelet&&!activeProduct.sharedGalleryMainPromoted && idx===defaultImageIdx))} alt={`${activeProduct.name} ${idx + 1}`} />
                     </button>
                   ))}
                 </div>
