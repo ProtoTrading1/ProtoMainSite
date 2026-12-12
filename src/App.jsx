@@ -51,7 +51,7 @@ import { cartSyncFailure } from './lib/cartSyncRecovery.mjs';
 import { readPendingCart, writePendingCart, clearPendingCart, backupCartConflict } from './lib/cartSyncJournal.mjs';
 import { itemPreferenceFields, normalizeItemPreference } from '../lib/item-preference.mjs';
 import { TURTLE_BRACELET_COLOURS, withTurtleBraceletPhoto } from '../lib/kbra2013-colours.mjs';
-import { withReviewedColourPhoto } from '../lib/reviewed-colour-options.mjs';
+import { reviewedColourOptions, withReviewedColourPhoto } from '../lib/reviewed-colour-options.mjs';
 import { addBasketLine, basketLineKey, basketProductKey, newBasketProductKey, hasNewInvalidBasketIdentity, mergeBasketLines, removeBasketLine, updateBasketLineQuantity } from '../lib/basket-lines.mjs';
 import { detectCartPriceChanges } from './lib/cartPriceChanges';
 import { trackJourneyEvent } from './lib/journeyAnalytics';
@@ -189,16 +189,38 @@ async function hydrateAccountCartItems(items) {
     const bySku = await fetchProductsBySkus(identifiedItems.map((item) => (
       item.product?.id || item.product?.sku || item.product?.code
     )));
-    return savedItems.map((item) => {
+    const hydrated=savedItems.map((item) => {
       // Keep unresolved legacy identity evidence, not a guessed live match.
       if (!newBasketProductKey(item.product)) return item;
       const keys = [item.product?.id, item.product?.sku, item.product?.code]
         .map((value) => String(value || '').toUpperCase());
       const live = keys.map((key) => bySku.get(key)).find(Boolean);
       if (!live) return item;
+      const galleryOptions=(item.preferenceId||item.preference)&&typeof reviewedColourOptions==='function'
+        ?reviewedColourOptions(live):[];
+      const hasStableId=Boolean(item.preferenceId);
+      const matchingOption=hasStableId
+        ?galleryOptions.find(option=>option.id===item.preferenceId)
+        :galleryOptions.find(option=>[option.label,...(option.aliases||[])].some(label=>{
+          const saved=String(item.preference||'').trim().toLowerCase(),candidate=String(label).trim().toLowerCase();
+          return saved===candidate||saved.startsWith(`${candidate};`);
+        }));
+      if(hasStableId&&!matchingOption)return item;
       const hasColour = TURTLE_BRACELET_COLOURS.some(option => option.label === item.preference);
-      return { ...item, product: withReviewedColourPhoto(hasColour ? withTurtleBraceletPhoto(live, item.preference) : live, item.preference) };
+      const oldLabel=matchingOption&&item.preference
+        ?[matchingOption.label,...(matchingOption.aliases||[])].find(label=>{
+          const saved=item.preference.trim().toLowerCase(),candidate=String(label).trim().toLowerCase();
+          return saved===candidate||saved.startsWith(`${candidate};`);
+        }):null;
+      const suffix=oldLabel?item.preference.slice(String(oldLabel).length):'';
+      const nextLabel=matchingOption?.label||item.preference;
+      const nextPreference=suffix?`${nextLabel}${suffix}`:nextLabel;
+      const next={...item,product:withReviewedColourPhoto(hasColour?withTurtleBraceletPhoto(live,item.preference):live,
+        matchingOption?.label||item.preference,matchingOption?.id||item.preferenceId)};
+      if(matchingOption?.id){next.preferenceId=matchingOption.id;next.preference=nextPreference;}
+      return next;
     });
+    return mergeBasketLines(hydrated);
   } catch {
     return savedItems;
   }
@@ -1581,12 +1603,14 @@ export default function App({
       return false;
     }
     const requestedQty = Math.max(minimumQty, normalizeCartQtyInput(qty));
-    const requestedPreference = typeof preference === 'string' ? normalizeItemPreference(preference) : undefined;
+    const requestedPreference = typeof preference === 'string' ? normalizeItemPreference(preference)
+      : preference&&typeof preference==='object'&&typeof preference.label==='string'?normalizeItemPreference(preference.label):undefined;
+    const requestedPreferenceId=preference&&typeof preference==='object'&&typeof preference.id==='string'?preference.id:undefined;
     if (product.isExtendedRange && !requestedPreference) {
       setCartAnnouncement('Enter a note before adding this In-store item.');
       return false;
     }
-    const incomingLine = { product, qty: requestedQty, ...itemPreferenceFields({ preference: requestedPreference }) };
+    const incomingLine = { product, qty: requestedQty, ...itemPreferenceFields({ preference: requestedPreference,preferenceId:requestedPreferenceId }) };
     const result = addBasketLine(currentCartRef.current.items, incomingLine, {
       quantityCapForProduct: cartQtyCapForProduct, maxLines: MAX_CART_LINES,
     });

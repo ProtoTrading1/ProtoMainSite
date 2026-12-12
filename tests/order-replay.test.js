@@ -3,6 +3,16 @@ import test from 'node:test';
 import { randomUUID } from 'node:crypto';
 import { createSendOrderHandler, resolveAuthoritativePrices } from '../api/send-order.js';
 import { checkoutRequestHash } from '../api/_order-replay.js';
+
+test('checkout replay binds the stable shared variant and retains the customer note', () => {
+  const product = { sku: '000140505', isExtendedRange: true };
+  const variant = { product, qty: 1, preference: 'Citrus; include two if available', preferenceId: '10000000-0000-4000-8000-000000000001' };
+  const hash = item => checkoutRequestHash({ items: [item] });
+  assert.equal(hash(variant), hash({ ...variant }));
+  assert.notEqual(hash(variant), hash({ ...variant, preferenceId: '10000000-0000-4000-8000-000000000002' }));
+  assert.notEqual(hash(variant), hash({ ...variant, preference: 'Citrus; include only one' }));
+  assert.notEqual(hash(variant), hash({ ...variant, preferenceId: undefined }));
+});
 import {validateShowroomStockObservation} from '../lib/showroom-live-stock.mjs';
 
 // Independent synthetic source boundary for resolver integration cases.

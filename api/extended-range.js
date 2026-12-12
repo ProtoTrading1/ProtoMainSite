@@ -11,6 +11,7 @@ import { sarongiInstoreGallery } from '../lib/sarongi-instore-gallery.mjs';
 import { attachPrivateReviewGalleries } from '../lib/private-review-galleries.mjs';
 import { sendInstoreResponse as baseSendInstoreResponse } from './_instore-response.js';
 import {attachCatalogueColourControls} from '../lib/catalogue-colour-controls.mjs';
+import {attachCatalogueSharedGalleries} from '../lib/reviewed-publication-colours.mjs';
 import {arrivedStockEnabled,overlayArrivedStock} from './_arrived-stock.js';
 import {attachVerifiedCat07Rows,cat07RowProof} from './_cat07-family.js';
 import { createStockClient } from '../lib/stock-supabase.mjs';
@@ -480,7 +481,7 @@ return async function handler(req, res) {
     const client = getClient();
     const sendInstoreResponse=async(response,body,maintenance,options)=>{
       const products=Array.isArray(body.products)?body.products:[],catalogue=Array.isArray(body.catalogue)?body.catalogue:[];
-      const enriched=await attachDisplayPhotos(await attachCatalogueColourControls([...products,...catalogue],client,'instore'),client,'instore');
+      const enriched=await attachDisplayPhotos(await attachCatalogueSharedGalleries(await attachCatalogueColourControls([...products,...catalogue],client,'instore'),client,'instore'),client,'instore');
       return baseSendInstoreResponse(response,{...body,...(body.products?{products:enriched.slice(0,products.length)}:{}),...(body.catalogue?{catalogue:enriched.slice(products.length)}:{})},maintenance,options);
     };
     const generationOnly=req.query?.content==='generation';

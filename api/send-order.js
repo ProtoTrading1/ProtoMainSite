@@ -8,8 +8,8 @@ import {readArrivedStockRecords,assertArrivedOrderTotals} from './_arrived-stock
 import PDFDocument from 'pdfkit';
 import { assertMatchingOrder, assertOrderReplaySchemaReady, checkoutRequestHash, deliverOrderChannel, findMatchingOrder, OrderReplayError } from './_order-replay.js';
 import { itemPreferenceFields, normalizeItemPreference } from '../lib/item-preference.mjs';
-import { reviewedColourOrderImage } from '../lib/reviewed-colour-options.mjs';
-import { withReviewedColourPhoto } from '../lib/reviewed-colour-options.mjs';
+import { reviewedColourOrderImage, withReviewedColourPhoto } from '../lib/reviewed-colour-options.mjs';
+import { attachCatalogueSharedGalleries, reviewedPublicationImages } from '../lib/reviewed-publication-colours.mjs';
 import { attachArchivePublicationGalleries } from '../lib/archive-publication-galleries.mjs';
 import {attachCatalogueColourControls,colourControlFor} from '../lib/catalogue-colour-controls.mjs';
 import { reviewedPlateOrderImage } from '../lib/reviewed-plate-gallery.mjs';
@@ -329,7 +329,7 @@ export function resolveInstoreOrderLine(item, { indexRow, bridgeRow, normalRows 
   }
   const name = bridgeMatches ? cleanText(bridgeRow.DESCR, title) : title;
   const orderImage = reviewedPlateOrderImage(sku, cleanText(indexRow.image_url), item.preference) || cleanText(indexRow.image_url);
-  return { qty, ...itemPreferenceFields(item), product: { id: sku, sku, code: textId(indexRow.barcode) || sku, barcode: textId(indexRow.barcode), name, price, image: orderImage, remoteImage: orderImage, ...unit, casePack: sellingUnitDetails(unit.unitsOfIssue).label, packDescription: '', minQty: 1,
+  return { qty, ...itemPreferenceFields(item), product: { id: sku, sku, code: textId(indexRow.barcode) || sku, barcode: textId(indexRow.barcode), name, price, image: orderImage, remoteImage: orderImage, sharedGalleryAnchor:cleanText(indexRow.image_url), ...unit, casePack: sellingUnitDetails(unit.unitsOfIssue).label, packDescription: '', minQty: 1,
     ...(stockRequest ? { stockRequest, availabilityState: 'request', availabilityLabel: 'Subject to confirmation' }
       : { availabilityState: 'in_stock', availabilityLabel: 'In stock' }),
     isExtendedRange: true } };
@@ -545,8 +545,10 @@ export async function resolveStandardPrices(items, { index = null, fetchBridge =
         barcode: authoritativeBarcode,
         name: cleanText(row.title, authoritativeSku),
         price,
-        image: reviewedColourOrderImage(authoritativeSku, cleanText(row.image_url_one), item.preference),
-        remoteImage: reviewedColourOrderImage(authoritativeSku, cleanText(row.image_url_one), item.preference),
+        image: reviewedColourOrderImage(authoritativeSku,cleanText(row.image_url_one),item.preference),
+        remoteImage: reviewedColourOrderImage(authoritativeSku,cleanText(row.image_url_one),item.preference),
+        ...(reviewedPublicationImages(authoritativeSku,cleanText(row.image_url_one))?{images:reviewedPublicationImages(authoritativeSku,cleanText(row.image_url_one))}:{}),
+        sharedGalleryAnchor:cleanText(row.image_url_one),
         unitsOfIssue,
         casePack: sellingUnitDetails(unitsOfIssue).label,
         packDescription: cleanText(row.pack_description),
@@ -714,18 +716,48 @@ export async function resolveAuthoritativePrices(items, { classify = null, websi
 export async function applyPublishedColourChoices(items,client){
   items=await enforceShowroomCheckout(items,client);
   const groups=await Promise.all(['website','instore'].map(async destination=>{
-    const selected=items.filter(item=>(item.product.isExtendedRange===true?'instore':'website')===destination&&item.preference);
+    const selected=items.filter(item=>(item.product.isExtendedRange===true?'instore':'website')===destination&&(item.preference||item.preferenceId));
     const unique=[...new Map(selected.map(item=>[item.product.sku,item.product])).values()];
-    return attachCatalogueColourControls(await attachArchivePublicationGalleries(unique,client,destination),client,destination,{allowSelected:true,includeSingle:true,strict:true});
+    const archived=await attachArchivePublicationGalleries(unique,client,destination);
+    const requiredSkus=new Set(selected.filter(item=>item.preferenceId).map(item=>item.product.sku));
+    const optionalSkus=new Set(selected.filter(item=>!item.preferenceId).map(item=>item.product.sku));
+    const required=await attachCatalogueSharedGalleries(archived.filter(product=>requiredSkus.has(product.sku)),client,destination,{strict:true});
+    const optional=await attachCatalogueSharedGalleries(archived.filter(product=>optionalSkus.has(product.sku)),client,destination);
+    const sharedBySku=new Map([...optional,...required].map(product=>[product.sku,product]));
+    const prepared=archived.map(product=>sharedBySku.get(product.sku)||product);
+    return attachCatalogueColourControls(prepared,client,destination,{allowSelected:true,includeSingle:true,strict:true});
   }));
   const bySku=new Map(groups.flat().map(product=>[`${product.isExtendedRange===true?'instore':'website'}:${product.sku}`,product]));
-  return items.map(item=>{
+  const resolved=items.map(item=>{
     const product=bySku.get(`${item.product.isExtendedRange===true?'instore':'website'}:${item.product.sku}`);
     if(!product)return item;
-    const chosen=product.publicationColourGallery?withReviewedColourPhoto(product,item.preference):{...item.product,colourControls:product.colourControls};
+    const managedGallery=typeof product.publicationColourGallery?.anchor==='string'&&Number.isInteger(product.publicationColourGallery.revision);
+    const chosen=managedGallery?withReviewedColourPhoto({...product,colourControls:product.colourControls},item.preference,item.preferenceId)
+      :product.publicationColourGallery?withReviewedColourPhoto({...product,colourControls:product.colourControls},item.preference)
+        :{...item.product,colourControls:product.colourControls};
+    if(item.preferenceId&&!chosen.selectedColourLabel){const error=Error('That colour/design option changed. Your basket is safe; reload the product and choose an option again.');error.status=409;throw error;}
     const control=colourControlFor(chosen,chosen.image);
     if(control?.unavailable){const error=Error(`${item.preference} is currently unavailable for ${item.product.name||item.product.sku}. Choose another colour; your basket has been kept.`);error.status=409;throw error;}
-    return chosen.image===item.product.image&&!control?.description?item:{...item,product:{...item.product,image:chosen.image,remoteImage:chosen.image,...(control?.description?{description:control.description}:{})}};
+    const option=product.publicationColourGallery?.options?.find(candidate=>candidate.id===item.preferenceId
+      ||[candidate.label,...(candidate.aliases||[])].some(label=>{
+        const saved=String(item.preference||'').trim().toLowerCase(),key=String(label).trim().toLowerCase();
+        return saved===key||saved.startsWith(`${key};`);
+      }));
+    let preference=item.preference;
+    if(option&&chosen.selectedColourLabel&&preference){
+      const prefix=new RegExp(`^${String(option.label).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}(?=\\s*;|$)`,'i');
+      const alias=(option.aliases||[]).find(label=>preference.toLowerCase().startsWith(`${String(label).toLowerCase()};`));
+      if(alias)preference=preference.replace(new RegExp(`^${String(alias).replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}`,'i'),chosen.selectedColourLabel);
+      else if(prefix.test(preference))preference=preference.replace(prefix,chosen.selectedColourLabel);
+    }
+    return chosen.image===item.product.image&&!control?.description&&preference===item.preference?item
+      :{...item,...(preference!==item.preference?{preference}:{}),product:{...item.product,image:chosen.image,remoteImage:chosen.image,...(control?.description?{description:control.description}:{})}};
+  });
+  return resolved.map(item=>{
+    if(!item.product?.sharedGalleryAnchor)return item;
+    const product={...item.product};
+    delete product.sharedGalleryAnchor;
+    return {...item,product};
   });
 }
 
