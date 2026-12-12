@@ -49,6 +49,10 @@ for (const scope of ['Main', 'Instore']) {
     await grid.getByRole('button', { name: `View ${blue.name}`, exact: true }).click();
     const modal = page.locator('.pz-modal');
     await expect(modal).toContainText(blue.sku);
+    if (scope === 'Instore') {
+      await expect(modal.getByRole('button', { name: 'Add 1 to order', exact: true })).toBeDisabled();
+      await modal.getByRole('textbox', { name: /Preferred colour/ }).fill('Blue only');
+    }
     await expect(modal.getByRole('button', { name: 'Add 1 to order', exact: true })).toBeEnabled();
     await modal.getByRole('button', { name: 'Add 1 to order', exact: true }).click();
     await expect(modal.getByRole('button', { name: 'Added 1 ✓', exact: true })).toBeVisible();
@@ -62,6 +66,7 @@ for (const scope of ['Main', 'Instore']) {
     basket = page.locator('.order-drawer').filter({ visible: true }).first();
     await expect(basket.getByRole('spinbutton', { name: new RegExp(`Quantity for ${blue.sku}`) })).toHaveValue('1');
     await expect(basket.getByRole('spinbutton', { name: `Quantity for ${catalogueProducts[0].sku}`, exact: true })).toHaveValue('2');
+    if (scope === 'Instore') await expect(basket).toContainText('Blue only');
     expect(errors).toEqual([]);
     expect(safety.blockedRequests.filter(path => /send-order|product-request/.test(path))).toEqual([]);
   });
