@@ -1,3 +1,4 @@
+import { groupProductsByBarcode, expandBarcodeSiblings } from '../../src/lib/productGroups.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fuzzyFilter } from '../../src/lib/fuzzySearch.js';
@@ -97,4 +98,32 @@ test('reported paper and kraft misses recover verified exact products without ch
   assert.equal(isIdentifierQuery('1g'), false);
   assert.equal(isIdentifierQuery('001 g'), false);
   assert.equal(isIdentifierQuery('001G'), true);
+});
+
+test('shared codes, default group images and ordinary hyphenated language stay independent', () => {
+  const rows = ['HDP-AVE', 'HDP-BSAN'].map((sku, i) => item(sku, ['Aventurine','Blue sand'][i], {
+    id: sku, barcode: 'AK073', image: sku + '.jpg',
+  }));
+  for (const query of ['hdp-bsan', 'SKU: HDP-BSAN', 'HDP_BSAN']) {
+    const matches = fuzzyFilter(rows, query);
+    assert.deepEqual(codes(matches), ['HDP-BSAN']);
+    const [card] = groupProductsByBarcode(expandBarcodeSiblings(rows, matches, query), query);
+    assert.equal(card.primaryVariantId, 'HDP-BSAN');
+    assert.equal(card.image, 'HDP-BSAN.jpg');
+    assert.equal(card.variants.length, 2);
+  }
+  assert.equal(groupProductsByBarcode(rows)[0].sku, 'HDP-AVE');
+  assert.equal(fuzzyFilter(rows, 'AK073').length, 2);
+  assert.deepEqual(fuzzyFilter(rows, 'HDP-BSAX'), []);
+  assert.deepEqual(instorePage(rows, { query: 'HDP-BSAX' }).products, []);
+  assert.deepEqual(codes(fuzzyFilter([item('CL01', 'Air clay')], 'air-dry clay')), ['CL01']);
+});
+
+test('an exact mixed SKU selects its own admin variant while family and ordinary browsing use the primary', () => {
+  const rows = ['T12-BLK', 'T12-RED'].map(sku => item(sku, sku, {
+    id: sku, barcode: 'ABC100', groupId: 'colours', groupPrimarySku: 'T12-BLK',
+  }));
+  assert.equal(groupProductsByBarcode(rows, 'T12-RED')[0].primaryVariantId, 'T12-RED');
+  assert.equal(groupProductsByBarcode(rows, 'ABC100')[0].primaryVariantId, 'T12-BLK');
+  assert.equal(groupProductsByBarcode(rows)[0].primaryVariantId, 'T12-BLK');
 });

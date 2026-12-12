@@ -814,7 +814,7 @@ export async function fetchProductPage({
       }
       if (['just-added', 'back-to-school'].includes(collection)) products = applyCollection(products, collection);
       products = applyInStockFilter(products, inStockOnly);
-      products = groupProductsByBarcode(products);
+      products = groupProductsByBarcode(products, searchQuery);
       products = spotlightChristmasPenCode(products, searchQuery);
       if (collection === 'back-to-school') products = filterSchoolCollection(products, { category: schoolCategory, bookType: schoolBookType, availability: schoolAvailability, prioritizeMotarro: normalizedSort === 'featured' });
       const total = products.length;
@@ -866,7 +866,7 @@ export async function fetchProductPage({
   }
 
   products = applyInStockFilter(products, inStockOnly);
-  products = groupProductsByBarcode(products);
+  products = groupProductsByBarcode(products, searchQuery);
   products = spotlightChristmasPenCode(products, searchQuery);
   if (collection === 'back-to-school') products = filterSchoolCollection(products, { category: schoolCategory, bookType: schoolBookType, availability: schoolAvailability, prioritizeMotarro: normalizedSort === 'featured' });
 

@@ -5,6 +5,7 @@ import { isMeasurementText } from '../../lib/search-normalization.mjs';
 export const SEARCH_MIN_CONFIDENCE = 50;
 
 import {
+  letterSkuKey, ownsLetterSku,
   isAlphabeticSuffixVariant,
   isIdentifierQuery,
   normalizeIdentifier,
@@ -448,6 +449,11 @@ function scoreProduct(product, query, allowCategory = true, allowModelFallback =
 }
 
 export function fuzzyFilter(products, query, { progressive = false } = {}) {
+  const key = letterSkuKey(query);
+  if (key) {
+    const exact = products.filter(product => ownsLetterSku(product, key));
+    if (exact.length) return exact;
+  }
   // Exact reviewed aliases are identifiers, even when slash syntax resembles a measurement.
   if(isBallsAlias(query))return products.filter(product=>ballsAliasMatches(product,query));
   const prefix = numericSkuPrefix(query);
