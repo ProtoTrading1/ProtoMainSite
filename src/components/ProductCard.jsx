@@ -448,18 +448,33 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
   const [zoomOpen, setZoomOpen] = useState(initialZoomOpen);
   const {product:observedSourceProduct,articleRef:showroomArticleRef,onRetry:onShowroomRetry}=useShowroomStock(sourceProduct,zoomOpen);
   const [unitObservation,setUnitObservation]=useState(null);
-  const [braceletColour, setBraceletColour] = useState(() => TURTLE_BRACELET_COLOURS.find(option => option.label === initialBraceletColour || option.image === sourceProduct?.localImage)?.label || 'Brown');
-  const [colourChoice, setColourChoice] = useState('');
-  const product=useMemo(()=>{const p=withReviewedColourPhoto(withTurtleBraceletPhoto(withReviewedPlateGallery(withPositillObservation(observedSourceProduct,unitObservation)), braceletColour),colourChoice);return isTurtleBracelet(p)?selectedColourDetails(p,braceletColour):p;},[observedSourceProduct,unitObservation,braceletColour,colourChoice]);
-  const colourOptions = reviewedColourOptions(product);
+  const [requestedBracelet, setBraceletColour] = useState(() => TURTLE_BRACELET_COLOURS.find(option => option.label === initialBraceletColour || option.image === sourceProduct?.localImage)?.label || 'Brown');
+  const [requestedChoice, setColourChoice] = useState('');
+  const {product,braceletOptions,braceletColour,colourChoice}=useMemo(()=>{
+  const braceletOptions=TURTLE_BRACELET_COLOURS.filter(o=>!colourControlFor(observedSourceProduct,o.image)?.unavailable);
+  const braceletColour=braceletOptions.find(o=>o.label===requestedBracelet)?.label||braceletOptions[0]?.label||'';
+
+  const colourChoice=observedSourceProduct.colourControls?.some(c=>c.unavailable)
+    ? reviewedColourOptions(withReviewedPlateGallery(observedSourceProduct)).find(o=>o.label===requestedChoice&&!o.unavailable)?.label||''
+    : requestedChoice;
+  const p=withReviewedColourPhoto(withTurtleBraceletPhoto(withReviewedPlateGallery(withPositillObservation(observedSourceProduct,unitObservation)), braceletColour),colourChoice);
+  return {product:isTurtleBracelet(p)?selectedColourDetails(p,braceletColour):p,braceletOptions,braceletColour,colourChoice};
+  },[observedSourceProduct,unitObservation,requestedBracelet,requestedChoice]);
+  const allColours = reviewedColourOptions(product);
+  const colourOptions = allColours.filter(o=>!o.unavailable);
+  const hiddenImages=new Set(allColours.filter(o=>o.unavailable).flatMap(o=>[o.image,...(o.images||[])]));
+  const shown=image=>!hiddenImages.has(image)&&!colourControlFor(product,image)?.unavailable;
+  const hasChoices=allColours.length>1;
   const selectedColour = colourOptions.find(option => option.label === colourChoice);
-  const needsColourChoice = colourOptions.length > 1 && !selectedColour;
+  const needsColourChoice = hasChoices && !selectedColour;
   const isBracelet = isTurtleBracelet(product);
-  const colourSelector = isBracelet && (
+  const soldOut=isBracelet?!braceletOptions.length:hasChoices&&!colourOptions.length;
+  const soldMessage=<p role="status" className="product-stock-policy">All colours or designs are sold out.</p>;
+  const colourSelector = isBracelet && (soldOut?soldMessage:
     <label style={{ display: 'block', margin: '12px 0' }}>
       Preferred colour
       <select aria-label="Preferred bracelet colour" value={braceletColour} onChange={event => setBraceletColour(event.target.value)} style={{ display: 'block', width: '100%', marginTop: 4 }}>
-        {TURTLE_BRACELET_COLOURS.map(option => <option key={option.label} value={option.label}>{option.label}{colourControlFor(product,option.image)?.unavailable?' — Unavailable':supplierNamedOptionAvailable('KBRA2013',option.label) ? ' — Stock available' : ''}</option>)}
+        {braceletOptions.map(option => <option key={option.label} value={option.label}>{option.label}{colourControlFor(product,option.image)?.unavailable?' — Unavailable':supplierNamedOptionAvailable('KBRA2013',option.label) ? ' — Stock available' : ''}</option>)}
       </select>
       <small>Colour is subject to availability. All colours share one stock balance.</small>
     </label>
@@ -486,7 +501,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
   const [focusOptionsOnOpen, setFocusOptionsOnOpen] = useState(initialFocusOptions);
   const [selectedVariant, setSelectedVariant] = useState(() => initialVariantForProduct(product));
   const [activeImageIdx, setActiveImageIdx] = useState(0);
-  const reviewedColourSelector = colourOptions.length > 1 && (
+  const reviewedColourSelector = hasChoices && (soldOut?soldMessage:
     <fieldset className="pc-colour-options">
       <legend>Choose a colour or design</legend>
       <p>Colour preference is subject to availability. All options share one stock balance.</p>
@@ -516,17 +531,22 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
   const currentVariant=selectedVariant&&variants.find(variant=>variant.id===selectedVariant.id);
   const activeProduct = currentVariant || product;
   const priceUnitSuffix = schoolCollectionCard ? schoolPriceUnitSuffix(activeProduct) : productSellingUnit(activeProduct).priceSuffix;
-  const galleryImages = Array.isArray(activeProduct.images) && activeProduct.images.length > 1
-    ? activeProduct.images
-    : null;
+  const visibleImages=(activeProduct.images||[]).filter(shown);
+  const galleryImages=visibleImages.length>1?visibleImages:null;
+  const visibleIndex=activeImageIdx<visibleImages.length?activeImageIdx:0;
+  const visiblePhoto=(item,img,main)=>{
+    const source=shown(img)?img:visibleImages[0];
+    if(!source)return '';
+    return displayPhoto(item,source,main&&shown(img)&&source===(item.images?.[0]||item.localImage||item.image));
+  };
   const inCart = cartQty > 0;
   const variantIdentity=useRef({id:product?.id,primaryVariantId:product?.primaryVariantId});
   const cardAvailability = catalogStockState(product);
   const modalAvailability = catalogStockState(activeProduct);
   const cat07Held=(sourceProduct.sku==='8640000274'&&!cat07CustomerOptions(sourceProduct).length)||(sourceProduct.sku==='8-34'&&!ballsCustomerOptions(sourceProduct).length);
   const cat07Full=(sourceProduct.sku==='8640000274'&&cartQty>=instoreQuantityLimit(product))||(sourceProduct.sku==='8-34'&&cartQty>=Math.max(0,Number(product.stockOnHand??product.stockQty)||0));
-  const cardCanOrder = cardAvailability.canOrder&&!cat07Held&&!cat07Full;
-  const modalCanOrder = modalAvailability.canOrder&&!cat07Held&&!cat07Full;
+  const cardCanOrder = cardAvailability.canOrder&&!soldOut&&!cat07Held&&!cat07Full;
+  const modalCanOrder = modalAvailability.canOrder&&!soldOut&&!cat07Held&&!cat07Full;
   const cardAdvisory = stockAdvisoryForQty(product, qty);
   const modalAdvisory = stockAdvisoryForQty(activeProduct, qty);
 
@@ -761,7 +781,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
           <div className="pc-image-frame">
             <ProductImage
               className="pc-product-img"
-              src={displayPhoto(product,product.localImage || product.image,!selectedColour && !isBracelet)}
+              src={visiblePhoto(product,product.localImage || product.image,!selectedColour && !isBracelet)}
               alt={product.name}
               priority={priority}
               imageStatus={product.imageStatus}
@@ -922,7 +942,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
                 <ProductImage
                   className="pz-main-image-img"
                   variant="modal"
-                  src={optimizedImageUrl(displayPhoto(activeProduct,galleryImages ? galleryImages[activeImageIdx] : (activeProduct.localImage || activeProduct.image),!selectedColour && !isBracelet && activeImageIdx===0))}
+                  src={optimizedImageUrl(visiblePhoto(activeProduct,galleryImages ? galleryImages[visibleIndex] : (activeProduct.localImage || activeProduct.image),!selectedColour && !isBracelet && visibleIndex===0))}
                   alt={activeProduct.name}
                   imageStatus={activeProduct.imageStatus}
                 />
@@ -933,11 +953,11 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
                     <button
                       key={idx}
                       type="button"
-                      className={`pz-gallery-thumb${idx === activeImageIdx ? ' pz-gallery-thumb--active' : ''}`}
-                      onClick={(e) => { e.stopPropagation(); const option = colourOptions.find(p => p.image === img || p.images?.includes(img)); if (option) { setColourChoice(option.label); setActiveImageIdx(0); } else if (colourOptions.length) { setColourChoice(''); setActiveImageIdx(Math.max(0,sourceProduct.images?.indexOf(img)??0)); } else setActiveImageIdx(idx); }}
+                      className={`pz-gallery-thumb${idx === visibleIndex ? ' pz-gallery-thumb--active' : ''}`}
+                      onClick={(e) => { e.stopPropagation(); const option = colourOptions.find(p => p.image === img || p.images?.includes(img)); if (option) { setColourChoice(option.label); setActiveImageIdx(0); } else if (colourOptions.length) { setColourChoice(''); setActiveImageIdx(Math.max(0,sourceProduct.images?.filter(shown).indexOf(img)??0)); } else setActiveImageIdx(idx); }}
                       aria-label={colourOptions.find(p => p.image === img || p.images?.includes(img))?.label ? `View ${colourOptions.find(p => p.image === img || p.images?.includes(img)).label}` : `View image ${idx + 1}`}
                     >
-                      <img src={optimizedImageUrl(displayPhoto(activeProduct,img,!selectedColour && !isBracelet && idx===0))} alt={`${activeProduct.name} ${idx + 1}`} />
+                      <img src={optimizedImageUrl(visiblePhoto(activeProduct,img,!selectedColour && !isBracelet && idx===0))} alt={`${activeProduct.name} ${idx + 1}`} />
                     </button>
                   ))}
                 </div>

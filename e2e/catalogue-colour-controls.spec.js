@@ -8,9 +8,35 @@ test('descriptions follow colour; unavailable choices cannot be newly added and 
  await installAccessibilityServices(context,{products:[product],cartItems:[existing]});
  const writes=[];await context.route('**/api/account-cart',async route=>{if(route.request().method()==='PUT')writes.push(route.request().postDataJSON());await route.fallback();});
  await signInCatalogue(page);await page.getByRole('button',{name:'View New folder',exact:true}).click();const modal=page.getByRole('dialog').last();
- await modal.getByRole('button',{name:'View Blue',exact:true}).click();await expect(modal.locator('.pz-desc')).toHaveText('Blue folder | awaiting replenishment');await expect(modal.locator('.pz-add-btn')).toBeDisabled();
+ await expect(modal.getByRole('button',{name:/Blue/})).toHaveCount(0);await expect(modal.getByRole('button',{name:'Green',exact:true})).toBeVisible();await expect(modal.locator('.pz-add-btn')).toBeDisabled();
  await modal.getByRole('button',{name:'View Green',exact:true}).click();await expect(modal.locator('.pz-desc')).toHaveText('Green folder | ready for daily filing');await expect(modal.locator('.pz-add-btn')).toBeEnabled();await modal.locator('.pz-add-btn').click();
  await expect.poll(()=>writes.filter(w=>w.mode==='save').at(-1)?.items.length).toBe(2);
  const lines=writes.filter(w=>w.mode==='save').at(-1).items;expect(lines.find(line=>line.preference==='Blue').qty).toBe(2);expect(lines.find(line=>line.preference==='Green').product.image).toBe(images[2]);expect(lines.find(line=>line.preference==='Green').product.price).toBe(31.5);
  await modal.getByRole('button',{name:'View image 2',exact:true}).click();await expect(modal.locator('.pz-add-btn')).toBeDisabled();
+});
+for(const count of [0,2])test('32-0363 sold out choices '+count+' keep the correct buyer controls',async({page,context})=>{
+ const sku='32-0363';
+ const pads={...product,sku,id:sku,barcode:sku,code:sku,publicationColourGallery:publicationColourGallery(sku,images[0],images,['Overview','Blue','Green']),colourControls:product.colourControls.map(c=>({...c,unavailable:count===2}))};
+ await installAccessibilityServices(context,{products:[pads]});await signInCatalogue(page);
+ await page.getByRole('button',{name:'View New folder',exact:true}).click();const modal=page.getByRole('dialog').last();
+ await expect(modal.locator('.pz-add-btn')).toBeDisabled();
+ await expect(modal.locator('.pc-colour-option')).toHaveCount(2-count);
+ if(count===2){await expect(modal.getByText('All colours or designs are sold out.')).toBeVisible();await expect(modal.locator('.pz-gallery-thumb')).toHaveCount(0);}
+ else{await modal.getByRole('button',{name:'Blue',exact:true}).click();await expect(modal.locator('.pz-add-btn')).toBeEnabled();}
+});
+import reviewed from '../lib/reviewed-publication-photo-labels.json' with {type:'json'};
+test('32-0363 hides a sold-out cover and two other choices across gallery and picker',async({page,context})=>{
+ const sku='32-0363',labels=['Blue','Lemon','Lime','Magenta','Orange','Pink','Purple'];
+ const urls=labels.map((label,i)=>reviewed.find(r=>r.sku===sku&&r.label===label)?.image||images[0].replace('000000000000/',String(i).padStart(12,'0')+'/'));
+ const pads={...product,sku,id:sku,barcode:sku,code:sku,image:urls[0],images:urls,publicationColourGallery:publicationColourGallery(sku,urls[0],urls,labels),colourControls:[0,2,5].map(i=>({image:urls[i],unavailable:true,revision:1,description:''}))};
+ await installAccessibilityServices(context,{products:[pads]});
+ await context.route('https://admin.proto.co.za/api/archive-publication-image/**',route=>route.fulfill({path:'public/bag_black.png',contentType:'image/png'}));
+ await signInCatalogue(page);
+ await page.getByRole('button',{name:'View New folder',exact:true}).click();const modal=page.getByRole('dialog').last();
+ await expect(modal.locator('.pc-colour-option')).toHaveText(['Lemon','Magenta','Orange','Purple']);
+ await expect(modal.locator('.pz-gallery-thumb')).toHaveCount(4);
+ await expect(modal.locator('.pz-main-image-img')).toHaveAttribute('src',urls[1]);
+ await modal.getByRole('button',{name:'Magenta',exact:true}).click();
+ await expect(modal.locator('.pz-main-image-img')).toHaveAttribute('src',urls[3]);
+ await expect(modal.locator('.pz-add-btn')).toBeEnabled();
 });
