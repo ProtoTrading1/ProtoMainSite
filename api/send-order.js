@@ -317,7 +317,10 @@ export function resolveInstoreOrderLine(item, { indexRow, bridgeRow, normalRows 
   const price = Number.isFinite(bridgePrice) && bridgePrice > 0 ? bridgePrice : customerFacingCataloguePrice(indexRow?.price);
   if (!Number.isFinite(price) || price <= 0) throw orderError(`${title} (${sku}) has no current Instore price and cannot be ordered.`, 409);
   const available = arrivalStock?.qty??(bridgeMatches ? availableFromBridge(bridgeRow) : null);
-  if (available === null || available < qty) console.warn('send-order: Instore line requested beyond known stock', { sku, qty, available });
+  const availableQty = available === null ? null : Math.max(0, available);
+  const stockRequest = availableQty === null
+    ? { stockUnverified: true, requestedQty: qty }
+    : availableQty < qty ? { availableQty, requestedQty: qty, shortfallQty: qty - availableQty } : null;
   let unit;
   try { unit=positillUnitObservation(sku,bridgeRow); }
   catch { throw orderError(`${title} (${sku}) needs its Positill selling unit checked before ordering.`,409); }
@@ -326,7 +329,10 @@ export function resolveInstoreOrderLine(item, { indexRow, bridgeRow, normalRows 
   }
   const name = bridgeMatches ? cleanText(bridgeRow.DESCR, title) : title;
   const orderImage = reviewedPlateOrderImage(sku, cleanText(indexRow.image_url), item.preference) || cleanText(indexRow.image_url);
-  return { qty, ...itemPreferenceFields(item), product: { id: sku, sku, code: textId(indexRow.barcode) || sku, barcode: textId(indexRow.barcode), name, price, image: orderImage, remoteImage: orderImage, ...unit, casePack: sellingUnitDetails(unit.unitsOfIssue).label, packDescription: '', minQty: 1, availabilityState: 'in_stock', availabilityLabel: 'In stock', isExtendedRange: true } };
+  return { qty, ...itemPreferenceFields(item), product: { id: sku, sku, code: textId(indexRow.barcode) || sku, barcode: textId(indexRow.barcode), name, price, image: orderImage, remoteImage: orderImage, ...unit, casePack: sellingUnitDetails(unit.unitsOfIssue).label, packDescription: '', minQty: 1,
+    ...(stockRequest ? { stockRequest, availabilityState: 'request', availabilityLabel: 'Subject to confirmation' }
+      : { availabilityState: 'in_stock', availabilityLabel: 'In stock' }),
+    isExtendedRange: true } };
 }
 
 export async function resolveInstorePrices(items, { websiteOnlyRows = [], websiteOnlyProvider = null, index = null, fetchBridge = fetch, bridgeEnv = process.env } = {}) {
@@ -335,7 +341,6 @@ export async function resolveInstorePrices(items, { websiteOnlyRows = [], websit
   const itemSkus = items.map((item) => textId(item?.product?.sku || item?.product?.id));
   if (itemSkus.some((sku) => !sku)) throw orderError('Each Instore order line needs a product code.');
   const skus = [...new Set(itemSkus)];
-  if (websiteOnlyProvider) websiteOnlyRows=(await websiteOnlyProvider({skus})).rows;
   index ||= stockClient();
   let indexRows; let normalRows; let listingControls;
   try {
@@ -346,6 +351,11 @@ export async function resolveInstorePrices(items, { websiteOnlyRows = [], websit
       index.from('instore_listing_controls').select('sku, status').in('sku', skus),
     ]);
     if (indexResult.error || normalSkuResult.error || normalBarcodeResult.error || listingResult.error) throw indexResult.error || normalSkuResult.error || normalBarcodeResult.error || listingResult.error;
+    if (websiteOnlyProvider) {
+      const indexed = new Set((indexResult.data || []).map(row => textId(row.sku)));
+      const missing = skus.filter(sku => !indexed.has(sku));
+      websiteOnlyRows = missing.length ? (await websiteOnlyProvider({ skus: missing })).rows : [];
+    }
     indexRows = mergeWebsiteOnlyIndex(indexResult.data || [], websiteOnlyRows.filter(row=>skus.includes(textId(row.sku))));
     normalRows = [...(normalSkuResult.data || []), ...(normalBarcodeResult.data || [])];
     listingControls = new Map((listingResult.data || []).map((row) => [textId(row.sku), String(row.status || '').trim().toLowerCase()]));
@@ -618,13 +628,6 @@ export async function detectUnflaggedInstoreSkus(items, client = null, { website
   if (!skus.length) return new Set();
   const websiteOnlyCodes = new Set(websiteOnlyManifest.items.map(item => textId(item.sku)));
   const requestedWebsiteOnly = websiteOnlyProvider ? skus.filter(sku => websiteOnlyCodes.has(sku)) : [];
-  if (websiteOnlyProvider) {
-    websiteOnlyRows=(await websiteOnlyProvider({skus})).rows;
-    const verifiedCodes = new Set(websiteOnlyRows.map(row => textId(row.sku)));
-    if (requestedWebsiteOnly.some(sku => !verifiedCodes.has(sku))) {
-      throw orderError('An Instore item could not be verified. Please try again.', 409);
-    }
-  }
   const barcodes = [...new Set(unflagged.map((item) => String(item?.product?.code || item?.product?.barcode || '').trim()).filter(Boolean))];
   try {
     client = client || getStockClient();
@@ -636,12 +639,23 @@ export async function detectUnflaggedInstoreSkus(items, client = null, { website
     if (bySku.error || byBarcode.error || instore.error) throw bySku.error || byBarcode.error || instore.error;
     const mainSkus = new Set((bySku.data || []).map((row) => textId(row.sku)));
     const mainBarcodes = new Set((byBarcode.data || []).map((row) => String(row.barcode ?? '').trim()));
+    // A listing may have moved into either catalogue since the manifest was built.
+    // Only an exact SKU can replace website-only verification, never a client barcode.
+    const indexed = new Set((instore.data || []).map(row => textId(row.sku)));
+    if (websiteOnlyProvider) {
+      const missing = skus.filter(sku => !mainSkus.has(sku) && !indexed.has(sku));
+      websiteOnlyRows = missing.length ? (await websiteOnlyProvider({ skus: missing })).rows : [];
+      const verified = new Set(websiteOnlyRows.map(row => textId(row.sku)));
+      if (requestedWebsiteOnly.some(sku => !mainSkus.has(sku) && !indexed.has(sku) && !verified.has(sku))) {
+        throw orderError('An Instore item could not be verified. Please try again.', 409);
+      }
+    }
     const instoreSkus = new Set(mergeWebsiteOnlyIndex(instore.data || [],websiteOnlyRows.filter(row=>skus.includes(textId(row.sku)))).map((row) => textId(row.sku)));
     const detected = new Set();
     for (const item of unflagged) {
       const sku = textId(item?.product?.sku || item?.product?.id);
       const barcode = String(item?.product?.code || item?.product?.barcode || '').trim();
-      if (instoreSkus.has(sku) && !mainSkus.has(sku) && !(barcode && mainBarcodes.has(barcode))) detected.add(sku);
+      if (instoreSkus.has(sku) && !mainSkus.has(sku) && (websiteOnlyCodes.has(sku) || !mainBarcodes.has(barcode))) detected.add(sku);
     }
     return detected;
   } catch (error) {
