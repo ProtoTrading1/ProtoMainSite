@@ -537,7 +537,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
   const visiblePhoto=(item,img,main)=>{
     const source=shown(img)?img:visibleImages[0];
     if(!source)return '';
-    return displayPhoto(item,source,main&&shown(img)&&source===(item.images?.[0]||item.localImage||item.image));
+    return displayPhoto(item,source,main&&shown(img)&&(!hiddenImages.size||source===(item.images?.[0]||item.localImage||item.image)));
   };
   const inCart = cartQty > 0;
   const variantIdentity=useRef({id:product?.id,primaryVariantId:product?.primaryVariantId});

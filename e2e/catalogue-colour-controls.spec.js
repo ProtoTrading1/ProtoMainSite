@@ -40,3 +40,13 @@ test('32-0363 hides a sold-out cover and two other choices across gallery and pi
  await expect(modal.locator('.pz-main-image-img')).toHaveAttribute('src',urls[3]);
  await expect(modal.locator('.pz-add-btn')).toBeEnabled();
 });
+test('group cover follows the designated primary even when listed second',async({page,context})=>{
+ const cover='https://yiqsvwajozafvalwcero.supabase.co/storage/v1/object/public/product-images/10000000-0000-4000-8000-000000000001-cover.jpg';
+ const variant=id=>({...product,id,sku:id,barcode:id,code:id,image:'/'+id+'.png',images:['/'+id+'.png'],publicationColourGallery:null,colourControls:[]});
+ const first=variant('FIRST'),primary=variant('SECOND');
+ const group={...primary,isVariantGroup:true,primaryVariantId:'SECOND',variants:[first,primary],images:[first.image,primary.image],displayPhotos:[{slot:'main',replacement:cover}]};
+ await installAccessibilityServices(context,{products:[group]});
+ await context.route('**/*-cover.jpg*',route=>route.fulfill({path:'public/bag_black.png',contentType:'image/png'}));
+ await signInCatalogue(page);
+ await expect(page.locator('.pc-product-img').first()).toHaveAttribute('src',/000000000001-cover\.jpg/);
+});
