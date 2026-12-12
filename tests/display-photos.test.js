@@ -14,6 +14,9 @@ test('cover and first colour can share the original without sharing a replacemen
  assert.equal(displayPhoto(product,source.image),replacement);
  assert.equal(displayPhoto(product,source.images[1]),source.images[1]);
  assert.equal(displayPhoto(other,source.image,true),source.image);
+ const onlyColour={...product,displayPhotos:product.displayPhotos.filter(row=>row.slot!=='main')};
+ assert.equal(displayPhoto(onlyColour,source.image,true),source.image);
+ assert.equal(displayPhoto(onlyColour,source.image),replacement);
  assert.equal(product.image,source.image);
  assert.equal(product.images,source.images);
 });
