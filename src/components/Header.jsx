@@ -237,7 +237,7 @@ function SearchProductResult({
           </span>
         )}
       </button>
-      {onAdd && (
+      {onAdd && !product.isExtendedRange && (
         <button
           type="button"
           className={`sp-quick-add${added ? ' is-added' : ''}`}

@@ -16,10 +16,15 @@ for (const scope of ['main search', 'Instore search']) {
     const note = 'Please choose dark blue stones, if available';
     const input = card.getByRole('textbox', { name: /Preferred colour\/design/ });
     await expect(input).toBeVisible();
+    await expect(input).toHaveAttribute('required', '');
+    await input.fill('   ');
+    if (scope !== 'main search') await expect(card.getByRole('button', { name: 'Add to Cart', exact: true })).toBeDisabled();
     await input.fill('Dark blue');
     await card.getByRole('button', { name: `View ${stones.name}`, exact: true }).click();
     const modal = page.locator('.pz-modal');
     await expect(modal.getByRole('textbox', { name: /Preferred colour\/design/ })).toHaveValue('Dark blue');
+    await modal.locator('textarea').fill('   ');
+    await expect(modal.getByRole('button', { name: 'Add 1 to order', exact: true })).toBeDisabled();
     await modal.getByRole('textbox', { name: /Preferred colour\/design/ }).fill(note);
     await expect(modal.getByRole('button', { name: 'Add 1 to order', exact: true })).toBeEnabled();
     await modal.getByRole('button', { name: 'Add 1 to order', exact: true }).click();
