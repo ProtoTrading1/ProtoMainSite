@@ -23,5 +23,20 @@
     "sku": "O-MER2005",
     "image": "https://admin.proto.co.za/api/archive-publication-image/6958f2f6351bbcf2d250334304d677038231b385c1dc49feb89060d8ac45a24d/b4fa5945-baf7-4208-bbaa-70f2e47d4a63/377411704b890d4bc998f815ec8ab2e3c9d1032a39a0d28c224170edb82201e4.png",
     "label": "Turquoise / Black scales"
+  },
+  {
+    "sku": "32-0363",
+    "image": "https://admin.proto.co.za/api/archive-publication-image/1057aecc77a7c2693a3c4f54dbdcc51ed3b2577b37ce8a52c91a129a0194f264/5762a04a-f71a-4eab-934e-5b121204582a/771c86102e2aabdf5732e9316c1d14e3b6d048b077f660270ec038e777bc3224.png",
+    "label": "Lemon"
+  },
+  {
+    "sku": "32-0363",
+    "image": "https://admin.proto.co.za/api/archive-publication-image/1057aecc77a7c2693a3c4f54dbdcc51ed3b2577b37ce8a52c91a129a0194f264/53f0eeea-809c-4fe9-b2fe-34e482bb4452/31b52c8d8f35b2f93d301d39d9300f452997148dbb134d1dd11ee6bd2c782650.png",
+    "label": "Lime"
+  },
+  {
+    "sku": "32-0363",
+    "image": "https://admin.proto.co.za/api/archive-publication-image/1057aecc77a7c2693a3c4f54dbdcc51ed3b2577b37ce8a52c91a129a0194f264/1f939eda-88f1-47e1-b0d2-d7153260fc96/5c38b20852a0580b6431616b9257f92d6ebbcac5e0046df983abac829735fb41.png",
+    "label": "Magenta"
   }
 ]
