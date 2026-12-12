@@ -56,7 +56,7 @@ for (const [file, hash] of [
   ['api/send-order.js', 'e5f41470c95f895e3f5983d68be30adc45707cc6439839e47e263a0ddc0a8fc8'],
   ['lib/reviewed-colour-options.mjs', '8ddc932630927d5352f50632c9313107fb548626afb0b984fc87cdc2f88ea801'],
   ['api/_instore-catalogue.js', 'c521977ebc25939997b7d06a45f70cbc656bec9549fac68244a944b0e9b62735'],
-  ['lib/instore-website-content.mjs', '515741692cf6df4b711eacd2284569bb12f768665415b9a87029f6864a33bf9b'],
+  ['lib/instore-website-content.mjs', '74eab68fb2673b6eeb280edc4558e74048e141ffe45208e3afce9f836914feb1'],
   ['api/_834-family.js', '4fd60aeb35701542f2a34e465c00af27c30fae054cc4fbe8d9f005d7a7a40f36'],
   ['lib/834-customer-gallery.mjs', 'b7f18b3060ef245657c1a200bfdcf83c1e2b31831e1b29f87b2289f49ce0a839'],
   ['lib/834-order.mjs', '043ceddb6baa176337096a8510b7ba4c46d6466409889103e253ff5c87934f39'],

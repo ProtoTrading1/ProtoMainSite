@@ -937,7 +937,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
                       onClick={(e) => { e.stopPropagation(); const option = colourOptions.find(p => p.image === img || p.images?.includes(img)); if (option) { setColourChoice(option.label); setActiveImageIdx(0); } else if (colourOptions.length) { setColourChoice(''); setActiveImageIdx(Math.max(0,sourceProduct.images?.indexOf(img)??0)); } else setActiveImageIdx(idx); }}
                       aria-label={colourOptions.find(p => p.image === img || p.images?.includes(img))?.label ? `View ${colourOptions.find(p => p.image === img || p.images?.includes(img)).label}` : `View image ${idx + 1}`}
                     >
-                      <img src={optimizedImageUrl(displayPhoto(activeProduct,img))} alt={`${activeProduct.name} ${idx + 1}`} />
+                      <img src={optimizedImageUrl(displayPhoto(activeProduct,img,!selectedColour && !isBracelet && idx===0))} alt={`${activeProduct.name} ${idx + 1}`} />
                     </button>
                   ))}
                 </div>

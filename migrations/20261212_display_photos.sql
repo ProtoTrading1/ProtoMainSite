@@ -26,7 +26,7 @@ begin
     then raise exception 'bad photo';end if;
   perform pg_advisory_xact_lock(hashtextextended(dest||':'||code,0));
   if dest='website' then
-   select image_url_one into strict primary_url from public.website_stock where sku=code for share;
+   select coalesce(nullif(image_url_one,''),nullif(image_url_two,''),nullif(image_url_three,''),nullif(image_url_four,'')) into strict primary_url from public.website_stock where sku=code for share;
   else
    select image_url into strict primary_url from public.extended_range_items where sku=code for share;
   end if;

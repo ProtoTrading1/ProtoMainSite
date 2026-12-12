@@ -23,7 +23,7 @@ test('cover and first colour can share the original without sharing a replacemen
 test('permission, source drift, conflict, retry, restore and isolation',async()=>{
  const db=new PGlite();
  try{
- await db.exec("create role anon;create role authenticated;create role service_role;create table website_stock(sku text primary key,image_url_one text);create table extended_range_items(sku text primary key,image_url text);grant select,update on website_stock,extended_range_items to service_role;insert into website_stock values('001','original');insert into extended_range_items values('001','original');");
+ await db.exec("create role anon;create role authenticated;create role service_role;create table website_stock(sku text primary key,image_url_one text,image_url_two text,image_url_three text,image_url_four text);create table extended_range_items(sku text primary key,image_url text);grant select,update on website_stock,extended_range_items to service_role;insert into website_stock values('001',null,'original',null,null);insert into extended_range_items values('001','original');");
  const sql=await readFile('migrations/20261212_display_photos.sql','utf8');
  await db.exec(sql);await db.exec(sql);
  const call=async (action,body)=>(await db.query('select public.catalogue_display_photos_v1($1,$2) result',[action,body])).rows[0].result;
