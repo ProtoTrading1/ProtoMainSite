@@ -228,7 +228,7 @@ export function InstoreSearchStock({ product }) {
   return <StockCheck key={source + ':' + sku} sku={sku} source={source} isInstore autoVisible searchResult />;
 }
 
-function StockCheck({ sku, searchResult = false, autoCheck = false, autoVisible = false, source = '', isInstore = false, supplierAvailable = false, currentQty, currentUnitVerified, onVerifiedUnit }) {
+function StockCheck({ sku, autoCheck = false, autoVisible = false, searchResult = false, source = '', isInstore = false, supplierAvailable = false, currentQty, currentUnitVerified, onVerifiedUnit }) {
   const [state, setState] = useState({ status: 'idle', qty: null, availability: null });
   const requestRef = useRef(null);
   const containerRef = useRef(null);
