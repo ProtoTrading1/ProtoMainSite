@@ -219,7 +219,16 @@ function StockBadge({ product, onVerifiedUnit, onShowroomRetry }) {
 }
 
 // The same authenticated, no-store lookup serves automatic and manual checks.
-function StockCheck({ sku, autoCheck = false, autoVisible = false, source = '', isInstore = false, supplierAvailable = false, currentQty, currentUnitVerified, onVerifiedUnit }) {
+export function InstoreSearchStock({ product }) {
+  if (!product.colourUnavailable && sarongiStockAvailable(product)) {
+    return <p className="instore-result-stock">Stock available</p>;
+  }
+  const sku = product.code || product.barcode || product.sku || product.id;
+  const source = product.imageSource === 'isolated-preview' ? 'instore-preview' : '';
+  return <StockCheck key={source + ':' + sku} sku={sku} source={source} isInstore autoVisible searchResult />;
+}
+
+function StockCheck({ sku, searchResult = false, autoCheck = false, autoVisible = false, source = '', isInstore = false, supplierAvailable = false, currentQty, currentUnitVerified, onVerifiedUnit }) {
   const [state, setState] = useState({ status: 'idle', qty: null, availability: null });
   const requestRef = useRef(null);
   const containerRef = useRef(null);
@@ -247,6 +256,10 @@ function StockCheck({ sku, autoCheck = false, autoVisible = false, source = '', 
       if (requestRef.current !== controller) return;
       if (isInstore && (!hasVerifiedInstoreUnit(data)
         || String(data.sku || '').trim().toUpperCase() !== String(sku).trim().toUpperCase())) throw new Error('Unverified selling unit');
+      if (searchResult && (data.qty == null || !Number.isFinite(Number(data.qty))
+        || !String(data.qty).trim() || !['string', 'number'].includes(typeof data.qty))) {
+        throw new Error('Missing live quantity');
+      }
       if (isInstore) onVerifiedUnit?.(data);
       setState({
         status: 'done',
@@ -259,7 +272,7 @@ function StockCheck({ sku, autoCheck = false, autoVisible = false, source = '', 
     } finally {
       if (requestRef.current === controller) requestRef.current = null;
     }
-  }, [sku, source, isInstore, onVerifiedUnit]);
+  }, [sku, source, isInstore, onVerifiedUnit, searchResult]);
 
   useEffect(() => () => {
     requestRef.current?.abort();
@@ -293,7 +306,7 @@ function StockCheck({ sku, autoCheck = false, autoVisible = false, source = '', 
 
   // A modal can replace the card's live observation. Do not leave its older
   // successful quantity beside a newer zero/unverified availability badge.
-  const displayState = !autoCheck && isInstore && state.status === 'done'
+  const displayState = !autoCheck && isInstore && !searchResult && state.status === 'done'
     && (!currentUnitVerified || currentQty !== state.qty) ? { status: 'idle' } : state;
   let readout = null;
   if (displayState.status === 'done' && !supplierAvailable) {

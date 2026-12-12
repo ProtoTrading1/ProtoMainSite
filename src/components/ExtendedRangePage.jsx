@@ -2,7 +2,7 @@ import InstoreNote from './InstoreNote';
 import { trackShoppingEvent, trackShoppingSearch, trackShoppingProduct, clearShoppingSearch, activeShoppingSearch, trackCatalogueVisit } from '../lib/shoppingAnalytics';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, PackageSearch, RefreshCw, Search, Store, X } from 'lucide-react';
-import ProductCard from './ProductCard';
+import ProductCard, { InstoreSearchStock } from './ProductCard';
 import ProtoLogo from './ProtoLogo';
 import { fetchExtendedRange, hydrateInstoreCatalogue, instoreCatalogue, prefetchInstoreCatalogue, storedExtendedRange, subscribeInstoreCatalogue } from '../lib/extendedRange';
 import { discoveryTiles } from '../../lib/instore-discovery.mjs';
@@ -21,7 +21,6 @@ export function InstoreResultCard({ product, priority = false, addToCart, cartQt
   const [preference, setPreference] = useState('');
   const name = String(product?.name || product?.title || product?.code || 'Instore product').trim();
   const code = String(product?.code || product?.sku || '').trim();
-  const stock = Math.max(0, Math.floor(Number(product?.stockQty ?? product?.stockOnHand) || 0));
   const displayProduct = withTurtleBraceletPhoto(product, 'Brown');
   const image = String(displayProduct?.image || displayProduct?.images?.[0] || '').trim();
   return <article className="instore-result-card">
@@ -29,7 +28,7 @@ export function InstoreResultCard({ product, priority = false, addToCart, cartQt
     <div className="instore-result-body">
       <p className="instore-result-code">{code || 'INSTORE PRODUCT'}</p><h3>{name}</h3>
       <p className="instore-result-price">{money(product?.price)}</p>
-      <p className="instore-result-stock"><strong>{stock.toLocaleString()}</strong> available now</p>
+      {!previewOpen && <InstoreSearchStock product={product} />}
       <InstoreNote value={preference} onChange={setPreference} />
       <p className="instore-result-note">Open the product photo to check stock and add this item with your note.</p>
     </div>

@@ -46,3 +46,37 @@ for (const scope of ['main search', 'Instore search']) {
     expect(safety.blockedRequests.filter(path => /send-order|product-request/.test(path))).toEqual([]);
   });
 }
+
+test('Main In-store result checks the exact live SKU and never promises the indexed 720 units', async ({ page, context }) => {
+  const sku = '8618100345';
+  const bracelet = { ...stones, id: sku, sku, code: sku, name: 'BRACELET W/CHARMS', title: 'BRACELET W/CHARMS', stockQty: 720, stockOnHand: 720 };
+  await installAccessibilityServices(context);
+  await context.route('**/api/extended-range*', route => route.fulfill({ json: { products: [bracelet], catalogue: [bracelet], total: 1, page: 1, pageSize: 24, tiles: [] } }));
+  let observation = { sku: '8618100304', qty: 720 };
+  await context.route('**/api/stock*', async route => {
+    if (new URL(route.request().url()).searchParams.get('sku') !== sku) return route.fallback();
+    await route.fulfill({ json: { ...observation, unitsOfIssue: 'EACH', unitsOfIssueSource: 'positill_live', unitsOfIssueVerified: true } });
+  });
+  await signInCatalogue(page);
+  await page.goto('/#/?q=' + sku);
+  const card = page.locator('.catalog-instore-grid .instore-result-card');
+  await card.scrollIntoViewIfNeeded();
+  const status = card.getByRole('status');
+  await expect(status).toContainText('Could not verify');
+  await expect(card).not.toContainText('720');
+  observation = { sku, qty: null };
+  await card.getByRole('button', { name: 'Retry' }).click();
+  await expect(status).toContainText('Could not verify');
+  observation = { sku, qty: 6, availability: { state: 'in_stock', canOrder: true } };
+  await card.getByRole('button', { name: 'Retry' }).click();
+  await expect(status).toHaveText('In stock: 6');
+  await expect(card).not.toContainText('720');
+  await card.getByRole('button', { name: 'View BRACELET W/CHARMS' }).click();
+  const modal = page.locator('.pz-modal');
+  await expect(modal).toContainText('In stock: 6');
+  await expect(modal.getByRole('button', { name: 'Add 1 to order' })).toBeDisabled();
+  observation = { sku, qty: 0, availability: { state: 'out_of_stock', canOrder: false, label: 'Out of stock' } };
+  await modal.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(status).toContainText('Out of stock');
+  await expect(card).not.toContainText('720');
+});
