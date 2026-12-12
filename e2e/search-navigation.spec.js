@@ -181,6 +181,12 @@ test('the main search keeps three and four digits and hands off to In-store', as
   await submit('861');
   await expect(grid.getByText('Three digit prefix item', { exact: true })).toBeVisible();
   await expect(grid.getByText('Middle digits decoy', { exact: true })).toHaveCount(0);
+  await submit('86104');
+  await expect(grid.getByText('Four digit prefix item', { exact: true })).toBeVisible();
+  await expect(grid.getByText('Three digit prefix item', { exact: true })).toHaveCount(0);
+  await submit('861080');
+  await expect(page.getByText('In-store prefix item 00', { exact: true })).toBeVisible();
+  await expect(grid.getByText('Four digit prefix item', { exact: true })).toHaveCount(0);
   await submit('8610');
   await expect(grid.getByText('Four digit prefix item', { exact: true })).toBeVisible();
   await expect(grid.getByText('Three digit prefix item', { exact: true })).toHaveCount(0);
@@ -230,7 +236,7 @@ test('the main search finds both reviewed paper brands and the exact kraft roll'
   if (!await search.isVisible()) {
     await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('button', { name: 'Search', exact: true }).click();
   }
-  await search.fill('wooden photo frames');
+  await search.fill('A4 wooden photo frames');
   await search.press('Enter');
   await expect(page.getByText(instore[0].name, { exact: true })).toBeVisible();
 });

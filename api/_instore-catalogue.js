@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { compareInstoreSearch, discoveryGroup, instoreSearchTokens, matchesInstoreSearch, searchTermSets, searchTerms } from '../lib/instore-discovery.mjs';
+import { compareInstoreSearch, discoveryGroup, instoreSearchTokens, prepareInstoreSearch, searchTermSets, searchTerms } from '../lib/instore-discovery.mjs';
 import { isIdentifierQuery, numericSkuPrefix } from '../src/lib/identifierNormalize.js';
 import { readCompleteRows } from './_complete-rows.js';
 import { REVIEWED_OPTION_SKUS } from '../lib/instore-option-search.mjs';
@@ -171,7 +171,8 @@ export async function readCatalogueSearchCandidates(client, { query, category = 
       if (category) request = request.eq('discovery_group', category);
       return request;
     });
-    return rows.map((row) => row.payload).filter((product) => matchesInstoreSearch(product, query));
+    const eligible = rows.map(row => row.payload);
+    return eligible.filter(prepareInstoreSearch(query, eligible).matches);
   }
   const patternSets = catalogueSearchPatternSets(query);
   const readPatterns = (patterns) => readCompleteRows(() => {

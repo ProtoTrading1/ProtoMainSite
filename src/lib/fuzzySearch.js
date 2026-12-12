@@ -441,7 +441,7 @@ function scoreProduct(product, query, allowCategory = true, allowModelFallback =
   return total;
 }
 
-export function fuzzyFilter(products, query) {
+export function fuzzyFilter(products, query, { progressive = false } = {}) {
   // Exact reviewed aliases are identifiers, even when slash syntax resembles a measurement.
   if(isBallsAlias(query))return products.filter(product=>ballsAliasMatches(product,query));
   const prefix = numericSkuPrefix(query);
@@ -451,7 +451,10 @@ export function fuzzyFilter(products, query) {
     .filter(({ rank }) => rank > 0)
     .sort((left, right) => right.rank - left.rank)
     .map(({ product }) => product) : [];
-  if (prefix && !yearQuery) return prefixMatches;
+  // Longer input can itself be a complete code. Only storefront discovery
+  // may fall back to longer neighbours, and only when no exact item exists.
+  if (prefix && !yearQuery && (prefix.length <= 4 ||
+      (progressive && !prefixMatches.some(p => numericSkuMatchRank(p, prefix) >= 2)))) return prefixMatches;
   const intent = parseSearchQuery(query);
   const variants = searchQueryVariants(query);
   const eligible = products.filter((product) => productMatchesSearchIntent(product, intent));
@@ -509,7 +512,7 @@ export function getSuggestions(products, query, limit = 8) {
   // be erased from the cache identity before the query is parsed.
   const key = `${String(query).trim().toLowerCase()}::${limit}`;
   if (cache.has(key)) return cache.get(key);
-  const result = fuzzyFilter(products, query).slice(0, limit);
+  const result = fuzzyFilter(products, query, { progressive: true }).slice(0, limit);
   cache.set(key, result);
   if (cache.size > 80) cache.delete(cache.keys().next().value);
   return result;

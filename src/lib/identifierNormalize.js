@@ -8,10 +8,10 @@ export function normalizeIdentifier(value) {
     .replace(/[^A-Z0-9]/g, '');
 }
 
-/** Bare numeric prefixes keep leading zeroes. */
+/** Keep leading zeroes while typing. Full 10-digit stock codes and longer barcodes use exact lookup. */
 export function numericSkuPrefix(query) {
   const raw = String(query || '').trim();
-  return /^\d{3,4}$/.test(raw) ? raw : '';
+  return /^\d{3,9}$/.test(raw) ? raw : '';
 }
 
 // Rank exact codes above prefixes. Only a SKU can match as a prefix.

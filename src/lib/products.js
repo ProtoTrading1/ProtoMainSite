@@ -829,7 +829,7 @@ export async function fetchProductPage({
     products = applyPathFilter(products, categoryPath);
   }
   if (hasSearch) {
-    const matched = fuzzyFilter(products, searchQuery);
+    const matched = fuzzyFilter(products, searchQuery, { progressive: true });
     products = prefix ? matched : expandBarcodeSiblings(pool, matched, searchQuery);
   }
   if (['just-added', 'back-to-school'].includes(collection)) products = applyCollection(products, collection);

@@ -29,10 +29,20 @@ test('bare numeric prefixes rank exact codes and page through every eligible In-
       assert.equal(pages[0].products[0].sku, exact.sku);
     }
   }
+  for (const query of ['08610', '086100', '0861000', '08610001', '086100012']) {
+    const expected = matches.filter(row => row.sku.startsWith(query));
+    if (query === '08610001') expected.push(rows.find(row => row.sku === 'UNRELATED')); // exact barcode
+    const results = instorePage(rows, { query, pageSize: 100 });
+    assert.deepEqual(codes(results.products).sort(), codes(expected).sort(), query);
+    assert.deepEqual(codes(fuzzyFilter(rows, query, { progressive: true })).sort(), codes(expected).sort(), query);
+  }
+  const neighbours = [item('8123459'), item('812345'), item('812345A')];
+  assert.deepEqual(codes(fuzzyFilter(neighbours, '812345', { progressive: true })), ['812345', '812345A']);
+  assert.deepEqual(codes(instorePage(neighbours, { query: '812345' }).products), ['812345', '812345A']);
   const filtered = instorePage(rows, { query: '0861', category: 'Crafts', page: 2 });
   assert.equal(filtered.total, 33);
   assert.ok(filtered.products.every(row => row.sourceDiscoveryGroup === 'Crafts'));
-  for (const query of ['86', '08610', '50 g', '1g', '001 g', '120 gsm', 'pack of 120', '120 mm', 'SKU: 0861']) {
+  for (const query of ['86', '8616200011', '50 g', '1g', '001 g', '120 gsm', 'pack of 120', '120 mm', 'SKU: 0861']) {
     assert.equal(numericSkuPrefix(query), '', query);
   }
   assert.deepEqual(codes(fuzzyFilter(rows, 'SKU: 0861')), ['0861']);
@@ -76,6 +86,14 @@ test('reported paper and kraft misses recover verified exact products without ch
     assert.ok(codes(instorePage(rows, { query }).products).includes('8620200108'));
   }
   assert.deepEqual(codes(instorePage(rows, { query: 'wooden photo frames A3' }).products), []);
+  for (const query of ['A4 wooden frames', 'wooden photo frames A4', 'wooden photo frame A4']) {
+    assert.deepEqual(codes(fuzzyFilter(rows, query)), ['8620200108'], query);
+    assert.deepEqual(codes(instorePage(rows, { query }).products), ['8620200108'], query);
+  }
+  for (const query of ['wooden photo frames A3', 'red wooden photo frames A4']) {
+    assert.deepEqual(fuzzyFilter(rows, query), [], query);
+    assert.deepEqual(instorePage(rows, { query }).products, [], query);
+  }
   assert.equal(isIdentifierQuery('1g'), false);
   assert.equal(isIdentifierQuery('001 g'), false);
   assert.equal(isIdentifierQuery('001G'), true);
