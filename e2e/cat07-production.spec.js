@@ -21,8 +21,14 @@ test('real signed-in Instore route renders completed nine-view family and shares
  const modalChoices=dialog.getByRole('group',{name:'Colour or design options'});
  for(const view of fixtureReceipt.views.slice(2,4)){await modalChoices.getByRole('button',{name:view.label,exact:true}).click();await expect(modalChoices.getByRole('button')).toHaveCount(8);await expect(dialog.getByRole('img',{name:product.name,exact:true})).toHaveAttribute('src',view.image.url);await expect(dialog.locator('.pz-gallery-thumb')).toHaveCount(9);}
  await dialog.locator('.pz-gallery-thumb').filter({has:page.locator('img[src*="/overview/"]')}).click();await expect(dialog.getByRole('button',{name:'Add 1 to order',exact:true})).toBeDisabled();await dialog.getByRole('button',{name:'Close',exact:true}).click();
- await choices.getByRole('button',{name:fixtureReceipt.views[2].label,exact:true}).click();for(let i=0;i<3;i++)await card.getByRole('button',{name:/^Increase quantity from /}).click();await card.getByRole('button',{name:'Add to Cart',exact:true}).click();
- await choices.getByRole('button',{name:fixtureReceipt.views[3].label,exact:true}).click();await card.getByRole('button',{name:/^Decrease quantity from /}).click();await card.getByRole('button',{name:'Add to Cart',exact:true}).click();await expect(card.getByRole('button',{name:'Add to Cart',exact:true})).toBeDisabled();
+ await choices.getByRole('button',{name:fixtureReceipt.views[2].label,exact:true}).click();
+ await expect(card.getByRole('button',{name:'Add to Cart',exact:true})).toBeDisabled();
+ await card.getByRole('textbox',{name:/Preferred colour/}).fill(fixtureReceipt.views[2].label);
+ for(let i=0;i<3;i++)await card.getByRole('button',{name:/^Increase quantity from /}).click();await card.getByRole('button',{name:'Add to Cart',exact:true}).click();
+ await choices.getByRole('button',{name:fixtureReceipt.views[3].label,exact:true}).click();
+ await expect(card.getByRole('button',{name:'Add to Cart',exact:true})).toBeDisabled();
+ await card.getByRole('textbox',{name:/Preferred colour/}).fill(fixtureReceipt.views[3].label);
+ await card.getByRole('button',{name:/^Decrease quantity from /}).click();await card.getByRole('button',{name:'Add to Cart',exact:true}).click();await expect(card.getByRole('button',{name:'Add to Cart',exact:true})).toBeDisabled();
  const openBasket=page.getByRole('button',{name:/^(Open cart\. 6 items|Cart 6$)/});await openBasket.click();
  await expect(page.getByRole('button',{name:/Remove .*\(Gingerbread Man — red bow\) from cart/})).toBeVisible();await expect(page.getByRole('button',{name:/Remove .*\(Santa — carrying a gift\) from cart/})).toBeVisible();
  expect(await page.locator('html').evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);

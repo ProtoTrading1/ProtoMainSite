@@ -84,7 +84,7 @@ export default function ReorderModal({ lastOrder, onReorder, onClose }) {
         setUnavailable(missing);
         const parts = [`${result.added} item${result.added === 1 ? '' : 's'} added.`];
         if (missing.length) {
-          parts.push(`${missing.length} requested ${missing.length === 1 ? 'line could' : 'lines could'} not be added in full. Review the highlighted quantities.`);
+          parts.push(`${missing.length} requested ${missing.length === 1 ? 'line could' : 'lines could'} not be added in full. Review the highlighted items.`);
         }
         if (overflow) {
           parts.push(`${overflow} could not fit — an order can hold at most 250 different products.`);
@@ -147,7 +147,7 @@ export default function ReorderModal({ lastOrder, onReorder, onClose }) {
                   {item.code} · qty {item.qty} · R{Number(item.unitPrice).toFixed(2)} each
                   {item.preference && <span> · Preferred: {item.preference}</span>}
                   {unavailableLines.has(orderLineKey(item)) && (
-                    <span style={{ color: '#9a3412', fontWeight: 700 }}> · {unavailableLines.get(orderLineKey(item)).reason === 'stock_limit' ? 'requested quantity unavailable' : 'no longer available'}</span>
+                    <span style={{ color: '#9a3412', fontWeight: 700 }}> · {unavailableLines.get(orderLineKey(item)).reason === 'note_required' ? 'add from In-store with a note' : unavailableLines.get(orderLineKey(item)).reason === 'stock_limit' ? 'requested quantity unavailable' : 'no longer available'}</span>
                   )}
                 </div>
               </div>

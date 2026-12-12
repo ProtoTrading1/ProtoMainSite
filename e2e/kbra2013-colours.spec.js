@@ -43,6 +43,8 @@ test('Instore carries the selected colour to the same product in the basket', as
   const card = page.locator('.instore-grid .product-card').first();
   await card.scrollIntoViewIfNeeded();
   await expect(card.getByText('Minimum 1 · Each')).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Add to Cart', exact: true })).toBeDisabled();
+  await card.locator('textarea').fill('Any colour');
   await expect(card.getByRole('button', { name: 'Add to Cart', exact: true })).toBeEnabled();
   await card.getByLabel('Preferred bracelet colour').selectOption('Turquoise');
   await card.getByRole('button', { name: 'Add to Cart', exact: true }).click();

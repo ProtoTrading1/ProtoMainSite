@@ -7,6 +7,7 @@ test('existing low-stock cards preserve source identity, selected mains and veri
  const cards=page.locator('.product-card');await expect(cards).toHaveCount(2);
  for(let i=0;i<products.length;i++){
   const card=cards.nth(i),product=products[i];await expect(card.getByRole('img',{name:product.name,exact:true})).toHaveAttribute('src',buildImageCandidates(product.image)[0]);
+  if(product.isExtendedRange) await card.locator('textarea').fill('Any colour');
   await card.hover();const add=card.getByRole('button',{name:'Add to Cart',exact:true});await expect(add).toBeEnabled();await add.click();
  }
  await expect(page.getByRole('status').filter({hasText:'Preview additions:'})).toHaveText('Preview additions: 2');

@@ -13,6 +13,8 @@ test('actual Instore card and modal require a named choice and preserve all17 ph
  const group=card.getByRole('group',{name:'Colour or design options',exact:true});await expect(group.getByRole('button')).toHaveCount(16);
  await expect(card.getByText('Stock available badges:',{exact:false})).toHaveCount(0);
  for(const option of manifest.options){await group.getByRole('button',{name:option.label,exact:true}).click();await expect(group.getByRole('button',{name:option.label,exact:true})).toHaveAttribute('aria-pressed','true');await expect(card.getByRole('img',{name:product.name,exact:true})).toHaveAttribute('src',new RegExp(option.originalSha256));}
+ await expect(card.getByRole('button',{name:'Add to Cart',exact:true})).toBeDisabled();
+ await card.locator('textarea').fill('White');
  await expect(card.getByRole('button',{name:'Add to Cart',exact:true})).toBeEnabled();
  await card.getByRole('button',{name:'View '+product.name,exact:true}).click();
  const dialog=page.getByRole('dialog');await expect(dialog.locator('.pz-gallery-thumb')).toHaveCount(17);
@@ -24,6 +26,8 @@ test('actual Instore card and modal require a named choice and preserve all17 ph
  await dialog.getByRole('button',{name:'Add 1 to order',exact:true}).click();
  await dialog.getByRole('button',{name:'Close',exact:true}).click();
  await group.getByRole('button',{name:'Lime Green',exact:true}).click();
+ await expect(card.locator('textarea')).toHaveValue('');
+ await card.locator('textarea').fill('Lime Green');
  await card.getByRole('button',{name:'Add to Cart',exact:true}).click();
  const openBasket=page.getByRole('button',{name:/^(Open cart\. 2 items|Cart 2$)/});
  await expect(openBasket).toBeVisible();await openBasket.click();

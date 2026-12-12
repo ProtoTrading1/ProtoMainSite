@@ -129,6 +129,7 @@ test('mixed main search keeps Instore preview and basket linked to the current s
  await page.locator('.catalog-instore-grid').getByRole('button', { name: 'View Clip on earring', exact: true }).click();
  await expect.poll(() => events.filter(e => e.eventType === 'product_viewed' && e.source === 'instore').length).toBe(1);
  expect(events.find(e => e.eventType === 'product_viewed' && e.source === 'instore').searchId).toBe(search.eventId);
+ await page.locator('.pz-modal textarea').fill('Any colour');
  await page.locator('.pz-modal').getByRole('button', { name: 'Add 1 to order', exact: true }).click();
  await expect.poll(() => events.filter(e => e.eventType === 'basket_item_added' && e.source === 'instore').length).toBe(1);
  expect(events.find(e => e.eventType === 'basket_item_added' && e.source === 'instore').searchId).toBe(search.eventId);
