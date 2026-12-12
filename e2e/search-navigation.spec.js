@@ -599,3 +599,29 @@ test('quick search names wrap and phone actions have usable touch targets', asyn
   expect(bounds.width).toBeGreaterThanOrEqual(44);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test('exact letter SKUs open their own colour even with a shared barcode', async ({ page, context }) => {
+  const catalogue = ['HDP-AVE', 'HDP-BSAN', 'TLIFE-AVE', 'TLIFE-OPL'].map((sku, i) => {
+    const barcode = i < 2 ? 'AK073' : 'AI191';
+    const name = ['Hexagon Aventurine', 'Hexagon Blue Sand', 'Tree Aventurine', 'Tree Opal'][i];
+    return { ...product(200 + i, name), id: sku, sku, websiteSku: sku, code: barcode, barcode,
+      groupId: barcode, groupTitle: 'Stone group', groupPrimarySku: i < 2 ? 'HDP-AVE' : 'TLIFE-AVE' };
+  });
+  await installSyntheticServices(context, { catalogue, instore: [], strictIdentifiers: true });
+  await signIn(page);
+  const search = page.getByRole('combobox', { name: 'Search by product name, SKU or barcode' });
+  for (const index of [1, 0, 3]) {
+    const { name, sku } = catalogue[index];
+    if (!await search.isVisible()) {
+      await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('button', { name: 'Search', exact: true }).click();
+    }
+    await search.fill(sku.toLowerCase());
+    if (index === 1) {
+      await page.getByRole('option').filter({ hasText: name }).click({ timeout: 6000 });
+      await expect(page).toHaveURL(/q=HDP-BSAN/i);
+    } else await search.press('Enter');
+    await page.getByRole('button', { name: 'View ' + name, exact: true }).click({ timeout: 6000 });
+    await expect(page.getByRole('radio', { checked: true, name: new RegExp(sku) })).toBeVisible({ timeout: 4000 });
+    await page.keyboard.press('Escape');
+  }
+});

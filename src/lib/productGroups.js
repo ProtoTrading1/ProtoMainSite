@@ -1,3 +1,4 @@
+import { letterSkuKey, ownsLetterSku } from './identifierNormalize.js';
 import { parseSearchQuery, productMatchesSearchIntent } from '../../lib/search-language.mjs';
 
 /**
@@ -129,7 +130,9 @@ function cleanAdminVariants(variants) {
 }
 
 /** Collapse variant rows that share a barcode into one card with a variants[] list. */
-export function groupProductsByBarcode(products) {
+export function groupProductsByBarcode(products, query = '') {
+  const requested = letterSkuKey(query);
+  const literalSku = String(query || '').trim().replace(/^sku\s*[:#]\s*/i, '').toUpperCase();
   if (!Array.isArray(products) || !products.length) return [];
 
   const groups = new Map();
@@ -165,20 +168,26 @@ export function groupProductsByBarcode(products) {
       continue;
     }
 
-    const rep = variants.find((v) => v.image || v.localImage) || variants[0];
+    // A shared barcode identifies the family, never a specific colour. An
+    // exact member SKU can override the display default for this search only.
+    // The Christmas pen range deliberately requires a separate choice.
+    const selected = literalSku && variants[0].groupId !== 'christmas-pens-8622000156'
+      && variants.find(v => ownsLetterSku(v, requested) || [v.sku, v.websiteSku]
+        .some(value => String(value || '').trim().toUpperCase() === literalSku));
+    const rep = selected || variants.find((v) => v.image || v.localImage) || variants[0];
     const isAdminGroup = Boolean(rep.groupId);
     // Card identity (code/barcode) must come from a real member, never the group
-    // key — for an admin group the key is `g:<uuid>`. Prefer the designated
+    // key — for an admin group the key is `g:<uuid>`. Prefer the requested or designated
     // primary member; fall back to the image-preferring rep.
     const primarySkuKey = String(rep.groupPrimarySku || '').trim().toUpperCase();
-    const primaryMember = isAdminGroup
+    const primaryMember = selected || (isAdminGroup
       ? (variants.find((v) => String(v.sku || v.id || '').trim().toUpperCase() === primarySkuKey) || rep)
-      : rep;
+      : rep);
     const adminTitle = isAdminGroup ? String(rep.groupTitle || '').trim() : '';
     // Preserve a complete sellable item's description on a grouped card. The
     // variant badge communicates alternatives; a shared-prefix label can cut
     // off useful colour and size details.
-    const groupTitle = adminTitle || primaryMember.name || primaryMember.title || deriveGroupTitle(variants) || entry.key;
+    const groupTitle = (selected && (selected.name || selected.title)) || adminTitle || primaryMember.name || primaryMember.title || deriveGroupTitle(variants) || entry.key;
     const displayVariants = isAdminGroup ? cleanAdminVariants(variants) : variants;
     const groupImages = displayVariants.flatMap((v) => v.images || (v.image ? [v.image] : [])).filter(Boolean);
     // Keep barcode-group ids byte-identical to before (`group_<barcode>`); admin
@@ -205,7 +214,7 @@ export function groupProductsByBarcode(products) {
       isVariantGroup: true,
       variantCount: displayVariants.length,
       variants: displayVariants,
-      ...(isAdminGroup ? { primaryVariantId: primaryMember.id } : {}),
+      ...(isAdminGroup || selected ? { primaryVariantId: primaryMember.id } : {}),
     });
   }
 

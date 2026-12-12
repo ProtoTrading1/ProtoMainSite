@@ -675,3 +675,16 @@ test('compound searches include old eligible token spellings even beside fresh e
     assert.deepEqual(await readCatalogueSearchCandidates(client, { query, category: 'Soft toys' }), []);
   }
 });
+
+test('letter SKU lookup respects the eligible snapshot and category even with obsolete tokens', async () => {
+  const rows = ['HDP-AVE', 'HDP-BSAN', 'TLIFE-OPL'].map(sku => ({
+    sku, discovery_group: 'Jewellery', search_tokens: ' old ', payload: { sku, title: 'Stone', sourceDiscoveryGroup: 'Jewellery' },
+  }));
+  const client = stubStockClient({ instore_catalogue: rows });
+  for (const { sku } of rows) {
+    const query = sku.toLowerCase();
+    const candidates = await readCatalogueSearchCandidates(client, { query, category: 'Jewellery' });
+    assert.deepEqual(instorePage(candidates, { query }).products.map(p => p.sku), [sku]);
+    assert.deepEqual(await readCatalogueSearchCandidates(client, { query, category: 'Stationery' }), []);
+  }
+});

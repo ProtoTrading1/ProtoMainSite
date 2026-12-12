@@ -69,3 +69,15 @@ export function isAlphabeticSuffixVariant(productIdNorm, baseQueryNorm) {
   const escaped = baseQueryNorm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   return new RegExp(`^${escaped}[A-Z]+$`).test(productIdNorm);
 }
+
+// Letter-only variant SKUs can look like ordinary compounds ("air-dry").
+// Treat them as codes only when a visible row owns the complete SKU.
+export function letterSkuKey(value) {
+  const raw = String(value || '').trim().replace(/^(?:sku|item\s*code|product\s*code|code)\s*[:#]\s*/i, '');
+  return raw.length <= 64 && /^[a-z]+(?:[-_./][a-z]+)+$/i.test(raw)
+    ? raw.toUpperCase().replace(/[_./]/g, '-') : '';
+}
+
+export function ownsLetterSku(product, key) {
+  return Boolean(key && (letterSkuKey(product?.sku) === key || letterSkuKey(product?.websiteSku) === key));
+}
