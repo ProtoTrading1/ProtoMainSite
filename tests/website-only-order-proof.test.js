@@ -116,3 +116,70 @@ test('synthetic website-only listing goes through real order handler with isolat
  assert.equal(f.orders[0].items[0].unitPrice,11.5);assert.ok(JSON.stringify(f.orders[0].items[0]).includes(sku));
  assert.equal(f.calls.team.length,1);assert.equal(f.calls.ack.length,1);
 });
+
+import { validateShowroomStockObservation } from '../lib/showroom-live-stock.mjs';
+import { detectUnflaggedInstoreSkus } from '../api/send-order.js';
+
+test('mixed basket keeps zero-stock lines after website-only products move to regular catalogues', async () => {
+  const lines = [
+    ["8696170016",12,12.5,12,true],
+    ["8622910008",3,11.5,36,true],
+    ["8622910046",3,11.5,35,true],
+    ["8622910047",3,11.5,35,true],
+    ["8622910042",3,11.5,0,true],
+    ["8622910040",3,11.5,36,true],
+    ["8622910003",2,59.5,2,true],
+    ["8622910002",2,59.5,9,true],
+    ["O-SAN3001",3,159,4,false],
+    ["D-SAN1005",6,11.5,19,false],
+    ["O-KEY4002",6,24.5,0,false],
+    ["D-SKR2003",6,11.5,33,false],
+    ["8626120008",6,59.5,39,true],
+    ["O-HAN2010",2,195,5,false]
+  ];
+  const tables = { website_stock: [], extended_range_items: [], instore_listing_controls: [] };
+  const source = new Map();
+  const request = body();
+  request.items = lines.map(([sku, qty, price, stock, flagged]) => {
+    const table = flagged || sku === 'O-SAN3001' ? 'extended_range_items' : 'website_stock';
+    tables[table].push({ sku, barcode: sku, title: sku, price, units_of_issue: 'EACH',
+      stock_qty: stock, available_stock: stock, image_source: 'nutstore', is_active: true,
+      image_review_status: 'verified', visibility_status: 'search_only' });
+    source.set(sku, { CODE: sku, DESCR: sku, UNITS: 'EACH', PRICE_A: price / 1.15, ONHAND: stock, BOOKED: 0 });
+    return { qty, product: { id: sku, sku, code: sku, name: sku, price, isExtendedRange: flagged,
+      checkoutSnapshot: { unitPrice: price, stockQty: 20 } } };
+  });
+  const index = {
+    rpc: async () => ({ data: [] }),
+    from: table => ({ select: () => ({ in: async (key, values) => ({
+      data: (tables[table] || []).filter(row => values.includes(row[key]))
+    }) }) })
+  };
+  const f = fixture({ resolve: items => resolveAuthoritativePrices(items, {
+    index, websiteOnlyProvider: async () => ({ rows: [] }),
+    bridgeEnv: { STOCK_SQL_BRIDGE_URL: 'https://test.invalid', STOCK_SQL_BRIDGE_KEY: 'test' },
+    fetchBridge: async (_, opts) => ({ ok: true, json: async () => ({ row: source.get(JSON.parse(opts.body).sku) }) }),
+    readStock: async codes => new Map(codes.map(code => [code, validateShowroomStockObservation(code, source.get(code))]))
+  }) });
+  const response = await f.invoke(request);
+  assert.equal(response.statusCode, 200, JSON.stringify(response.body));
+  assert.equal(f.orders.length, 1);
+  await f.invoke(request);
+  assert.equal(f.orders.length, 1);
+  assert.match(f.orders[0].order_change_notes, /8622910042: Out of stock/);
+  assert.match(f.orders[0].order_change_notes, /O-KEY4002: Out of stock/);
+  const saved = f.orders[0].items;
+  assert.deepEqual(saved.map(row => [row.productId, row.qty]), lines.map(row => row.slice(0, 2)));
+  assert.deepEqual(saved.filter(row => row.stockRequest).map(row => [row.productId, row.stockRequest.shortfallQty]),
+    [['8622910042', 3], ['O-KEY4002', 6]]);
+  assert.equal(f.calls.team.length, 1);
+  assert.equal(f.calls.ack.length, 1);
+});
+
+test('unverified website-only SKU cannot borrow another product barcode', async () => {
+  const index = { from: () => ({ select: () => ({ in: async key => ({
+    data: key === 'barcode' ? [{ sku: 'OTHER', barcode: 'OTHER' }] : []
+  }) }) }) };
+  await assert.rejects(detectUnflaggedInstoreSkus([{ product: { sku: 'O-KEY4002', code: 'OTHER' } }],
+    index, { websiteOnlyProvider: async () => ({ rows: [] }) }), /could not be verified/);
+});
