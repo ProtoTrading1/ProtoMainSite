@@ -147,9 +147,10 @@ function getSearchIndex(product) {
   const nameWords = words(product.name);
   const description = normalize(product.description || product.originalDescription || '');
   const descWords = words(product.description || product.originalDescription || '');
+  const reviewedTerms = verifiedProductSearchTerms(product);
   const keywordText = normalize([
     stoneSearchKeywords(product),
-    verifiedProductSearchTerms(product),
+    reviewedTerms,
     product.colour,
     product.size,
     product.style,
@@ -163,7 +164,7 @@ function getSearchIndex(product) {
   ].filter(Boolean).join(' '));
   const specificKeywordText = normalize([
     stoneSearchKeywords(product),
-    verifiedProductSearchTerms(product),
+    reviewedTerms,
     product.colour, product.size, product.style, product.casePack,
     product.marginCue, product.supplier, product.brand,
     ...(product.badges || []),
@@ -185,6 +186,7 @@ function getSearchIndex(product) {
     name,
     nameCompact,
     nameWords,
+    reviewedWords: words(reviewedTerms),
     phraseWords: primaryNameWords(product.name),
     phraseHead: phraseHead(product.name),
     description,
@@ -345,6 +347,10 @@ function scoreKeywordMatch(index, token, allowCategory) {
 function scoreTypoOnName(index, token) {
   if (token.length < 4) return 0;
   for (const word of index.nameWords) {
+    if (searchTypoMatch(token, word)) return SCORE.TYPO;
+  }
+  // Only reviewed product language, never category labels, codes or pack data.
+  for (const word of index.reviewedWords) {
     if (searchTypoMatch(token, word)) return SCORE.TYPO;
   }
   return 0;

@@ -65,7 +65,7 @@ test('reported paper and kraft misses recover verified exact products without ch
     item('DOOR1', 'WOODEN DOOR FRAME'),
     item('8620200108', 'PHOTO FRAME WOOD A4'),
   ];
-  for (const query of ['a4 printer paper', 'ream paper']) {
+  for (const query of ['a4 printer paper', 'ream paper', 'a4 pritner paper', 'a4 printer papre']) {
     assert.deepEqual(codes(fuzzyFilter(rows, query)).sort(), ['NAVIGATOR', 'ROTA-500']);
   }
   for (const query of ['001G', 'SKU: 001G', 'brown kraft roll']) {
@@ -74,7 +74,7 @@ test('reported paper and kraft misses recover verified exact products without ch
   assert.deepEqual(codes(fuzzyFilter(rows, 'ROTATRIM')), ['ROTA-500']);
   assert.deepEqual(codes(fuzzyFilter(rows, 'NAVIGATOR')), ['NAVIGATOR']);
   assert.deepEqual(codes(fuzzyFilter(rows, 'rafia')), ['RAF-1']);
-  for (const query of ['a3 printer paper', 'a4 blue printer paper', 'a4 printer paper 50 sheets', 'green kraft roll', '001H']) {
+  for (const query of ['a3 pritner paper', 'a3 printer paper', 'a4 blue printer paper', 'a4 printer paper 50 sheets', 'green kraft roll', '001H']) {
     assert.deepEqual(fuzzyFilter(rows, query), [], query);
   }
   assert.deepEqual(codes(fuzzyFilter(rows, 'plastic sleeves')).sort(), ['MQ005-10', 'MQ005-100']);
@@ -86,11 +86,11 @@ test('reported paper and kraft misses recover verified exact products without ch
     assert.ok(codes(instorePage(rows, { query }).products).includes('8620200108'));
   }
   assert.deepEqual(codes(instorePage(rows, { query: 'wooden photo frames A3' }).products), []);
-  for (const query of ['A4 wooden frames', 'wooden photo frames A4', 'wooden photo frame A4']) {
+  for (const query of ['wooden photo frmaes', 'A4 wooden photo frmae', 'A4 wooden frames', 'wooden photo frames A4', 'wooden photo frame A4']) {
     assert.deepEqual(codes(fuzzyFilter(rows, query)), ['8620200108'], query);
     assert.deepEqual(codes(instorePage(rows, { query }).products), ['8620200108'], query);
   }
-  for (const query of ['wooden photo frames A3', 'red wooden photo frames A4']) {
+  for (const query of ['wooden photo frmaes A3', 'woolen photo frames', 'wooden photo frames A3', 'red wooden photo frames A4']) {
     assert.deepEqual(fuzzyFilter(rows, query), [], query);
     assert.deepEqual(instorePage(rows, { query }).products, [], query);
   }
