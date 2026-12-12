@@ -5,7 +5,7 @@ import {
   Plus, ScanBarcode, Search, ShoppingCart, Star, Store, Upload, User, X,
 } from 'lucide-react';
 import { getRelatedSearchTerm, getSuggestions, prepareSearchIndex } from '../lib/fuzzySearch';
-import { fetchIdentifierProducts, fetchProducts, subscribeCatalogRefresh } from '../lib/products';
+import { fetchIdentifierProducts, fetchProducts, subscribeCatalogRefresh, withFreshNumericMatches } from '../lib/products';
 import { matchSearchCategories } from '../lib/searchCategories';
 import { isIdentifierQuery, normalizeIdentifier, numericSkuPrefix } from '../lib/identifierNormalize';
 import { DEPT_COLORS, LUCIDE_ICON_MAP } from '../lib/navConfig';
@@ -676,7 +676,7 @@ export default function Header({
         });
         return;
       }
-      void loadProductsOnce().then((products) => {
+      void withFreshNumericMatches(query, loadProductsOnce).then((products) => {
         if (requestId === suggestionRequestRef.current) {
           updateSuggestions(query, products);
           setDesktopSearchState('ready');
@@ -946,7 +946,7 @@ export default function Header({
         });
         return;
       }
-      void loadProductsOnce().then((products) => {
+      void withFreshNumericMatches(val, loadProductsOnce).then((products) => {
         if (requestId === suggestionRequestRef.current) {
           setMobileSuggestions(getSuggestions(products, val, 12));
           setMobileCatMatches(matchCategories(val));

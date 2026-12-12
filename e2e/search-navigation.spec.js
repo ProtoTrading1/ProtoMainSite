@@ -156,6 +156,27 @@ async function openInstore(page) {
   await expect(page.getByRole('status').filter({ hasText: '53 products' })).toBeVisible();
 }
 
+test('a fresh exact numeric SKU wins over its cached longer neighbour', async ({ page, context }) => {
+  const fresh = { ...product(900, 'Fresh numeric item'), sku: '812345', code: '812345' };
+  const older = { ...product(901, 'Cached longer code'), sku: '8123459', code: '8123459' };
+  await installSyntheticServices(context, { catalogue: [older], instore: [] });
+  await context.route('**/api/products?identifier=*', route => {
+    const id = new URL(route.request().url()).searchParams.get('identifier');
+    return fulfillStockFixture(route, id === 'SKU: 812345' ? [fresh] : []);
+  });
+  await signIn(page);
+  const input = page.getByRole('combobox', { name: 'Search by product name, SKU or barcode' });
+  if (!await input.isVisible()) {
+    await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('button', { name: 'Search', exact: true }).click();
+  }
+  await input.fill('812345');
+  await expect(page.getByRole('listbox').getByText(fresh.name, { exact: true })).toBeVisible();
+  await input.press('Enter');
+  const grid = page.locator('.catalog-page');
+  await expect(grid.getByText(fresh.name, { exact: true })).toBeVisible();
+  await expect(grid.getByText(older.name, { exact: true })).toHaveCount(0);
+});
+
 test('the main search keeps three and four digits and hands off to In-store', async ({ page, context }) => {
   const showroom = [
     { ...product(101, 'Exact short item'), sku: '8610', code: '8610' },

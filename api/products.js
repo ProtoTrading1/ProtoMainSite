@@ -208,7 +208,7 @@ function parseSkuQuery(raw) {
 function parseIdentifierQuery(raw) {
   if (!isIdentifierQuery(raw)) return null;
   const value = ballsIdentifier(String(raw))?'834':normalizeIdentifier(raw);
-  if (!value || (value.length < 4&&value!=='834') || value.length > 64) return null;
+  if (!value || (value.length < 4 && !/^\d{3}$/.test(value)) || value.length > 64) return null;
   // Normalization and this final allowlist keep the interpolated PostgREST
   // filter strict while accepting the same labelled/separated code forms as
   // the browser.
@@ -292,6 +292,9 @@ export async function fetchIdentifierRows(supabase, identifier, rawIdentifier = 
       .order('sku', { ascending: true }),
     10,
   );
+  // The storefront combines exact numeric hits with its own paginated SKU
+  // prefixes. A labelled numeric lookup must never return digit neighbours.
+  if (/^\d+$/.test(identifier) && /^sku:/i.test(String(rawIdentifier).trim())) return exact;
   if (exact.length) {
     const literal = String(rawIdentifier).trim().toUpperCase();
     return exact.sort((a, b) => Number(String(b.sku).toUpperCase() === literal)
