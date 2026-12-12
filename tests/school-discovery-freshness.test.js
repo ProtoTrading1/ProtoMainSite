@@ -1,3 +1,4 @@
+import { numericSkuMatchRank, numericSkuPrefix } from '../src/lib/identifierNormalize.js';
 import {createSchoolCatalogueCache} from '../src/lib/schoolCatalogueCache.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -13,7 +14,7 @@ async function actualSchoolClient(t,{now,stored=null,load}){
  t.after(()=>{if(previous===undefined)delete globalThis.localStorage;else globalThis.localStorage=previous;});
  t.mock.method(Date,'now',()=>now.value);
  const source=(await readFile(new URL('../src/lib/products.js',import.meta.url),'utf8')).replace(/^import\s+[\s\S]*?from\s+['"][^'"]+['"];?\s*/gm,'').replace(/\bexport /g,'');
- const deps={createSchoolCatalogueCache,schoolCategoryForProduct,filterSchoolCollection,scrubCachedShowroomStock,authenticatedGetJson:async url=>({response:{ok:true},data:await load(url)}),getFeaturedProducts:async()=>['8640000255'],invalidateFeaturedCache:()=>{},getActiveTaxonomy:()=>[],preloadProductImages:()=>{},fuzzyFilter:p=>p,applyCollection,sortNewArrivals:p=>p,isIdentifierQuery:query=>/^\d{10}$/.test(query),expandBarcodeSiblings:(_pool,p)=>p,groupProductsByBarcode:p=>p,spotlightChristmasPenCode:p=>p,resolveNavPathForProducts:path=>path,productCountKey:path=>path.join('/'),inferMotarroPathFromRow:()=>[],isMotarroBrowsePath:()=>false,isMotarroProduct:()=>false,motarroPathMatchesFilter:()=>false,applySkuOrder:p=>p,lookupSortOrder:()=>[]};
+ const deps={numericSkuMatchRank,numericSkuPrefix,createSchoolCatalogueCache,schoolCategoryForProduct,filterSchoolCollection,scrubCachedShowroomStock,authenticatedGetJson:async url=>({response:{ok:true},data:await load(url)}),getFeaturedProducts:async()=>['8640000255'],invalidateFeaturedCache:()=>{},getActiveTaxonomy:()=>[],preloadProductImages:()=>{},fuzzyFilter:p=>p,applyCollection,sortNewArrivals:p=>p,isIdentifierQuery:query=>/^\d{10}$/.test(query),expandBarcodeSiblings:(_pool,p)=>p,groupProductsByBarcode:p=>p,spotlightChristmasPenCode:p=>p,resolveNavPathForProducts:path=>path,productCountKey:path=>path.join('/'),inferMotarroPathFromRow:()=>[],isMotarroBrowsePath:()=>false,isMotarroProduct:()=>false,motarroPathMatchesFilter:()=>false,applySkuOrder:p=>p,lookupSortOrder:()=>[]};
  return new Function('deps',`const {${Object.keys(deps).join(',')}}=deps;\n${source}\nreturn {refreshSchoolCollection,subscribeCatalogRefresh,invalidateProductCache,fetchProducts,refreshProductCache,fetchProductPage,fetchCategoryCounts,fetchProductsBySkus,fetchIdentifierProducts};`)(deps);
 }
 

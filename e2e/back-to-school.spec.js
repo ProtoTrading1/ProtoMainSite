@@ -237,7 +237,7 @@ test('header search finds products outside Back to School and its filters', asyn
   await input.fill(ordinaryProduct.sku);
   const listbox = page.getByRole('listbox', { name: mobile ? 'Mobile search suggestions' : 'Search suggestions' });
   await listbox.getByText(ordinaryProduct.name, { exact: true }).click();
-  await expect(page).toHaveURL(mobile ? /#\/\?q=OFFICE\+DESKBELL$/ : /#\/\?q=DESK-042$/);
+  await expect(page).toHaveURL(/#\/\?q=DESK-042$/);
   await expect(result).toBeVisible();
 
   await openFilteredSchoolSearch();
