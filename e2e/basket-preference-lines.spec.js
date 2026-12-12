@@ -101,3 +101,17 @@ test('reorder caps all same-SKU preferences and flags only the shortfall line', 
   ]);
   expect(safety.blockedRequests.filter((path) => /send-order|register-trade|reset|product-request/.test(path))).toEqual([]);
 });
+
+test('an old In-store order without a note requires a new entry and leaves the basket intact', async ({ page, context }, testInfo) => {
+  test.skip(testInfo.project.name === 'mobile-chromium', 'Desktop reorder control');
+  const lastOrder = { id: 'old-order', created_at: new Date().toISOString(), items: [
+    { productId: product.id, code: product.code, name: product.name, qty: 1, unitPrice: 250 },
+  ] };
+  const { writes } = await setup(context, [line('Red', 2)], lastOrder);
+  await signInCatalogue(page);
+  await page.locator('.header-nav').getByRole('button', { name: 'Reorder', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Reorder', exact: true });
+  await dialog.getByRole('button', { name: /Add 1 item/ }).click();
+  await expect(dialog).toContainText('add from In-store with a note');
+  expect(writes.filter(body => body.mode === 'save')).toHaveLength(0);
+});

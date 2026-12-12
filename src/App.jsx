@@ -1582,6 +1582,10 @@ export default function App({
     }
     const requestedQty = Math.max(minimumQty, normalizeCartQtyInput(qty));
     const requestedPreference = typeof preference === 'string' ? normalizeItemPreference(preference) : undefined;
+    if (product.isExtendedRange && !requestedPreference) {
+      setCartAnnouncement('Enter a note before adding this In-store item.');
+      return false;
+    }
     const incomingLine = { product, qty: requestedQty, ...itemPreferenceFields({ preference: requestedPreference }) };
     const result = addBasketLine(currentCartRef.current.items, incomingLine, {
       quantityCapForProduct: cartQtyCapForProduct, maxLines: MAX_CART_LINES,
@@ -1657,12 +1661,6 @@ export default function App({
       totals.set(key, (totals.get(key) || 0) + item.qty);
     }
     for (const item of cartItems) map[item.product.id] = totals.get(basketProductKey(item.product));
-    return map;
-  }, [cartItems]);
-
-  const cartPreferenceMap = useMemo(() => {
-    const map = {};
-    for (const item of cartItems) map[item.product.id] = item.preference || '';
     return map;
   }, [cartItems]);
 
@@ -2163,6 +2161,10 @@ export default function App({
       const product = bySku.get(String(item.productId || '').toUpperCase())
         || bySku.get(String(item.code || '').toUpperCase())
         || catalogProducts.find((p) => p.id === item.productId || p.code === item.code);
+      if (product?.isExtendedRange && !itemPreferenceFields(item).preference) {
+        missing.push({ ...item, reason: 'note_required' });
+        continue;
+      }
       if (product) resolved.push({ product, qty: item.qty, ...itemPreferenceFields(item) });
       else missing.push(item);
     }
@@ -2477,7 +2479,6 @@ export default function App({
             searchInputRef={instoreSearchInputRef}
             addToCart={addToCart}
             cartQtyMap={cartQtyMap}
-            cartPreferenceMap={cartPreferenceMap}
             specialsMap={specialsMap}
             browseCategory={String(refinements.browse || '')}
             onSearchQueryChange={(nextQuery) => {

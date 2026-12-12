@@ -1,3 +1,5 @@
+import InstoreNote from './InstoreNote';
+import { instoreNoteState } from '../lib/instoreNote';
 import { isSarongiInstoreRequest, sarongiRequestAvailability, instoreQuantityLimit } from '../../lib/sarongi-instore-requests.mjs';
 import {customerProductDescription} from '../../lib/instore-website-content.mjs';
 import {excelStockConfirmed} from '../../lib/supplier-stock-confirmation.mjs';
@@ -441,7 +443,7 @@ function useShowroomStock(sourceProduct,modalOpen){
   return {product,articleRef,onRetry};
 }
 
-function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, priority = false, initialZoomOpen = false, initialFocusOptions = false, initialBraceletColour = null, onZoomClose, onSearchEngage = null, onProductPreview = null, preferenceSlot = null, schoolCollectionCard = false }) {
+function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, priority = false, initialZoomOpen = false, initialFocusOptions = false, initialBraceletColour = null, onZoomClose, onSearchEngage = null, onProductPreview = null, instoreNote, onInstoreNote, schoolCollectionCard = false }) {
   const [zoomOpen, setZoomOpen] = useState(initialZoomOpen);
   const {product:observedSourceProduct,articleRef:showroomArticleRef,onRetry:onShowroomRetry}=useShowroomStock(sourceProduct,zoomOpen);
   const [unitObservation,setUnitObservation]=useState(null);
@@ -601,6 +603,21 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
     latestPreview.current.onZoomClose?.();
   }, []);
 
+  const [localNote, setLocalNote] = useState('');
+  const note = instoreNote ?? localNote;
+  const setNote = onInstoreNote ?? setLocalNote;
+  const requiresNote = Boolean(activeProduct.isExtendedRange || sourceProduct.isExtendedRange || onInstoreNote);
+  const choice = selectedColour?.label || (isBracelet ? braceletColour : undefined);
+  const { preference, excess } = instoreNoteState(note, choice);
+  const missingNote = requiresNote && !preference;
+  const preferenceSlot = requiresNote && <InstoreNote value={note} onChange={setNote} excess={excess} />;
+  const addSelection = point => {
+    if (missingNote) return false;
+    const accepted = addToCart(activeProduct, qty, point, requiresNote ? preference : choice);
+    if (requiresNote && accepted !== false) setNote('');
+    return accepted;
+  };
+
   const handleAdd = () => {
     if (isVariantGroup) {
       openOptions();
@@ -609,7 +626,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
     if (!cardCanOrder || needsColourChoice) return;
     const rect = addButtonRef.current?.getBoundingClientRect();
     const pos = rect ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 } : null;
-    addToCart(activeProduct, qty, pos, selectedColour?.label || (isBracelet ? braceletColour : undefined));
+    addSelection(pos);
   };
 
   const shareProduct = async () => {
@@ -780,7 +797,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
 
           <StockBadge product={product} onVerifiedUnit={onVerifiedUnit} onShowroomRetry={onShowroomRetry} />
 
-          {!isBracelet && !colourOptions.length && preferenceSlot}
+          {preferenceSlot}
           {colourSelector}
           {reviewedColourSelector}
           {product.colourDescription&&<p className="product-stock-policy">{product.colourDescription}{product.colourUnavailable?' — Currently unavailable':''}</p>}
@@ -822,7 +839,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
                   className="add-button"
                   onClick={handleAdd}
                   type="button"
-                  disabled={!cardCanOrder || needsColourChoice}
+                  disabled={!cardCanOrder || needsColourChoice || missingNote}
                 >
                   <ShoppingCart size={16} />
                   Add to Cart
@@ -1048,7 +1065,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
                     />}
                   </div>
                 )}
-                {activeProduct.isExtendedRange && preferenceSlot}
+                {preferenceSlot}
               </div>
 
               {/* Fixed buy bar */}
@@ -1073,10 +1090,10 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
                     )}
                     <button
                       className={`pz-add-btn${justAdded ? ' pz-add-btn--added' : ''}`}
-                      disabled={!modalCanOrder || needsColourChoice}
+                      disabled={!modalCanOrder || needsColourChoice || missingNote}
                       onClick={() => {
                         if (!modalCanOrder || needsColourChoice) return;
-                        const accepted = addToCart(activeProduct, qty, null, selectedColour?.label || (isBracelet ? braceletColour : undefined));
+                        const accepted = addSelection(null);
                         if (accepted === false) return;
                         setJustAdded(typeof accepted === 'number' ? accepted : qty);
                         setTimeout(() => setJustAdded(false), 1800);
