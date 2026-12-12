@@ -106,7 +106,7 @@ test('a year SKU retains priority over an exact year title without losing diary 
     { sku: '2027', name: 'Exact stock code item', title: 'Exact stock code item' },
     { sku: 'YEAR-DIARY', name: 'Diary 2027', title: 'Diary 2027' },
   ];
-  assert.deepEqual(fuzzyFilter(conflict, '2027').map(row => row.sku), ['2027', 'TITLE', 'YEAR-DIARY']);
+  assert.deepEqual(fuzzyFilter(conflict, '2027').map(row => row.sku), ['2027', '2027999999', 'TITLE', 'YEAR-DIARY']);
   const search = prepareInstoreSearch('2027');
-  assert.deepEqual(conflict.filter(search.matches).sort(search.compare).map(row => row.sku), ['2027', 'TITLE', 'YEAR-DIARY']);
+  assert.deepEqual(conflict.filter(search.matches).sort(search.compare).map(row => row.sku), ['2027', '2027999999', 'TITLE', 'YEAR-DIARY']);
 });

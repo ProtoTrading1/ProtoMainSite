@@ -1,4 +1,5 @@
 import {ballsAliasMatches,isBallsAlias} from '../../lib/834-customer-gallery.mjs';
+import { verifiedProductSearchTerms } from '../../lib/verified-product-search-terms.mjs';
 import { stoneSearchKeywords } from '../../lib/stone-search.mjs';
 import { isMeasurementText } from '../../lib/search-normalization.mjs';
 export const SEARCH_MIN_CONFIDENCE = 50;
@@ -7,6 +8,8 @@ import {
   isAlphabeticSuffixVariant,
   isIdentifierQuery,
   normalizeIdentifier,
+  numericSkuMatchRank,
+  numericSkuPrefix,
 } from './identifierNormalize.js';
 import {
   firstRelatedSearchTerm, parseSearchQuery, productMatchesSearchIntent,
@@ -146,6 +149,7 @@ function getSearchIndex(product) {
   const descWords = words(product.description || product.originalDescription || '');
   const keywordText = normalize([
     stoneSearchKeywords(product),
+    verifiedProductSearchTerms(product),
     product.colour,
     product.size,
     product.style,
@@ -159,6 +163,7 @@ function getSearchIndex(product) {
   ].filter(Boolean).join(' '));
   const specificKeywordText = normalize([
     stoneSearchKeywords(product),
+    verifiedProductSearchTerms(product),
     product.colour, product.size, product.style, product.casePack,
     product.marginCue, product.supplier, product.brand,
     ...(product.badges || []),
@@ -439,6 +444,14 @@ function scoreProduct(product, query, allowCategory = true, allowModelFallback =
 export function fuzzyFilter(products, query) {
   // Exact reviewed aliases are identifiers, even when slash syntax resembles a measurement.
   if(isBallsAlias(query))return products.filter(product=>ballsAliasMatches(product,query));
+  const prefix = numericSkuPrefix(query);
+  const yearQuery = /^20\d{2}$/.test(prefix);
+  const prefixMatches = prefix ? products
+    .map((product) => ({ product, rank: numericSkuMatchRank(product, prefix) }))
+    .filter(({ rank }) => rank > 0)
+    .sort((left, right) => right.rank - left.rank)
+    .map(({ product }) => product) : [];
+  if (prefix && !yearQuery) return prefixMatches;
   const intent = parseSearchQuery(query);
   const variants = searchQueryVariants(query);
   const eligible = products.filter((product) => productMatchesSearchIntent(product, intent));
@@ -446,7 +459,7 @@ export function fuzzyFilter(products, query) {
   const minimumScore = variants.length > 1 ? SCORE.KEYWORD : SEARCH_MIN_CONFIDENCE;
   const isSoftToyFamily = searchQueryUsesFamily(query, 'soft toy');
   // A category named "Bags & wallets" must not make a backpack a wallet.
-  const objectQuery = ['wallet', 'handbag', 'backpack', 'notebook', 'hair clip', 'hair tie', 'paint brush', 'hair brush', 'gift bag', 'makeup brush', 'sticky note', 't shirt']
+  const objectQuery = ['wallet', 'handbag', 'backpack', 'notebook', 'salad server', 'hair clip', 'hair tie', 'paint brush', 'hair brush', 'gift bag', 'makeup brush', 'sticky note', 't shirt']
     .some((family) => searchQueryUsesFamily(query, family)) || /\bbags?\b/.test(intent.text);
 
   const candidateSet = new Set();
@@ -481,7 +494,8 @@ export function fuzzyFilter(products, query) {
       return Number(isAvailable(b.product)) - Number(isAvailable(a.product));
     });
 
-  return scored.map((item) => item.product);
+  const textMatches = scored.map((item) => item.product);
+  return yearQuery ? [...new Set([...prefixMatches, ...textMatches])] : textMatches;
 }
 
 export function getSuggestions(products, query, limit = 8) {

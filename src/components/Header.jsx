@@ -7,7 +7,7 @@ import {
 import { getRelatedSearchTerm, getSuggestions, prepareSearchIndex } from '../lib/fuzzySearch';
 import { fetchIdentifierProducts, fetchProducts, subscribeCatalogRefresh } from '../lib/products';
 import { matchSearchCategories } from '../lib/searchCategories';
-import { isIdentifierQuery, normalizeIdentifier } from '../lib/identifierNormalize';
+import { isIdentifierQuery, normalizeIdentifier, numericSkuPrefix } from '../lib/identifierNormalize';
 import { DEPT_COLORS, LUCIDE_ICON_MAP } from '../lib/navConfig';
 import categoriesData from '../data/categories.json';
 import ProtoLogo from './ProtoLogo';
@@ -335,7 +335,7 @@ function SearchPanel({
     );
   }
 
-  const codeSearch = isIdentifierQuery(query);
+  const codeSearch = isIdentifierQuery(query) || Boolean(numericSkuPrefix(query));
   const queryIdentifier = normalizeIdentifier(query);
   const exactProduct = codeSearch ? suggestions.find((product) => [
     product.code, product.barcode, product.sku, product.websiteSku, product.parentSku,
@@ -642,7 +642,7 @@ export default function Header({
     setDesktopSearchState('loading');
     setSuggestions([]);
     setCatMatches([]);
-    const identifier = isIdentifierQuery(query);
+    const identifier = !numericSkuPrefix(query) && isIdentifierQuery(query);
     debounceRef.current = setTimeout(() => {
       if (identifier) {
         void fetchIdentifierProducts(query).then((matches) => {
@@ -815,10 +815,11 @@ export default function Header({
     activeEl?.scrollIntoView({ block: 'nearest' });
   }, [searchOpen, activeDesktopItemId]);
 
-  const pickProduct = (p) => {
-    const directCode = isIdentifierQuery(inputValue)
-      ? (p.websiteSku || p.sku || p.code || inputValue)
-      : p.name;
+  const pickProduct = (p, query = inputValue) => {
+    const sku = p.websiteSku || p.sku || p.code;
+    const directCode = sku && numericSkuPrefix(sku)
+      ? 'SKU: ' + sku
+      : isIdentifierQuery(query) || numericSkuPrefix(query) ? (sku || query) : p.name;
     saveRecent(directCode);
     setRecentSearches(loadRecent());
     setSearchImmediate(directCode);
@@ -911,7 +912,7 @@ export default function Header({
     setMobileSearchState('loading');
     setMobileSuggestions([]);
     setMobileCatMatches([]);
-    const identifier = isIdentifierQuery(val);
+    const identifier = !numericSkuPrefix(val) && isIdentifierQuery(val);
     debounceRef.current = setTimeout(() => {
       if (identifier) {
         void fetchIdentifierProducts(val).then((matches) => {
@@ -1250,7 +1251,7 @@ export default function Header({
                 if (activeMobileItem.type === 'cat') {
                   pickCategory(activeMobileItem.cat.path);
                 } else {
-                  pickProduct(activeMobileItem.product);
+                  pickProduct(activeMobileItem.product, mobileInput);
                 }
                 setMobileInput('');
                 closeMobileSearch();
@@ -1356,7 +1357,7 @@ export default function Header({
                 active={isActive}
                 dark
                 previouslyOrdered={previousOrderCodes.has(String(p.code || p.sku || '').toUpperCase())}
-                onPick={() => { setMobileInput(''); pickProduct(p); closeMobileSearch(); }}
+                onPick={() => { setMobileInput(''); pickProduct(p, mobileInput); closeMobileSearch(); }}
                 onAdd={onSearchAddToCart}
               />
             );

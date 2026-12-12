@@ -8,6 +8,20 @@ export function normalizeIdentifier(value) {
     .replace(/[^A-Z0-9]/g, '');
 }
 
+/** Bare numeric prefixes keep leading zeroes. */
+export function numericSkuPrefix(query) {
+  const raw = String(query || '').trim();
+  return /^\d{3,4}$/.test(raw) ? raw : '';
+}
+
+// Rank exact codes above prefixes. Only a SKU can match as a prefix.
+export function numericSkuMatchRank(product, prefix) {
+  const skus = [product?.websiteSku, product?.sku].map(normalizeIdentifier);
+  if (skus.includes(prefix)) return 3;
+  if ([product?.barcode, product?.code].some((code) => normalizeIdentifier(code) === prefix)) return 2;
+  return skus.some((sku) => sku.startsWith(prefix)) ? 1 : 0;
+}
+
 /**
  * True when the query should use identifier lookup instead of text search.
  * Requires digits; rejects natural-language multi-word queries (e.g. "gift bag").
@@ -20,13 +34,16 @@ export function isIdentifierQuery(query) {
   const candidate = labelled ? labelled[1].trim() : raw;
   if (labelled) {
     const labelledId = normalizeIdentifier(candidate);
-    return labelledId.length >= 4 && /^[A-Z0-9_./-]+$/i.test(candidate);
+    return (labelledId.length >= 4 || /^\d{3}$/.test(labelledId)) && /^[A-Z0-9_./-]+$/i.test(candidate);
   }
 
   // Measurements, page sizes and prices are customer language even though
   // they combine letters and digits. They must continue through normal text
   // and structured-intent search instead of the exact-code path.
   if (/^(?:r|zar)\s*\d/i.test(candidate)) return false;
+  // Compact zero-padded codes such as 001G take the identifier path.
+  // Spaced quantities and ordinary weights such as 1g still use text search.
+  if (/^0\d{2,}g$/i.test(candidate)) return true;
   if (isMeasurementText(candidate)) return false;
   if (/^[a-z]\d+\s+\S/i.test(candidate)) return false;
 

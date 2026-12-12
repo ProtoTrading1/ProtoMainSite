@@ -1,12 +1,12 @@
 import { parseSearchQuery, searchQueryVariants, normalizeSearchCompounds, singularizeSearchWord } from '../../lib/search-language.mjs';
-import { isIdentifierQuery } from './identifierNormalize.js';
+import { isIdentifierQuery, numericSkuPrefix } from './identifierNormalize.js';
 
 const words = (value) => normalizeSearchCompounds(value).toLowerCase().replace(/[^a-z0-9\s]/g, ' ')
   .split(/\s+/).filter(Boolean).map(singularizeSearchWord);
 
 /** Category navigation, not a promise of product availability or filter counts. */
 export function matchSearchCategories(categories, query, limit = 6) {
-  if (!query.trim() || isIdentifierQuery(query)) return [];
+  if (!query.trim() || isIdentifierQuery(query) || numericSkuPrefix(query)) return [];
   const intent = parseSearchQuery(query);
   // A broad category is not a match for a concrete colour/size request.
   if (intent.colours.length || intent.sizes.length || intent.measurements.length) return [];

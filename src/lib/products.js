@@ -4,7 +4,7 @@ import { fuzzyFilter } from './fuzzySearch';
 import { filterSchoolCollection, schoolCategoryForProduct } from './schoolCollection.js';
 import { applyCollection } from './collectionFilter.js';
 import { sortNewArrivals } from './newArrivalOrder.js';
-import { isIdentifierQuery } from './identifierNormalize';
+import { isIdentifierQuery, numericSkuMatchRank, numericSkuPrefix } from './identifierNormalize';
 import {
   getActiveTaxonomy,
   productCountKey,
@@ -750,6 +750,7 @@ export async function fetchProductPage({
 } = {}) {
   const normalizedSort = normalizeCatalogSort(sort);
   const hasSearch = Boolean(searchQuery.trim());
+  const prefix = numericSkuPrefix(searchQuery);
   const isHomeFeatured = normalizedSort === 'featured'
     && categoryPath.length === 0
     && collection === 'all'
@@ -782,7 +783,7 @@ export async function fetchProductPage({
   // A stock code or barcode is an operational lookup, not a catalogue browse.
   // Resolve it before loading the full product dataset, then fall back to the
   // local relevance index only when the code cannot be found.
-  if (hasSearch && collection !== 'back-to-school' && isIdentifierQuery(searchQuery)) {
+  if (hasSearch && !prefix && collection !== 'back-to-school' && isIdentifierQuery(searchQuery)) {
     const matches = await fetchIdentifierProducts(searchQuery);
     if (matches.length) {
       let products = matches;
@@ -824,10 +825,13 @@ export async function fetchProductPage({
   products = applyCollection(products, collection, specialIds);
   // The fast browse endpoint already returns this branch only. The local
   // fallback and non-category paths still use the shared client filter.
-  if (!hasSearch && !isCategoryBrowse) {
+  if ((!hasSearch || prefix) && !isCategoryBrowse) {
     products = applyPathFilter(products, categoryPath);
   }
-  if (hasSearch) products = expandBarcodeSiblings(pool, fuzzyFilter(products, searchQuery), searchQuery);
+  if (hasSearch) {
+    const matched = fuzzyFilter(products, searchQuery);
+    products = prefix ? matched : expandBarcodeSiblings(pool, matched, searchQuery);
+  }
   if (['just-added', 'back-to-school'].includes(collection)) products = applyCollection(products, collection);
 
   if (normalizedSort === 'featured' && collection === 'just-added' && !hasSearch) {
@@ -845,6 +849,12 @@ export async function fetchProductPage({
   products = spotlightChristmasPenCode(products, searchQuery);
   if (collection === 'back-to-school') products = filterSchoolCollection(products, { category: schoolCategory, bookType: schoolBookType, availability: schoolAvailability, prioritizeMotarro: normalizedSort === 'featured' });
 
+  if (prefix) {
+    // A group's designated representative can differ from its exact-code member.
+    const rank = (product) => Math.max(numericSkuMatchRank(product, prefix),
+      ...(product.variants || []).map((variant) => numericSkuMatchRank(variant, prefix)));
+    products.sort((left, right) => rank(right) - rank(left));
+  }
   const total = products.length;
   const from = (page - 1) * pageSize;
   return {
