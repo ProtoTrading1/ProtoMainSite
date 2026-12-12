@@ -441,6 +441,7 @@ function useShowroomStock(sourceProduct,modalOpen){
   return {product,articleRef,onRetry};
 }
 
+import {displayPhoto} from '../../lib/display-photos.mjs';
 function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, priority = false, initialZoomOpen = false, initialFocusOptions = false, initialBraceletColour = null, onZoomClose, onSearchEngage = null, onProductPreview = null, preferenceSlot = null, schoolCollectionCard = false }) {
   const [zoomOpen, setZoomOpen] = useState(initialZoomOpen);
   const {product:observedSourceProduct,articleRef:showroomArticleRef,onRetry:onShowroomRetry}=useShowroomStock(sourceProduct,zoomOpen);
@@ -492,7 +493,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
           aria-pressed={selectedColour?.label === option.label}
           className={`pc-colour-option${selectedColour?.label === option.label ? ' pc-colour-option--selected' : ''}`}
           onClick={() => { setColourChoice(option.label); setActiveImageIdx(0); }}>
-          <img src={optimizedImageUrl(option.image)} alt="" loading="lazy" />
+          <img src={optimizedImageUrl(displayPhoto(product,option.image))} alt="" loading="lazy" />
           <span>{option.label}{option.unavailable?' — Unavailable':''}</span>
           {option.stockAvailable && <small className="pc-supplier-stock">Stock available</small>}
         </button>)}
@@ -743,7 +744,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
           <div className="pc-image-frame">
             <ProductImage
               className="pc-product-img"
-              src={product.localImage || product.image}
+              src={displayPhoto(product,product.localImage || product.image,!selectedColour && !isBracelet)}
               alt={product.name}
               priority={priority}
               imageStatus={product.imageStatus}
@@ -904,7 +905,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
                 <ProductImage
                   className="pz-main-image-img"
                   variant="modal"
-                  src={optimizedImageUrl(galleryImages ? galleryImages[activeImageIdx] : (activeProduct.localImage || activeProduct.image))}
+                  src={optimizedImageUrl(displayPhoto(activeProduct,galleryImages ? galleryImages[activeImageIdx] : (activeProduct.localImage || activeProduct.image),!selectedColour && !isBracelet && activeImageIdx===0))}
                   alt={activeProduct.name}
                   imageStatus={activeProduct.imageStatus}
                 />
@@ -919,7 +920,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
                       onClick={(e) => { e.stopPropagation(); const option = colourOptions.find(p => p.image === img || p.images?.includes(img)); if (option) { setColourChoice(option.label); setActiveImageIdx(0); } else if (colourOptions.length) { setColourChoice(''); setActiveImageIdx(Math.max(0,sourceProduct.images?.indexOf(img)??0)); } else setActiveImageIdx(idx); }}
                       aria-label={colourOptions.find(p => p.image === img || p.images?.includes(img))?.label ? `View ${colourOptions.find(p => p.image === img || p.images?.includes(img)).label}` : `View image ${idx + 1}`}
                     >
-                      <img src={optimizedImageUrl(img)} alt={`${activeProduct.name} ${idx + 1}`} />
+                      <img src={optimizedImageUrl(displayPhoto(activeProduct,img))} alt={`${activeProduct.name} ${idx + 1}`} />
                     </button>
                   ))}
                 </div>
@@ -1004,7 +1005,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
                             onClick={() => selectVariant(v)}
                           >
                             {v.image && (
-                              <img src={v.image} alt={v.name} className="pz-variant-img" />
+                              <img src={displayPhoto(v,v.image,true)} alt={v.name} className="pz-variant-img" />
                             )}
                             <div className="pz-variant-info">
                               <span className="pz-variant-name">{v.name}</span>

@@ -38,7 +38,8 @@ import {
 } from './_product-availability.js';
 
 const PAGE_SIZE = 1000;
-const withSarongiAvailability=async(products,client)=>readShowroomPolicies(await attachCatalogueColourControls(await baseSarongiAvailability(products,client),()=>createStockClient({legacyServiceRole:true}),'website'),()=>createStockClient({legacyServiceRole:true}));
+import {attachDisplayPhotos} from '../lib/display-photos.mjs';
+const withSarongiAvailability=async(products,client)=>attachDisplayPhotos(await readShowroomPolicies(await attachCatalogueColourControls(await baseSarongiAvailability(products,client),()=>createStockClient({legacyServiceRole:true}),'website'),()=>createStockClient({legacyServiceRole:true})),()=>createStockClient({legacyServiceRole:true}),'website');
 const TAXONOMY_FILE = 'taxonomy/categories.json';
 const BUNDLED_PATH = join(process.cwd(), 'src/data/categories.json');
 const MOVE_GALLERIES_ENABLED = instoreMoveGalleriesEnabled(process.env);

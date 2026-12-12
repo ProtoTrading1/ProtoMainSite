@@ -23,9 +23,10 @@ import { basketLineKey, basketLineQuantityLimit, basketProductQuantity, newBaske
 
 const MIN_ORDER = 1000;
 
+import {displayPhoto} from '../../lib/display-photos.mjs';
 function BasketThumbnail({ product }) {
   const [failed, setFailed] = useState(false);
-  const src = optimizedImageUrl(product.image);
+  const src = optimizedImageUrl(displayPhoto(product,product.image,!product.selectedColourLabel));
   return (
     <div className="drawer-thumb">
       {src && !failed ? (
