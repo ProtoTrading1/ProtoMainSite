@@ -1,3 +1,4 @@
+import {attachDisplayPhotos} from '../lib/display-photos.mjs';
 import {attachInstoreSecondaryGalleries} from '../lib/instore-secondary-galleries.mjs';
 import {visibleInstoreSupplierProducts} from './_supplier-customer-visibility.js';
 import {attachArchivePublicationGalleries} from '../lib/archive-publication-galleries.mjs';
@@ -479,7 +480,7 @@ return async function handler(req, res) {
     const client = getClient();
     const sendInstoreResponse=async(response,body,maintenance,options)=>{
       const products=Array.isArray(body.products)?body.products:[],catalogue=Array.isArray(body.catalogue)?body.catalogue:[];
-      const enriched=await attachCatalogueColourControls([...products,...catalogue],client,'instore');
+      const enriched=await attachDisplayPhotos(await attachCatalogueColourControls([...products,...catalogue],client,'instore'),client,'instore');
       return baseSendInstoreResponse(response,{...body,...(body.products?{products:enriched.slice(0,products.length)}:{}),...(body.catalogue?{catalogue:enriched.slice(products.length)}:{})},maintenance,options);
     };
     const generationOnly=req.query?.content==='generation';

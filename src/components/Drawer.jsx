@@ -23,13 +23,15 @@ import { basketLineKey, basketLineQuantityLimit, basketProductQuantity, newBaske
 
 const MIN_ORDER = 1000;
 
+import {isTurtleBracelet} from '../../lib/kbra2013-colours.mjs';
+import {displayPhoto} from '../../lib/display-photos.mjs';
 function BasketThumbnail({ product }) {
-  const [failed, setFailed] = useState(false);
-  const src = optimizedImageUrl(product.image);
+  const [failedSrc, setFailedSrc] = useState(null);
+  const src = optimizedImageUrl(displayPhoto(product,product.image,!product.selectedColourLabel && !isTurtleBracelet(product)));
   return (
     <div className="drawer-thumb">
-      {src && !failed ? (
-        <img src={src} alt={product.name} loading="lazy" decoding="async" onError={() => setFailed(true)} />
+      {src && failedSrc !== src ? (
+        <img src={src} alt={product.name} loading="lazy" decoding="async" onError={() => setFailedSrc(src)} />
       ) : (
         <span role="img" aria-label={`${product.name}: image unavailable`}>
           <Package size={22} aria-hidden="true" />
