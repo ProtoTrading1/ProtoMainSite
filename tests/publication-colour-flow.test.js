@@ -56,3 +56,36 @@ test('wrong main/foreign URLs/unrelated receipt never attach or accept a browser
     assert.deepEqual(await attachArchivePublicationGalleries([base],bad,'website'),[base]);
   }
 });
+
+test('32-0363 retains the seven verified neon pad choices on one shared code',()=>{
+  const sku='32-0363';
+  const urls=[
+  "https://admin.proto.co.za/api/archive-publication-image/1057aecc77a7c2693a3c4f54dbdcc51ed3b2577b37ce8a52c91a129a0194f264/f65d1c1e-46c0-438d-897b-c5add3d71e47/850087e15306aa871568fe688860b5ff624527da3bfa5a29575016db0993be58.png",
+  "https://admin.proto.co.za/api/archive-publication-image/1057aecc77a7c2693a3c4f54dbdcc51ed3b2577b37ce8a52c91a129a0194f264/5762a04a-f71a-4eab-934e-5b121204582a/771c86102e2aabdf5732e9316c1d14e3b6d048b077f660270ec038e777bc3224.png",
+  "https://admin.proto.co.za/api/archive-publication-image/1057aecc77a7c2693a3c4f54dbdcc51ed3b2577b37ce8a52c91a129a0194f264/53f0eeea-809c-4fe9-b2fe-34e482bb4452/31b52c8d8f35b2f93d301d39d9300f452997148dbb134d1dd11ee6bd2c782650.png",
+  "https://admin.proto.co.za/api/archive-publication-image/1057aecc77a7c2693a3c4f54dbdcc51ed3b2577b37ce8a52c91a129a0194f264/1f939eda-88f1-47e1-b0d2-d7153260fc96/5c38b20852a0580b6431616b9257f92d6ebbcac5e0046df983abac829735fb41.png",
+  "https://admin.proto.co.za/api/archive-publication-image/1057aecc77a7c2693a3c4f54dbdcc51ed3b2577b37ce8a52c91a129a0194f264/94107d19-ba22-4b9a-8313-d37a4647be01/5d2733f05ee7222e2fb07ddceb232e314e9637fc1df84dd82e4c6cac5dc46a01.png",
+  "https://admin.proto.co.za/api/archive-publication-image/1057aecc77a7c2693a3c4f54dbdcc51ed3b2577b37ce8a52c91a129a0194f264/552366ce-809c-4495-8068-6c3dfe328116/4ce7d8fe04933d465b27d483fd0eda7a776bb34893310de15409fa771c3df542.png",
+  "https://admin.proto.co.za/api/archive-publication-image/1057aecc77a7c2693a3c4f54dbdcc51ed3b2577b37ce8a52c91a129a0194f264/fc728c3a-f9d9-4028-8606-31f9a7fdd234/212ec0f20d40e0b4f81415ebf9b75d9cbc9dfe709902259cf08464dd18b92a20.png"
+];
+  const labels=[
+  "BSC-057 | 32-0363-22 | Blue NEON 76x76mm  Stick'N Pads",
+  "BSC-058 | 32-0363-28 | Lemon NEON 76x76mm  Stick'N Pads",
+  "BSC-059 | 32-0363-26 | Lime NEON 76x76mm  Stick'N Pads  - 21167",
+  "BSC-060 | 32-0363-25 | Magenta NEON 76x76mm  Stick'N Pads",
+  "BSC-061 | 32-0363-29 | Orange NEON 76x76mm  Stick'N Pads",
+  "BSC-062 | 32-0363-38 | Pink NEON 76x76mm  Stick'N Pads",
+  "BSC-063 | 32-0363-21 | Purple NEON 76x76mm  Stick'N Pads"
+];
+  const g=publicationColourGallery(sku,urls[0],urls,labels);
+  const product={...base,sku,id:sku,code:sku,image:urls[0],images:urls,publicationColourGallery:g};
+  const names=['Blue','Lemon','Lime','Magenta','Orange','Pink','Purple'];
+  assert.deepEqual(reviewedColourOptions(product).map(o=>o.label),names);
+  for(const [i,name] of names.entries()){
+    const choice=withReviewedColourPhoto(product,name);
+    assert.equal(choice.image,urls[i]);
+    assert.equal(choice.sku,sku);
+  }
+  assert.equal(publicationColourGallery('OTHER',urls[1],urls.slice(1,4),labels.slice(1,4)),null);
+  assert.equal(publicationColourGallery(sku,images[0],images.slice(0,3),labels.slice(1,4)),null);
+});
