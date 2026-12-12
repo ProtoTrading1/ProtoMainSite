@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { normalizeItemPreference } from '../lib/item-preference.mjs';
+import { itemPreferenceFields } from '../lib/item-preference.mjs';
 import { normaliseStockQty, normaliseUnitPrice } from '../lib/order-stock-guard.mjs';
 
 export class OrderReplayError extends Error {
@@ -29,12 +29,14 @@ export function checkoutRequestHash({ items, deliveryMethod, customerNotes, prom
       if (!Number.isSafeInteger(qty) || qty < 1 || qty > 100000) {
         throw new OrderReplayError('Invalid order quantity.', 'INVALID_ORDER_ITEMS', 400);
       }
+      const { preference = '', preferenceId } = itemPreferenceFields(item);
       return {
         sku: clean(product.sku || product.id).toUpperCase(),
         barcode: clean(product.code || product.barcode),
         instore: product.isExtendedRange === true,
         qty,
-        preference: normalizeItemPreference(item?.preference),
+        preference,
+        ...(preferenceId ? { preferenceId } : {}),
         snapshot: {
           unitPrice: normaliseUnitPrice(product.checkoutSnapshot?.unitPrice),
           stockQty: normaliseStockQty(product.checkoutSnapshot?.stockQty),

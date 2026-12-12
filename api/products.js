@@ -9,6 +9,7 @@ import { reviewedFrameStockImages } from '../lib/sarongi-instore-gallery.mjs';
 import { withSarongiAvailability as baseSarongiAvailability } from './_sarongi-supplier-availability.js';
 import {readShowroomPolicies} from '../lib/showroom-listing-policy.mjs';
 import {attachCatalogueColourControls} from '../lib/catalogue-colour-controls.mjs';
+import {attachCatalogueSharedGalleries} from '../lib/reviewed-publication-colours.mjs';
 import { applyFloralLiveStock, FLORAL_REFRESH_MS } from '../lib/floral-live-stock.mjs';
 import {attachArchivePublicationGalleries} from '../lib/archive-publication-galleries.mjs';
 import {attachInstoreMoveGalleries, instoreMoveGalleriesEnabled} from '../lib/instore-move-galleries.mjs';
@@ -39,7 +40,7 @@ import {
 
 const PAGE_SIZE = 1000;
 import {attachDisplayPhotos} from '../lib/display-photos.mjs';
-const withSarongiAvailability=async(products,client)=>attachDisplayPhotos(await readShowroomPolicies(await attachCatalogueColourControls(await baseSarongiAvailability(products,client),()=>createStockClient({legacyServiceRole:true}),'website'),()=>createStockClient({legacyServiceRole:true})),()=>createStockClient({legacyServiceRole:true}),'website');
+const withSarongiAvailability=async(products,client)=>attachDisplayPhotos(await readShowroomPolicies(await attachCatalogueSharedGalleries(await attachCatalogueColourControls(await baseSarongiAvailability(products,client),()=>createStockClient({legacyServiceRole:true}),'website'),()=>createStockClient({legacyServiceRole:true}),'website'),()=>createStockClient({legacyServiceRole:true})),()=>createStockClient({legacyServiceRole:true}),'website');
 const TAXONOMY_FILE = 'taxonomy/categories.json';
 const BUNDLED_PATH = join(process.cwd(), 'src/data/categories.json');
 const MOVE_GALLERIES_ENABLED = instoreMoveGalleriesEnabled(process.env);

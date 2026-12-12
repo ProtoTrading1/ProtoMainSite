@@ -468,8 +468,8 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
   const braceletColour=braceletOptions.find(o=>o.label===requestedBracelet)?.label||braceletOptions[0]?.label||'';
 
   const colourChoice=observedSourceProduct.colourControls?.some(c=>c.unavailable)
-    ? reviewedColourOptions(withReviewedPlateGallery(observedSourceProduct)).find(o=>o.label===requestedChoice&&!o.unavailable)?.label||''
-    : requestedChoice;
+    ? reviewedColourOptions(withReviewedPlateGallery(observedSourceProduct)).find(o=>(o.label===requestedChoice||o.aliases?.includes(requestedChoice))&&!o.unavailable)?.label||''
+    : reviewedColourOptions(withReviewedPlateGallery(observedSourceProduct)).find(o=>(o.label===requestedChoice||o.aliases?.includes(requestedChoice))&&!o.unavailable)?.label||requestedChoice;
   const p=withReviewedColourPhoto(withTurtleBraceletPhoto(withReviewedPlateGallery(withPositillObservation(observedSourceProduct,unitObservation)), braceletColour),colourChoice);
   return {product:isTurtleBracelet(p)?selectedColourDetails(p,braceletColour):p,braceletOptions,braceletColour,colourChoice};
   },[observedSourceProduct,unitObservation,requestedBracelet,requestedChoice]);
@@ -647,7 +647,10 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
   const preferenceSlot = requiresNote && <InstoreNote value={note} onChange={setNote} excess={excess} />;
   const addSelection = point => {
     if (missingNote) return false;
-    const accepted = addToCart(activeProduct, qty, point, requiresNote ? preference : choice);
+    const selectedOption=selectedColour&&product.publicationColourGallery
+      ?{label:selectedColour.label,id:selectedColour.id}:null;
+    const accepted = addToCart(activeProduct, qty, point, requiresNote
+      ?(selectedOption?{label:preference,id:selectedOption.id}:preference):(selectedOption||choice));
     if (requiresNote && accepted !== false) setNote('');
     return accepted;
   };
@@ -794,7 +797,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
           <div className="pc-image-frame">
             <ProductImage
               className="pc-product-img"
-              src={visiblePhoto(product,product.localImage || product.image,!selectedColour && !isBracelet)}
+              src={visiblePhoto(product,product.localImage || product.image,!selectedColour && !isBracelet&&!product.sharedGalleryMainPromoted)}
               alt={product.name}
               priority={priority}
               imageStatus={product.imageStatus}
@@ -955,7 +958,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
                 <ProductImage
                   className="pz-main-image-img"
                   variant="modal"
-                  src={optimizedImageUrl(visiblePhoto(activeProduct,galleryImages ? galleryImages[visibleIndex] : (activeProduct.localImage || activeProduct.image),!selectedColour && !isBracelet && visibleIndex===0))}
+                  src={optimizedImageUrl(visiblePhoto(activeProduct,galleryImages ? galleryImages[visibleIndex] : (activeProduct.localImage || activeProduct.image),!selectedColour && !isBracelet&&!activeProduct.sharedGalleryMainPromoted && visibleIndex===0))}
                   alt={activeProduct.name}
                   imageStatus={activeProduct.imageStatus}
                 />
@@ -970,7 +973,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
                       onClick={(e) => { e.stopPropagation(); const option = colourOptions.find(p => p.image === img || p.images?.includes(img)); if (option) { setColourChoice(option.label); setActiveImageIdx(0); } else if (colourOptions.length) { setColourChoice(''); setActiveImageIdx(Math.max(0,sourceProduct.images?.filter(shown).indexOf(img)??0)); } else setActiveImageIdx(idx); }}
                       aria-label={colourOptions.find(p => p.image === img || p.images?.includes(img))?.label ? `View ${colourOptions.find(p => p.image === img || p.images?.includes(img)).label}` : `View image ${idx + 1}`}
                     >
-                      <img src={optimizedImageUrl(visiblePhoto(activeProduct,img,!selectedColour && !isBracelet && idx===0))} alt={`${activeProduct.name} ${idx + 1}`} />
+                      <img src={optimizedImageUrl(visiblePhoto(activeProduct,img,!selectedColour && !isBracelet&&!activeProduct.sharedGalleryMainPromoted && idx===0))} alt={`${activeProduct.name} ${idx + 1}`} />
                     </button>
                   ))}
                 </div>
