@@ -114,7 +114,8 @@ return async function handler(req, res) {
   const websiteSkuRaw = req.query.website_sku;
   const websiteSku = typeof websiteSkuRaw === 'string' ? websiteSkuRaw.trim().toUpperCase() : '';
   // Website aliases can contain punctuation that is not a source-code grammar.
-  // They use the escaped equality builder, never an interpolated .or filter.
+  // Bind a case-insensitive literal, escaping LIKE wildcards. More than one
+  // case-equivalent row is rejected below; aliases never enter an OR filter.
   if (websiteSkuRaw !== undefined && (typeof websiteSkuRaw !== 'string' || !websiteSku
     || websiteSku.length > 128 || hasControl(websiteSkuRaw))) {
     return res.status(400).json({error:'Invalid website product identity'});
@@ -161,7 +162,7 @@ return async function handler(req, res) {
       websiteSku ? supabase
         .from('website_stock')
         .select('sku, barcode, stock_qty, available_stock, keep_live_when_oos, to_order, image_url_one, units_of_issue')
-        .eq('sku', websiteSku).limit(2) : supabase
+        .ilike('sku', websiteSku.replace(/[\\%_]/g, '\\$&')).limit(2) : supabase
         .from('website_stock')
         .select('sku, barcode, stock_qty, available_stock, keep_live_when_oos, to_order, image_url_one, units_of_issue')
         .or(`barcode.eq.${sku},sku.eq.${sku}`)

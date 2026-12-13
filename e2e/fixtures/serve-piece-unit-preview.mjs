@@ -7,8 +7,8 @@ const port=Number(process.env.PIECE_PREVIEW_PORT||5408),origin=`http://127.0.0.1
 if(!Number.isInteger(port)||port<1024||port>65535)throw Error('Invalid local preview port');
 process.env.VITE_SUPABASE_URL=origin+'/mock-supabase';process.env.VITE_SUPABASE_ANON_KEY='local-preview-not-a-credential';
 let units='5PC';
-const rows=['BLK','YEL'].map(colour=>({sku:`${code}-${colour}`,barcode:code,title:`Five piece set ${colour}`,price:119,units_of_issue:'5PCS',min_order_qty:1,stock_qty:22,available_stock:22,image_url_one:`/__fixture/${colour}.svg`}));
-const db={from(){const q={select(){return q;},eq(field,value){q.value=value;return q;},limit(){return Promise.resolve({data:rows.filter(row=>row.sku===q.value)});}};return q;},async rpc(){return {data:[]};}};
+const rows=['BLK','YEL'].map(colour=>({sku:`${code}-${colour==='YEL'?'Yel':colour}`,barcode:code,title:`Five piece set ${colour}`,price:119,units_of_issue:'5PCS',min_order_qty:1,stock_qty:22,available_stock:22,image_url_one:`/__fixture/${colour}.svg`}));
+const db={from(){const q={select(){return q;},eq(field,value){q.value=value;q.insensitive=false;return q;},ilike(field,value){q.value=value;q.insensitive=true;return q;},limit(){return Promise.resolve({data:rows.filter(row=>q.insensitive?row.sku.toUpperCase()===q.value.toUpperCase():row.sku===q.value)});}};return q;},async rpc(){return {data:[]};}};
 const stock=createStockHandler({authenticate:async()=>({id:'synthetic'}),approve:async()=>true,getClient:()=>db,readStock:async()=>new Map([[code,validateShowroomStockObservation(code,{CODE:code,ONHAND:22,BOOKED:0,UNITS:units,DESCR:'SYNTHETIC FIVE PIECE SET'})]])});
 const server=await createServer({server:{host:'127.0.0.1',port,strictPort:true,hmr:false},plugins:[{name:'piece-unit-isolation',configureServer(server){server.middlewares.use(async(req,res,next)=>{
  const url=new URL(req.url,origin);if(req.headers.host!==`127.0.0.1:${port}`||req.headers.origin&&req.headers.origin!==origin){res.statusCode=403;return res.end();}
