@@ -38,5 +38,10 @@
     "sku": "32-0363",
     "image": "https://admin.proto.co.za/api/archive-publication-image/1057aecc77a7c2693a3c4f54dbdcc51ed3b2577b37ce8a52c91a129a0194f264/1f939eda-88f1-47e1-b0d2-d7153260fc96/5c38b20852a0580b6431616b9257f92d6ebbcac5e0046df983abac829735fb41.png",
     "label": "Magenta"
+  },
+  {
+    "sku": "20-3537",
+    "image": "https://admin.proto.co.za/api/archive-publication-image/806b56cb9efcac67af4769c00513b842c1bb74d797fba66dbf7506df06fe4592/100e2689-3f31-44c5-a156-878adc7a71e4/b3c99436e6a02591d49b16c92abd82e2994672647e3818df027b72e16ee711fb.png",
+    "label": "Clear"
   }
 ]
