@@ -36,7 +36,7 @@ function trail(nodes, id, path = []) {
 
 test('shared Motarro folders module is still the Proto_Admin copy', async () => {
   const src = await readSource('lib/mottaro-folders.mjs');
-  assert.equal(createHash('sha256').update(src).digest('hex').slice(0, 16), MOTTARO_FOLDERS_SHARED_HASH,
+  assert.equal(createHash('sha256').update(src.replace(/\r\n/g, '\n')).digest('hex').slice(0, 16), MOTTARO_FOLDERS_SHARED_HASH,
     'edit Proto_Admin/lib/mottaro-folders.mjs and this copy together, then update every pinned hash');
 });
 
