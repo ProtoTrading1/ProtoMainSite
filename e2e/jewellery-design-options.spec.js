@@ -10,6 +10,7 @@ const product={id:gallery.sku,sku:gallery.sku,code:gallery.sku,barcode:gallery.s
   publicationColourGallery:publicationColourGallery(gallery.sku,images[0],images,labels)};
 
 test('eight reviewed designs switch photos and retain distinct basket preferences after reload',async({page,context},testInfo)=>{
+  test.setTimeout(60_000);
   const safety=await installAccessibilityServices(context,{products:[product]});
   // These are isolated display fixtures. Never fetch the production image or
   // call a live account, stock, upload or order service from a browser test.
@@ -35,6 +36,17 @@ test('eight reviewed designs switch photos and retain distinct basket preference
   await page.screenshot({path:testInfo.outputPath('eight-distinct-designs.png')});
   await page.reload();
   await expect(page.locator('.product-card').first()).toBeVisible();
-  expect(writes.filter(w=>w.mode==='save').at(-1).items.map(line=>line.preference)).toEqual(labels);
+  await page.getByRole('dialog').getByRole('button',{name:'Close',exact:true}).click();
+  await page.getByRole('button',{name:/^(Open cart\. 8 items|Cart 8$)/}).click();
+  const restored=page.locator('.drawer-line');
+  await expect(restored).toHaveCount(8);
+  for(const [i,label]of labels.entries()){
+    const row=restored.filter({has:page.getByRole('button',{name:`Remove ${product.name} (${label}) from cart`,exact:true})});
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText(`Preferred colour/design: ${label} (subject to availability)`);
+    await expect(row.locator('img')).toHaveAttribute('src',images[i]);
+    await expect(row).toContainText('JB00834');
+    await expect(row.locator('.drawer-line-footer strong')).toHaveText('R285.00');
+  }
   expect(safety.blockedRequests).toEqual([]);
 });
