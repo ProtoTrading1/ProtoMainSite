@@ -1,0 +1,2 @@
+# This module has an existing cross-repository raw-byte integrity contract.
+lib/mottaro-folders.mjs text eol=lf
