@@ -69,7 +69,8 @@ for (const [file, hash] of [
   ['lib/834-order.mjs', '043ceddb6baa176337096a8510b7ba4c46d6466409889103e253ff5c87934f39'],
   ['lib/834-reviewed-views.json', '6b8a9aa38341bf2bfaae60b5b5d14bdf2faee7115e9bc42917333f9eadcf203a'],
   ['api/_cat07-family.js', '78f64e96bdcea77212ac08465ee00c321bdffe53146622d20b3b097dad9dcb1d'],
-  ['api/stock.js', 'fc91202cb00a5ba59be27944d7e5bf4f26eddb77b48c75b8edd47448a38ac1ce'],
+  // Bound case-insensitive alias lookup re-reviewed for PR #375; other source pins unchanged.
+  ['api/stock.js', 'e64f79f1aa11474749d9dfa20235911cf69b4bb317c61f193b57503d53627c55'],
   ['api/extended-range.js', 'f253ca45a98d4b67a7743b33f06fe85ad4f5c2ec9daf7b25cac807a444b16402'],
   ['lib/display-photos.mjs', 'd51c1e07f0edce8c7865d36ed64a63299dceea0a915cc2fe228136bf88709f9f'],
   ['lib/instore-secondary-galleries.mjs', 'f09793970e317e7120175f18275b7205904a14924c63fa5e568bc449cb041995'],

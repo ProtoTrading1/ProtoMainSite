@@ -18,6 +18,7 @@ test.afterAll(()=>{child?.kill();});
 test('both5PCS aliases verify22 through actual stock handler;50PC mismatch stays unavailable',async({page})=>{
  await page.route('**/*',route=>new URL(route.request().url()).hostname==='127.0.0.1'?route.continue():route.abort());
  await page.goto(origin+'/e2e/fixtures/piece-unit-stock.html');const cards=page.locator('.product-card');await expect(cards).toHaveCount(2);
+ await expect(cards.filter({hasText:'SKU: 17BFTGC-Yel'})).toHaveCount(1);
  for(const card of await cards.all()){await expect(card).toContainText('22');await expect(card).toContainText('119');await expect(card).toContainText(/5pcs/i);await card.hover();await expect(card.getByRole('button',{name:'Add to Cart',exact:true})).toBeEnabled();}
  await page.getByRole('button',{name:'Switch to mismatched50PC'}).click();
  await expect(cards).toHaveCount(2);
