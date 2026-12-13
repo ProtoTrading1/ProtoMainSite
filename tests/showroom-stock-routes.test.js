@@ -9,7 +9,7 @@ const image='https://images.example.test/unchanged-main.jpg';
 const balloon={sku:code,barcode:code,title:'Christmas balloons',price:27.5,image_url_one:image,
  units_of_issue:'PACK 12',min_order_qty:1,available_stock:96,stock_qty:96,to_order:false};
 function client(rows,incoming=[]){return {from(table){assert.equal(table,'website_stock');const q={
- select(){return q;},or(){return q;},eq(){return q;},limit(){return Promise.resolve({data:rows});},
+ select(){return q;},or(){return q;},eq(){return q;},ilike(){return q;},limit(){return Promise.resolve({data:rows});},
  in(field,values){return Promise.resolve({data:rows.filter(row=>values.includes(row[field]))});}};return q;},
  async rpc(name){if(name==='website_showroom_listing_policy_v1')return {data:[]};assert.equal(name,'get_website_product_availability');return {data:incoming};}};}
 const source=(qty,units='PKT,12')=>validateShowroomStockObservation(code,{CODE:code,ONHAND:qty,BOOKED:0,UNITS:units});
@@ -42,11 +42,11 @@ test('authentication and approval precede any Positill read',async()=>{
   assert.equal(reads,0);
  }
 });
-test('punctuated website aliases use escaped exact equality and bind their actual source barcode',async()=>{
+test('punctuated website aliases use a bound literal and bind their actual source barcode',async()=>{
  for(const alias of ['0005-BLK.1','0022-BLK-25,5','048 (401)']){
   const row={...balloon,sku:alias};let equality,sourceReads=0;
   const db=client([row]);const original=db.from;
-  db.from=table=>{const query=original(table);query.or=()=>{throw Error('Website alias must not enter an or filter');};query.eq=(field,value)=>{equality=[field,value];return query;};return query;};
+  db.from=table=>{const query=original(table);query.or=()=>{throw Error('Website alias must not enter an or filter');};query.ilike=(field,value)=>{equality=[field,value];return query;};return query;};
   const res=response();await createStockHandler({authenticate:async()=>({}),approve:async()=>true,getClient:()=>db,
    readStock:async codes=>{sourceReads++;assert.deepEqual(codes,[code]);return new Map([[code,source(68)]]);}})(
     {method:'GET',query:{sku:code,website_sku:alias}},res);

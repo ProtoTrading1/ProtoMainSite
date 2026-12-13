@@ -10,7 +10,7 @@ import {stockUnitComparisonKey} from '../lib/stock-unit-comparison.mjs';
 import {readFileSync} from 'node:fs';
 const code='17BFTGC';
 const rows=['BLK','YEL'].map(colour=>({sku:`${code}-${colour}`,barcode:code,title:`Five piece set ${colour}`,price:119,units_of_issue:'5PCS',min_order_qty:1,stock_qty:22,available_stock:22,to_order:false,image_url_one:`https://images.example.test/${colour}.jpg`}));
-function db(values=rows){return {from(table){assert.equal(table,'website_stock');const q={select(){return q;},or(){return q;},eq(){return q;},limit(){return Promise.resolve({data:values});},in(key,ids){return Promise.resolve({data:values.filter(row=>ids.includes(row[key]))});}};return q;},async rpc(){return {data:[]};}};}
+function db(values=rows){return {from(table){assert.equal(table,'website_stock');const q={select(){return q;},or(){return q;},eq(){return q;},ilike(){return q;},limit(){return Promise.resolve({data:values});},in(key,ids){return Promise.resolve({data:values.filter(row=>ids.includes(row[key]))});}};return q;},async rpc(){return {data:[]};}};}
 const raw=(units='5PC')=>({CODE:code,ONHAND:22,BOOKED:0,UNITS:units,DESCR:'FIVE PIECE SET'});
 const proof=(units='5PC')=>validateShowroomStockObservation(code,raw(units));
 const products=(values=rows)=>values.map(row=>adapt(row,[]));
