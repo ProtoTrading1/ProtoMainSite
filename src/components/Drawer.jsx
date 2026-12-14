@@ -436,7 +436,7 @@ export default function Drawer({
             <BasketThumbnail key={item.product.image || ''} product={item.product} />
             <div className="drawer-line-body">
               <h3>{item.product.name}</h3>
-              {item.preference && <span style={{ overflowWrap: 'anywhere' }}>Preferred colour/design: {item.preference} (subject to availability)</span>}
+              {item.preference && <span style={{ overflowWrap: 'anywhere' }}>{/sachet|fragrance|perfume/i.test(item.product.name) ? 'Preferred fragrance' : 'Preferred colour/design'}: {item.preference} (subject to availability)</span>}
               <span>{item.product.code}</span>
               <span>Sold as: {productSellingUnit(item.product).label}</span>
               {Number(item.product.minQty) > 1 && (

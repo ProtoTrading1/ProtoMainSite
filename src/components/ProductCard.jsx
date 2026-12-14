@@ -516,9 +516,9 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
   const [activeImageIdx, setActiveImageIdx] = useState(null);
   const reviewedColourSelector = hasChoices && (soldOut?soldMessage:
     <fieldset className="pc-colour-options">
-      <legend>Choose a colour or design</legend>
-      <p>Colour preference is subject to availability. All options share one stock balance.</p>
-      <div className="pc-colour-options-list" role="group" aria-label="Colour or design options">
+      <legend>{/sachet|fragrance|perfume/i.test(product.name) ? 'Choose a fragrance' : 'Choose a colour or design'}</legend>
+      <p>Your choice is subject to availability. All options share one stock balance.</p>
+      <div className="pc-colour-options-list" role="group" aria-label={/sachet|fragrance|perfume/i.test(product.name) ? "Fragrance options" : "Colour or design options"}>
         {colourOptions.map(option => <button type="button" key={option.label}
           aria-pressed={selectedColour?.label === option.label}
           className={`pc-colour-option${selectedColour?.label === option.label ? ' pc-colour-option--selected' : ''}`}

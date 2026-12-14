@@ -24,7 +24,7 @@ function CheckoutLine({ item, toOrder = false, cartItems = [] }) {
         </div>
         <span>{item.product.code} · Qty {item.qty} × {productSellingUnit(item.product).label}</span>
         {shortage.isOverOrder && <span role="note">{shortage.availableStock} in stock; requested quantity exceeds stock by {shortage.shortfall}. You can send this request. Proto will confirm availability before invoicing.</span>}
-        {item.preference && <span style={{ overflowWrap: 'anywhere' }}>Preferred colour/design: {item.preference} (subject to availability)</span>}
+        {item.preference && <span style={{ overflowWrap: 'anywhere' }}>{/sachet|fragrance|perfume/i.test(item.product.name) ? 'Preferred fragrance' : 'Preferred colour/design'}: {item.preference} (subject to availability)</span>}
         {Number(item.product.minQty) > 1
           ? <span>Minimum order: {item.product.minQty} × {productSellingUnit(item.product).label}</span>
           : null}
