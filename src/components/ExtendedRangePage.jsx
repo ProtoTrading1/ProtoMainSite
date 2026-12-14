@@ -1,3 +1,4 @@
+import { requiresInstoreNote } from '../lib/instoreNote';
 import InstoreNote from './InstoreNote';
 import { trackShoppingEvent, trackShoppingSearch, trackShoppingProduct, clearShoppingSearch, activeShoppingSearch, trackCatalogueVisit } from '../lib/shoppingAnalytics';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -29,8 +30,8 @@ export function InstoreResultCard({ product, priority = false, addToCart, cartQt
       <p className="instore-result-code">{code || 'INSTORE PRODUCT'}</p><h3>{name}</h3>
       <p className="instore-result-price">{money(product?.price)}</p>
       {!previewOpen && <InstoreSearchStock product={product} />}
-      <InstoreNote value={preference} onChange={setPreference} />
-      <p className="instore-result-note">Open the product photo to check stock and add this item with your note.</p>
+      <InstoreNote required={requiresInstoreNote(product)} value={preference} onChange={setPreference} />
+      <p className="instore-result-note">Open the product photo to check stock and add this item.</p>
     </div>
     {previewOpen && <div style={{ position: 'fixed', left: '-9999px', top: '-9999px' }}><ProductCard product={product} addToCart={addToCart} cartQty={cartQty} instoreNote={preference} onInstoreNote={setPreference} initialZoomOpen={true} onZoomClose={() => setPreviewOpen(false)} /></div>}
   </article>;

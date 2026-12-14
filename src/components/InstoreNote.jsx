@@ -3,21 +3,21 @@ import { Check, PencilLine } from 'lucide-react';
 import { MAX_ITEM_PREFERENCE_LENGTH } from '../../lib/item-preference.mjs';
 import { instoreNoteState } from '../lib/instoreNote';
 
-export default function InstoreNote({ value, onChange, excess = 0, inputRef }) {
+export default function InstoreNote({ value, onChange, required, excess = 0, inputRef }) {
   const id = useId();
   const ready = !excess && Boolean(instoreNoteState(value).preference);
-  const label = ready ? 'Note entered' : excess ? 'Shorten your note' : 'Note required to add this item';
+  const label = ready ? 'Note entered' : excess ? 'Shorten your note' : required ? 'Note required to add this item' : 'Notes (optional)';
   const Icon = ready ? Check : PencilLine;
   return (
-    <div className="instore-preference instore-preference--in-card" data-ready={ready}>
+    <div className="instore-preference instore-preference--in-card" data-ready={ready} data-required={required}>
       <label htmlFor={id}>
         <Icon size={16} aria-hidden="true" />
         {label}
       </label>
       <span id={id + '-hint'}>
-        Tell us your preferred colour or design. No preference? Type <strong>“Any colour”</strong>.
+        {required ? <>Tell us your preferred colour or design. No preference? Type <strong>“Any colour”</strong>.</> : 'Add a colour, design or packing request if needed.'}
       </span>
-      <textarea id={id} ref={inputRef} required value={value} onChange={event => onChange(event.target.value)}
+      <textarea id={id} ref={inputRef} required={required} value={value} onChange={event => onChange(event.target.value)}
         maxLength={MAX_ITEM_PREFERENCE_LENGTH} rows={2} aria-invalid={excess > 0 || undefined}
         aria-label={label + ' — Preferred colour/design or notes'}
         aria-describedby={id + '-hint' + (excess ? ' ' + id + '-error' : '')}

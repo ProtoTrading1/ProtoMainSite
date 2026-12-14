@@ -83,7 +83,11 @@ test('Main In-store result checks the exact live SKU and never promises the inde
   await card.getByRole('button', { name: 'View BRACELET W/CHARMS' }).click();
   const modal = page.locator('.pz-modal');
   await expect(modal).toContainText('In stock: 6');
-  await expect(modal.getByRole('button', { name: 'Add 1 to order' })).toBeDisabled();
+  await expect(modal.getByText('Notes (optional)')).toBeVisible();
+  await expect(modal.locator('textarea')).not.toHaveAttribute('required', '');
+  await expect(modal.getByRole('button', { name: 'Add 1 to order' })).toBeEnabled();
+  await modal.getByRole('button', { name: 'Add 1 to order' }).click();
+  await expect(modal.getByRole('button', { name: /Added 1/ })).toBeVisible();
   observation = { sku, qty: 0, availability: { state: 'out_of_stock', canOrder: false, label: 'Out of stock' } };
   await modal.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(status).toContainText('Out of stock');

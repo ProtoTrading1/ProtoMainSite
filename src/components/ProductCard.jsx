@@ -1,5 +1,5 @@
 import InstoreNote from './InstoreNote';
-import { instoreNoteState } from '../lib/instoreNote';
+import { instoreNoteState, requiresInstoreNote } from '../lib/instoreNote';
 import { isSarongiInstoreRequest, sarongiRequestAvailability, instoreQuantityLimit } from '../../lib/sarongi-instore-requests.mjs';
 import {customerProductDescription} from '../../lib/instore-website-content.mjs';
 import {excelStockConfirmed} from '../../lib/supplier-stock-confirmation.mjs';
@@ -649,12 +649,13 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
   const [localNote, setLocalNote] = useState('');
   const note = instoreNote ?? localNote;
   const setNote = onInstoreNote ?? setLocalNote;
-  const requiresNote = Boolean(activeProduct.isExtendedRange || sourceProduct.isExtendedRange || onInstoreNote);
+  const showNote = Boolean(activeProduct.isExtendedRange || sourceProduct.isExtendedRange || onInstoreNote);
   const choice = selectedColour?.label || (isBracelet ? braceletColour : undefined);
   const { preference, excess } = instoreNoteState(note, choice);
-  const missingNote = requiresNote && !preference;
+  const requiresNote = requiresInstoreNote(activeProduct) || requiresInstoreNote(sourceProduct);
+  const missingNote = showNote && (excess > 0 || (requiresNote && !preference));
   const modalNoteRef = useRef(null);
-  const preferenceSlot = requiresNote && <InstoreNote value={note} onChange={setNote} excess={excess} />;
+  const preferenceSlot = showNote && <InstoreNote required={requiresNote} value={note} onChange={setNote} excess={excess} />;
   const focusModalNote = () => {
     modalNoteRef.current?.focus({ preventScroll: true });
     modalNoteRef.current?.scrollIntoView({ block: 'center', inline: 'nearest' });
@@ -663,9 +664,9 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
     if (missingNote) return false;
     const selectedOption=selectedColour&&product.publicationColourGallery
       ?{label:selectedColour.label,id:selectedColour.id}:null;
-    const accepted = addToCart(activeProduct, qty, point, requiresNote
+    const accepted = addToCart(activeProduct, qty, point, showNote && preference
       ?(selectedOption?{label:preference,id:selectedOption.id}:preference):(selectedOption||choice));
-    if (requiresNote && accepted !== false) setNote('');
+    if (showNote && accepted !== false) setNote('');
     return accepted;
   };
 
@@ -1116,7 +1117,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
                     />}
                   </div>
                 )}
-                {requiresNote && <InstoreNote value={note} onChange={setNote} excess={excess} inputRef={modalNoteRef} />}
+                {showNote && <InstoreNote required={requiresNote} value={note} onChange={setNote} excess={excess} inputRef={modalNoteRef} />}
               </div>
 
               {/* Fixed buy bar */}

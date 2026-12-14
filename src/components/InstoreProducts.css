@@ -177,6 +177,11 @@
   outline-offset: 2px;
 }
 .instore-preference.instore-preference--in-card [role="alert"] { color: #92251a; }
+.instore-preference.instore-preference--in-card[data-required="false"][data-ready="false"] {
+  background: #f8fafc;
+  border-color: #d5dce5;
+  color: #354359;
+}
 .instore-note-jump {
   align-self: center;
   padding: 8px 10px;
