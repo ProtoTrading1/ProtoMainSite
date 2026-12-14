@@ -66,7 +66,7 @@ export function shouldPrefetchData(connection = globalThis.navigator?.connection
 }
 
 /** Warm browser cache for catalogue thumbnails (non-blocking). */
-export function preloadProductImages(urls, { limit = 60 } = {}) {
+export function preloadProductImages(urls, { limit = 60, priority = 'auto' } = {}) {
   if (typeof window === 'undefined' || !urls?.length || !shouldPrefetchData()) return;
   const seen = new Set();
   let count = 0;
@@ -78,6 +78,7 @@ export function preloadProductImages(urls, { limit = 60 } = {}) {
     count += 1;
     const img = new Image();
     img.decoding = 'async';
+    img.fetchPriority = priority;
     img.src = src;
   }
 }

@@ -1375,7 +1375,9 @@ export default function App({
         setCatalogProducts(pageData.products);
         setCatalogTotal(pageData.total);
         setCatalogResultQuery(searchQuery);
-        warmPageImages(pageData.products);
+        // Just Added cards load the first rows eagerly. Let native lazy loading
+        // schedule the rest instead of requesting an entire page at once.
+        if (activeCollection !== 'just-added') warmPageImages(pageData.products);
       } catch {
         // Never fall back to a public catalogue file: trade pricing and stock
         // are available only through the approved-customer API.

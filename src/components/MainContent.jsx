@@ -457,7 +457,7 @@ export default function MainContent({
                     cartQty={cartQtyForProduct(product, cartQtyMap)}
                     onCartQtyChange={onCartQtyChange}
                     special={specialForProduct(product, specialsMap)}
-                    priority={idx < 16}
+                    priority={idx < (activeCollection === 'just-added' ? 6 : 16)}
                     onSearchEngage={searchActive && onSearchProductClick ? () => onSearchProductClick(product, idx) : null}
                     onProductPreview={onProductPreview}
                   />

@@ -19,7 +19,9 @@ import {
 import { expandBarcodeSiblings, groupProductsByBarcode, spotlightChristmasPenCode } from './productGroups';
 import { getFeaturedProducts, invalidateFeaturedCache } from './featuredProducts';
 import { applySkuOrder, lookupSortOrder } from './taxonomy';
-import { preloadProductImages } from './imageUrl';
+import { preloadProductImages, shouldPrefetchData } from './imageUrl';
+import { displayPhoto } from '../../lib/display-photos.mjs';
+import { colourControlFor } from '../../lib/catalogue-colour-controls.mjs';
 import { authenticatedGetJson } from './authHeaders';
 
 export const DEFAULT_SORT = 'featured';
@@ -82,18 +84,23 @@ export function subscribeCatalogRefresh(fn) {
   return () => _refreshListeners.delete(fn);
 }
 
-function preloadCatalogImages(products, limit = 60) {
-  if (!products?.length) return;
-  const sorted = sortCatalogProducts(products, DEFAULT_SORT);
-  preloadProductImages(
-    sorted.slice(0, limit).map((p) => p.image || p.localImage),
-    { limit },
-  );
+// Featured has its own loading path. Use the authorised catalogue already
+// in memory to prepare only the first two rows of the next collection.
+function preloadArrivalImages(products) {
+  if (!products?.length || !shouldPrefetchData()) return;
+  const arrivals = sortNewArrivals(applyCollection(products, 'just-added'));
+  const cards = groupProductsByBarcode(arrivals).slice(0, 6);
+  const urls = cards.map(product => {
+    const image = product.localImage || product.image;
+    if (!image || product.imageStatus === 'hidden' || colourControlFor(product, image)?.unavailable) return '';
+    return displayPhoto(product, image, !product.sharedGalleryMainPromoted);
+  });
+  preloadProductImages(urls, { limit: 6, priority: 'low' });
 }
 
 /** Start catalogue fetch early (e.g. on login) so data is ready before App mounts. */
 export function prefetchCatalog() {
-  void getAllCached().then((products) => preloadCatalogImages(products)).catch(() => {});
+  void getAllCached().then(preloadArrivalImages).catch(() => {});
   // Category pages need the merchandising order as well as the product rows.
   // Start that independent request during portal boot instead of making the
   // customer's first department click wait for it.
