@@ -50,7 +50,7 @@ for (const scope of ['Main', 'Instore']) {
     const modal = page.locator('.pz-modal');
     await expect(modal).toContainText(blue.sku);
     if (scope === 'Instore') {
-      await expect(modal.getByRole('button', { name: 'Add 1 to order', exact: true })).toBeDisabled();
+      await expect(modal.getByRole('button', { name: 'Add 1 to order', exact: true })).toBeEnabled();
       await modal.getByRole('textbox', { name: /Preferred colour/ }).fill('Blue only');
     }
     await expect(modal.getByRole('button', { name: 'Add 1 to order', exact: true })).toBeEnabled();
@@ -59,11 +59,13 @@ for (const scope of ['Main', 'Instore']) {
     await modal.getByRole('button', { name: 'Close', exact: true }).click();
     await page.locator('[data-cart-trigger]').filter({ visible: true }).first().click();
     let basket = page.locator('.order-drawer').filter({ visible: true }).first();
+    if (scope === 'Instore') await expect(basket).toContainText('Blue only');
     await expect(basket).toContainText(blue.name);
     await expect(basket.getByText('Saved to account', { exact: true })).toBeVisible();
     await page.reload();
     await page.locator('[data-cart-trigger]').filter({ visible: true }).first().click();
     basket = page.locator('.order-drawer').filter({ visible: true }).first();
+    if (scope === 'Instore') await expect(basket).toContainText('Blue only');
     await expect(basket.getByRole('spinbutton', { name: new RegExp(`Quantity for ${blue.sku}`) })).toHaveValue('1');
     await expect(basket.getByRole('spinbutton', { name: `Quantity for ${catalogueProducts[0].sku}`, exact: true })).toHaveValue('2');
     if (scope === 'Instore') await expect(basket).toContainText('Blue only');

@@ -1,3 +1,4 @@
+import { requiresInstoreNote } from './lib/instoreNote';
 import { parseHash } from './lib/hashRoute';
 import { instoreQuantityLimit } from '../lib/sarongi-instore-requests.mjs';
 import {AUTOMATIC_STOCK_REFRESH_MS,createStockRefreshGate} from './lib/stockRefreshPolicy.js';
@@ -1608,7 +1609,7 @@ export default function App({
     const requestedPreference = typeof preference === 'string' ? normalizeItemPreference(preference)
       : preference&&typeof preference==='object'&&typeof preference.label==='string'?normalizeItemPreference(preference.label):undefined;
     const requestedPreferenceId=preference&&typeof preference==='object'&&typeof preference.id==='string'?preference.id:undefined;
-    if (product.isExtendedRange && !requestedPreference) {
+    if (requiresInstoreNote(product) && !requestedPreference) {
       setCartAnnouncement('Enter a note before adding this In-store item.');
       return false;
     }
@@ -2187,7 +2188,7 @@ export default function App({
       const product = bySku.get(String(item.productId || '').toUpperCase())
         || bySku.get(String(item.code || '').toUpperCase())
         || catalogProducts.find((p) => p.id === item.productId || p.code === item.code);
-      if (product?.isExtendedRange && !itemPreferenceFields(item).preference) {
+      if (requiresInstoreNote(product) && !itemPreferenceFields(item).preference) {
         missing.push({ ...item, reason: 'note_required' });
         continue;
       }

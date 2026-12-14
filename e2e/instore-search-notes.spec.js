@@ -17,6 +17,8 @@ for (const scope of ['main search', 'Instore search']) {
     const input = card.getByRole('textbox', { name: /Preferred colour\/design/ });
     await expect(input).toBeVisible();
     await expect(input).toHaveAttribute('required', '');
+    await expect(card.getByText('Note required to add this item', {exact:true})).toBeVisible();
+    await expect(input).toHaveAccessibleDescription(/Any colour/);
     await input.fill('   ');
     if (scope !== 'main search') await expect(card.getByRole('button', { name: 'Add to Cart', exact: true })).toBeDisabled();
     await input.fill('Dark blue');
@@ -24,8 +26,16 @@ for (const scope of ['main search', 'Instore search']) {
     const modal = page.locator('.pz-modal');
     await expect(modal.getByRole('textbox', { name: /Preferred colour\/design/ })).toHaveValue('Dark blue');
     await modal.locator('textarea').fill('   ');
+    const jump = modal.getByRole('button', {name: 'Enter a note to add this item'});
+    await jump.click();
+    await expect(modal.locator('textarea')).toBeFocused();
+    await expect(modal.locator('textarea')).toBeInViewport();
+    await expect(modal.getByText('Note required to add this item', {exact:true})).toBeVisible();
     await expect(modal.getByRole('button', { name: 'Add 1 to order', exact: true })).toBeDisabled();
     await modal.getByRole('textbox', { name: /Preferred colour\/design/ }).fill(note);
+    await expect(jump).toHaveCount(0);
+    await expect(modal.getByText('Note entered',{exact:true})).toHaveAttribute('aria-live', 'polite');
+    await expect(modal.locator('textarea')).toHaveAccessibleName('Preferred colour/design or notes');
     await expect(modal.getByRole('button', { name: 'Add 1 to order', exact: true })).toBeEnabled();
     await modal.getByRole('button', { name: 'Add 1 to order', exact: true }).click();
     await expect(modal.getByRole('button', { name: 'Added 1 ✓', exact: true })).toBeVisible();
@@ -74,7 +84,11 @@ test('Main In-store result checks the exact live SKU and never promises the inde
   await card.getByRole('button', { name: 'View BRACELET W/CHARMS' }).click();
   const modal = page.locator('.pz-modal');
   await expect(modal).toContainText('In stock: 6');
-  await expect(modal.getByRole('button', { name: 'Add 1 to order' })).toBeDisabled();
+  await expect(modal.getByText('Notes (optional)')).toBeVisible();
+  await expect(modal.locator('textarea')).not.toHaveAttribute('required', '');
+  await expect(modal.getByRole('button', { name: 'Add 1 to order' })).toBeEnabled();
+  await modal.getByRole('button', { name: 'Add 1 to order' }).click();
+  await expect(modal.getByRole('button', { name: /Added 1/ })).toBeVisible();
   observation = { sku, qty: 0, availability: { state: 'out_of_stock', canOrder: false, label: 'Out of stock' } };
   await modal.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(status).toContainText('Out of stock');

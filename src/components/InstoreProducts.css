@@ -129,3 +129,70 @@
 .instore-result-price{margin:2px 0 0;color:#8b1a1a;font-size:18px;font-weight:900}
 .instore-result-stock{margin:0;color:#16794b;font-size:13px}
 .instore-result-note{margin:4px 0 0;padding-top:9px;border-top:1px solid #edf0f4;color:#667085;font-size:12px;line-height:1.45}
+
+/* The note is a prerequisite for new In-store additions, including search results. */
+.instore-preference.instore-preference--in-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #dbad60;
+  border-radius: 9px;
+  background: #fff8e9;
+  color: #743f09;
+  text-align: left;
+  line-height: 1.4;
+}
+.instore-preference > label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 750;
+  cursor: text;
+}
+.instore-preference > label svg { flex: none; }
+.instore-preference.instore-preference--in-card span { font-size: 13px; color: #403b34; }
+.instore-preference.instore-preference--in-card textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  background: #fff;
+  color: #172033;
+  font-size: 16px;
+  line-height: 1.35;
+  padding: 9px 10px;
+  border: 1px solid #a27a3e;
+  scroll-margin-block: 96px;
+}
+.instore-preference.instore-preference--in-card[data-ready="true"] {
+  background: #f0faf5;
+  border-color: #89bca2;
+  color: #146043;
+}
+.instore-preference[data-ready="true"] textarea { border-color: #5c8b75; }
+.instore-preference textarea:focus, .instore-note-jump:focus-visible {
+  outline: 3px solid #245a92;
+  outline-offset: 2px;
+}
+.instore-preference.instore-preference--in-card [role="alert"] { color: #92251a; }
+.instore-preference.instore-preference--in-card[data-required="false"][data-ready="false"] {
+  background: #f8fafc;
+  border-color: #d5dce5;
+  color: #354359;
+}
+.instore-note-jump {
+  align-self: center;
+  padding: 8px 10px;
+  min-height: 40px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: #743f09;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}

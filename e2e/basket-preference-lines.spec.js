@@ -4,8 +4,8 @@ import { catalogueProducts, installAccessibilityServices, LOCAL_ORIGIN, signInCa
 const product = { ...catalogueProducts[0], price: 250, isExtendedRange: true, stockOnHand: 10, stockQty: 10 };
 const line = (preference, qty) => ({ product, preference, qty });
 
-async function setup(context, cartItems, lastOrder = null) {
-  const safety = await installAccessibilityServices(context, { products: [product], cartItems, lastOrder });
+async function setup(context, cartItems, lastOrder = null, item = product) {
+  const safety = await installAccessibilityServices(context, { products: [item], cartItems, lastOrder });
   const writes = [];
   let cart = { items: cartItems, activityAt: Date.now(), revision: 1 };
   await context.route('**/api/account-cart', async (route) => {
@@ -102,12 +102,12 @@ test('reorder caps all same-SKU preferences and flags only the shortfall line', 
   expect(safety.blockedRequests.filter((path) => /send-order|register-trade|reset|product-request/.test(path))).toEqual([]);
 });
 
-test('an old In-store order without a note requires a new entry and leaves the basket intact', async ({ page, context }, testInfo) => {
+test('an old In-store bead order without a note requires a new entry and leaves the basket intact', async ({ page, context }, testInfo) => {
   test.skip(testInfo.project.name === 'mobile-chromium', 'Desktop reorder control');
   const lastOrder = { id: 'old-order', created_at: new Date().toISOString(), items: [
     { productId: product.id, code: product.code, name: product.name, qty: 1, unitPrice: 250 },
   ] };
-  const { writes } = await setup(context, [line('Red', 2)], lastOrder);
+  const { writes } = await setup(context, [line('Red', 2)], lastOrder, { ...product, name: 'Glass beads', title: 'Glass beads' });
   await signInCatalogue(page);
   await page.locator('.header-nav').getByRole('button', { name: 'Reorder', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Reorder', exact: true });

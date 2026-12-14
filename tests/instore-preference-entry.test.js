@@ -1,6 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { instoreNoteState } from '../src/lib/instoreNote.js';
+import { instoreNoteState, requiresInstoreNote } from '../src/lib/instoreNote.js';
+
+test('only In-store beads require notes, including single-colour and stone beads', () => {
+  const item = { isExtendedRange: true, category: 'Beads' };
+  for (const title of ['BLUE SEED BEADS', 'METAL BEAD', 'GLASS BEADS 8MM']) {
+    assert.equal(requiresInstoreNote({ ...item, title }), true);
+    assert.equal(requiresInstoreNote({ title }), false);
+  }
+  assert.equal(requiresInstoreNote({ ...item, sku: '8613000635', title: 'S/PRECIOUS STONES 2mm' }), true);
+  for (const title of ['BEAD CAP', 'CHARM', 'WOODEN BEAD BRACELET', 'BEAD GLUE', 'PINS']) {
+    assert.equal(requiresInstoreNote({ ...item, title }), false);
+  }
+  assert.equal(requiresInstoreNote({ ...item, sku: '8613100001', title: 'STONE PENDANT' }), false);
+});
 
 test('a selected colour alone or invisible text cannot fill the required note', () => {
   for (const value of ['', '   ', '\n\t', '\u200b', undefined]) {
