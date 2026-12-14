@@ -1,13 +1,28 @@
+import { useId } from 'react';
+import { Check, PencilLine } from 'lucide-react';
 import { MAX_ITEM_PREFERENCE_LENGTH } from '../../lib/item-preference.mjs';
+import { instoreNoteState } from '../lib/instoreNote';
 
-export default function InstoreNote({ value, onChange, excess = 0 }) {
-  return <label className="instore-preference instore-preference--in-card">
-    Preferred colour/design or notes <small>(required)</small>
-    <textarea required value={value} onChange={event => onChange(event.target.value)}
-      maxLength={MAX_ITEM_PREFERENCE_LENGTH} rows={2} aria-invalid={excess > 0 || undefined}
-      placeholder="e.g. Dark blue or Any colour" />
-    {excess > 0
-      ? <span role="alert">Shorten your note by {excess} characters to include your selection.</span>
-      : <span>Enter a note to add this item. Type “Any colour” if you have no preference.</span>}
-  </label>;
+export default function InstoreNote({ value, onChange, excess = 0, inputRef }) {
+  const id = useId();
+  const ready = !excess && Boolean(instoreNoteState(value).preference);
+  const label = ready ? 'Note entered' : excess ? 'Shorten your note' : 'Note required to add this item';
+  const Icon = ready ? Check : PencilLine;
+  return (
+    <div className="instore-preference instore-preference--in-card" data-ready={ready}>
+      <label htmlFor={id}>
+        <Icon size={16} aria-hidden="true" />
+        {label}
+      </label>
+      <span id={id + '-hint'}>
+        Tell us your preferred colour or design. No preference? Type <strong>“Any colour”</strong>.
+      </span>
+      <textarea id={id} ref={inputRef} required value={value} onChange={event => onChange(event.target.value)}
+        maxLength={MAX_ITEM_PREFERENCE_LENGTH} rows={2} aria-invalid={excess > 0 || undefined}
+        aria-label={label + ' — Preferred colour/design or notes'}
+        aria-describedby={id + '-hint' + (excess ? ' ' + id + '-error' : '')}
+        placeholder="e.g. Dark blue" />
+      {excess > 0 && <span id={id + '-error'} role="alert">Remove {excess} {excess === 1 ? 'character' : 'characters'} to include your selection.</span>}
+    </div>
+  );
 }

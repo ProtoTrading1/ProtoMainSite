@@ -653,7 +653,12 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
   const choice = selectedColour?.label || (isBracelet ? braceletColour : undefined);
   const { preference, excess } = instoreNoteState(note, choice);
   const missingNote = requiresNote && !preference;
+  const modalNoteRef = useRef(null);
   const preferenceSlot = requiresNote && <InstoreNote value={note} onChange={setNote} excess={excess} />;
+  const focusModalNote = () => {
+    modalNoteRef.current?.focus({ preventScroll: true });
+    modalNoteRef.current?.scrollIntoView({ block: 'center', inline: 'nearest' });
+  };
   const addSelection = point => {
     if (missingNote) return false;
     const selectedOption=selectedColour&&product.publicationColourGallery
@@ -1111,7 +1116,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
                     />}
                   </div>
                 )}
-                {preferenceSlot}
+                {requiresNote && <InstoreNote value={note} onChange={setNote} excess={excess} inputRef={modalNoteRef} />}
               </div>
 
               {/* Fixed buy bar */}
@@ -1120,6 +1125,11 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
                   <p className="pz-options-prompt">Choose an option above to check live stock and continue.</p>
                 ) : (
                   <>
+                    {missingNote && !justAdded && (
+                      <button type="button" className="instore-note-jump" onClick={focusModalNote}>
+                        {excess ? 'Shorten your note to continue' : 'Enter a note to add this item'}
+                      </button>
+                    )}
                     <div className="pz-qty-row">
                       <div className="qty-stepper" aria-label="Quantity in preview">
                         <button onClick={() => setQty(Math.max(activeProduct.minQty || 1, qty - 1))} type="button" aria-label="Decrease" disabled={qty <= (activeProduct.minQty || 1)}>

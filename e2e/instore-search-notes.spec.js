@@ -17,6 +17,8 @@ for (const scope of ['main search', 'Instore search']) {
     const input = card.getByRole('textbox', { name: /Preferred colour\/design/ });
     await expect(input).toBeVisible();
     await expect(input).toHaveAttribute('required', '');
+    await expect(card.getByText('Note required to add this item', {exact:true})).toBeVisible();
+    await expect(input).toHaveAccessibleDescription(/Any colour/);
     await input.fill('   ');
     if (scope !== 'main search') await expect(card.getByRole('button', { name: 'Add to Cart', exact: true })).toBeDisabled();
     await input.fill('Dark blue');
@@ -24,8 +26,15 @@ for (const scope of ['main search', 'Instore search']) {
     const modal = page.locator('.pz-modal');
     await expect(modal.getByRole('textbox', { name: /Preferred colour\/design/ })).toHaveValue('Dark blue');
     await modal.locator('textarea').fill('   ');
+    const jump = modal.getByRole('button', {name: 'Enter a note to add this item'});
+    await jump.click();
+    await expect(modal.locator('textarea')).toBeFocused();
+    await expect(modal.locator('textarea')).toBeInViewport();
+    await expect(modal.getByText('Note required to add this item', {exact:true})).toBeVisible();
     await expect(modal.getByRole('button', { name: 'Add 1 to order', exact: true })).toBeDisabled();
     await modal.getByRole('textbox', { name: /Preferred colour\/design/ }).fill(note);
+    await expect(jump).toHaveCount(0);
+    await expect(modal.getByText('Note entered',{exact:true})).toBeVisible();
     await expect(modal.getByRole('button', { name: 'Add 1 to order', exact: true })).toBeEnabled();
     await modal.getByRole('button', { name: 'Add 1 to order', exact: true }).click();
     await expect(modal.getByRole('button', { name: 'Added 1 ✓', exact: true })).toBeVisible();
