@@ -34,7 +34,8 @@ for (const scope of ['main search', 'Instore search']) {
     await expect(modal.getByRole('button', { name: 'Add 1 to order', exact: true })).toBeDisabled();
     await modal.getByRole('textbox', { name: /Preferred colour\/design/ }).fill(note);
     await expect(jump).toHaveCount(0);
-    await expect(modal.getByText('Note entered',{exact:true})).toBeVisible();
+    await expect(modal.getByText('Note entered',{exact:true})).toHaveAttribute('aria-live', 'polite');
+    await expect(modal.locator('textarea')).toHaveAccessibleName('Preferred colour/design or notes');
     await expect(modal.getByRole('button', { name: 'Add 1 to order', exact: true })).toBeEnabled();
     await modal.getByRole('button', { name: 'Add 1 to order', exact: true }).click();
     await expect(modal.getByRole('button', { name: 'Added 1 ✓', exact: true })).toBeVisible();
