@@ -47,3 +47,33 @@ test('numbered views stay photos and old colour preferences retain unique identi
   const product={sku:'TEST',image:currentImage,images:variants.imageUrls,publicationColourGallery:variants};
   assert.equal(withReviewedColourPhoto(product,'Blue').image,imageUrls[1]);
 });
+
+import families from '../lib/reviewed-publication-design-families.json' with {type:'json'};
+import photos from '../lib/reviewed-publication-photo-labels.json' with {type:'json'};
+
+test('reviewed book choices require the complete set of matching covers',()=>{
+  const books=families.filter(f=>f.photoIds);
+  assert.ok(books.length>=22);
+  for(const {sku,anchor,labels,photoIds} of books){
+    const urls=photoIds.map(id=>anchor.replace(photoIds[0],id));
+    const choices=(images,names)=>publicationColourGallery(sku,anchor,images,names);
+    assert.deepEqual(choices(urls,labels).options.map(o=>o.label),labels.map(l=>l.slice(16)));
+    assert.equal(choices(urls,[...labels].reverse()),null);
+    assert.equal(choices(urls.slice(1),labels.slice(1)),null);
+    assert.deepEqual(choices([...urls].reverse(),[...labels].reverse()).options.map(o=>o.image),[...urls].reverse());
+  }
+});
+
+test('reviewed finishes and assortments are bound to the exact product photos',()=>{
+  for (const code of ['100236','PTSA']){
+    const rows=photos.filter(x=>x.sku===code);
+    const images=rows.map(x=>x.image);
+    const group=publicationColourGallery(code,images[0],images,['Photo 1','Photo 2']);
+    assert.deepEqual(group.options.map(o=>o.label),rows.map(x=>x.label));
+    assert.equal(publicationColourGallery('OTHER',images[0],images,['Photo 1','Photo 2']),null);
+  }
+  for(const [code,name] of [['20-3537','Clear'],['20-3541','Clear'],['20-3539','Lime'],['O-HFS3006','Blue']]){
+    const url=photos.find(p=>p.sku===code&&p.label===name).image;
+    assert.deepEqual(publicationColourGallery(code,url,[url,'other'],['Photo 1','White']).options.map(o=>o.label),[name,'White']);
+  }
+});
