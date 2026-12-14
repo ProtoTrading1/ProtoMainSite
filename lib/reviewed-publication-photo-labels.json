@@ -43,5 +43,40 @@
     "sku": "20-3537",
     "image": "https://admin.proto.co.za/api/archive-publication-image/806b56cb9efcac67af4769c00513b842c1bb74d797fba66dbf7506df06fe4592/100e2689-3f31-44c5-a156-878adc7a71e4/b3c99436e6a02591d49b16c92abd82e2994672647e3818df027b72e16ee711fb.png",
     "label": "Clear"
+  },
+  {
+    "sku": "100236",
+    "image": "https://admin.proto.co.za/api/archive-publication-image/0b29636cb1fd9626b4765449e2c4eb54770ec24655b6e4397289e38acc5ea506/4d2bb224-7050-4fc1-990a-40fdd6b02c4d/c08e6a813d94d64c663a5e634e7b583b94d8a30e64375f2ce1e7774165d3a46e.png",
+    "label": "Amber tint"
+  },
+  {
+    "sku": "100236",
+    "image": "https://admin.proto.co.za/api/archive-publication-image/0b29636cb1fd9626b4765449e2c4eb54770ec24655b6e4397289e38acc5ea506/44aa46e3-2bc0-4bbb-9782-d5ae13605d8f/3b4bf5fecb8577dbf4861dd7290f0e9ffb3f3a4b17e74aacabc67fbfa30af1f2.png",
+    "label": "Smoke grey tint"
+  },
+  {
+    "sku": "20-3539",
+    "image": "https://admin.proto.co.za/api/archive-publication-image/567a7d2f138ae87cd5898ddb2497bcbce40c1a632cb81f4f1a8bc92a51eec341/6746cd3f-bff5-427c-8429-8ba3075c6b70/42dd49eaff182b6a833100949c37b1150b9e88afe062e80fee6d36e98c8d6d8e.png",
+    "label": "Lime"
+  },
+  {
+    "sku": "20-3541",
+    "image": "https://admin.proto.co.za/api/archive-publication-image/30cfd401801227b1f17e98735161710e908b36f3151ac61846814bdce40af3eb/ad9b8aca-1dbf-4381-b3a7-19a986ad3ae0/3daf64c2002fba577cda823b228be32069a27634571d33ce789bb906031f8f41.png",
+    "label": "Clear"
+  },
+  {
+    "sku": "O-HFS3006",
+    "image": "https://admin.proto.co.za/api/archive-publication-image/5b7a47f13aa090760c15ab4a3ac5028ed6941bbc57a32152918d05a94aa0db3b/3a6bb60c-2b61-4282-9eb0-a530d518f91c/95098615b87c4b6650a78db703aae9bc01d602fa941aa3dfdea3a156d008a1f2.png",
+    "label": "Blue"
+  },
+  {
+    "sku": "PTSA",
+    "image": "https://admin.proto.co.za/api/archive-publication-image/b1976c8723027541f1c120b6f71836cc61cc038a952ca52e15e8dace7a4bbf8d/bbe25024-fa2c-4a99-aff3-dcacfea8c788/13305b2b033c6a55570b5381f1fdd285dc47c528ede1e1c678cc01672df65103.png",
+    "label": "Assorted brights"
+  },
+  {
+    "sku": "PTSA",
+    "image": "https://admin.proto.co.za/api/archive-publication-image/b1976c8723027541f1c120b6f71836cc61cc038a952ca52e15e8dace7a4bbf8d/e7d1072b-f9dc-49bd-84f8-5241b052e61c/e7fe9aaaf96f047a61d9464c5b3219b0f474acd3d494fc49696b52bda416484e.png",
+    "label": "Assorted pastels"
   }
 ]

@@ -26,5 +26,355 @@
       "Flaming Chili",
       "Shish Kebab"
     ]
+  },
+  {
+    "sku": "160174",
+    "anchor": "https://admin.proto.co.za/api/archive-publication-image/0e0fa3544f4d6475db4c4cf7f9d973f8fec65701e6eac60adf90644731ecbbf8/90b5b732-7ace-4108-8c38-b585c7647e36/b3417b441fc60f42d9d00a041bf743aabe10ec1b6c0be8c27bb759360e365195.png",
+    "labels": [
+      "9781837160167 | WHO’S LET LOOSE AT SCHOOL?",
+      "9781837160174 | WHO’S LET LOOSE AT THE MUSEUM?"
+    ],
+    "photoIds": [
+      "90b5b732-7ace-4108-8c38-b585c7647e36",
+      "01a4c256-a0bd-42b3-bf7d-376571e0b92c"
+    ]
+  },
+  {
+    "sku": "16167",
+    "anchor": "https://admin.proto.co.za/api/archive-publication-image/7e134a813dbc15e88ed1874f59518f2a520f83c167ae012526408a4f959228f0/9a915d56-1db6-46b5-8848-94c3870fe8b5/c874ed8d4fa7435dd681410239261ab3411239c30ebe47b243a8d5d06ecaa855.png",
+    "labels": [
+      "9780709716150 | BW TRANSPORT BOARD: DANNY THE DIGGER (TSB1-4)",
+      "9780709716167 | BW TRANSPORT BOARD: FREDDIE THE FIRE ENGINE (TSB1-4)",
+      "9780709716174 | BW TRANSPORT BOARD: TOBY THE TRUCK (TSB1-4)",
+      "9780709716143 | BW TRANSPORT BOARD: TOM THE TRACTOR (TSB1-4)"
+    ],
+    "photoIds": [
+      "9a915d56-1db6-46b5-8848-94c3870fe8b5",
+      "b2d11100-789a-4025-b1c9-c340a967eabc",
+      "c008bba4-fb82-4c4c-bb4b-c495a5d7a1fd",
+      "7223d6c9-89d2-4c25-919e-c14bf9cd8292"
+    ]
+  },
+  {
+    "sku": "183420",
+    "anchor": "https://admin.proto.co.za/api/archive-publication-image/a6d24823db31a39e4b339c235b0445a85b64bea07babdf583b5d3e8ce8b1c94d/fcd38b55-6656-4624-b631-1a4e1a5cc16f/ddcd63e7c6b648180dd327fce21b677bbab38790aa6041c605aa95b3db9d4a08.png",
+    "labels": [
+      "9780798183420 | PRINSES MINNA: DIE BETOWERDE WOUD",
+      "9780798183437 | PRINSES MINNA: DIE EENHORING-GEDOENTE"
+    ],
+    "photoIds": [
+      "fcd38b55-6656-4624-b631-1a4e1a5cc16f",
+      "40ba5f89-e8f7-4da7-9a59-bce6543386a4"
+    ]
+  },
+  {
+    "sku": "23165",
+    "anchor": "https://admin.proto.co.za/api/archive-publication-image/16688dda6ba8f2c341021381178b026cb20f8f0c80b25dfe50a06d297745a879/1d532fe0-8adf-43ac-84ff-2b5ac022702d/b9e1842611e07c03dc7f4ed02370d857347c22cc9d78d157d23f6b498d407e61.png",
+    "labels": [
+      "9780709726388 | MY LITTLE BOOK OF FAIRY STORIES (MLF2)",
+      "9780709720867 | MY LITTLE BOOK OF STORIES FOR BOYS (BY1)",
+      "9780709720874 | MY LITTLE BOOK OF STORIES FOR GIRLS (GL1)",
+      "9780709726371 | MY LITTLE BOOK OF UNICORN STORIES (MLU1)"
+    ],
+    "photoIds": [
+      "1d532fe0-8adf-43ac-84ff-2b5ac022702d",
+      "2c435570-2e5e-4d63-bcbf-9080b7c7d910",
+      "58800005-e350-43f1-ba1d-9cb7b9176369",
+      "73031b31-9fea-47ef-aeec-2042d8bf1547"
+    ]
+  },
+  {
+    "sku": "233787",
+    "anchor": "https://admin.proto.co.za/api/archive-publication-image/8a29323f532122029da1c59095ec009239b8a1217dfed2aa6ef756f13ccd309d/9150d782-0692-468c-afbc-cef361e11fd6/50fbc9a5a3984d5d2de7c05259731efe2c716fe2ad52166db5d863bc53ea363d.png",
+    "labels": [
+      "9781776272938 | LIG OP EN LOER: DINOSOURUSSE!",
+      "9781776272921 | LIG OP EN LOER: IN DIE OERWOUD!",
+      "9781776272914 | LIG OP EN LOER: IN DIE SEE!",
+      "9781776272907 | LIG OP EN LOER: OP DIE PLAAS!",
+      "9780655236672 | MINI POPS: DINO RUMBLE!",
+      "9780655233787 | MINI POPS: IN THE JUNGLE!",
+      "9780655236665 | MINI POPS: IN THE SEA!",
+      "9780655233824 | MINI POPS: ON THE FARM!"
+    ],
+    "photoIds": [
+      "9150d782-0692-468c-afbc-cef361e11fd6",
+      "44cb9430-ac21-470e-b495-29bab9da5e4d",
+      "973bcb3e-2429-43b5-9eeb-4ea38b13ee17",
+      "20ddd891-3521-49af-804c-25e23b3eba9e",
+      "37922ce7-7e82-4137-ab28-0ed98be422fe",
+      "28e03383-bae6-46a8-bd5f-11e75b6ee5fa",
+      "577a8e7c-b4b3-476d-b108-2ca85f75aa77",
+      "d78dd3a8-c2a9-48d0-a001-db264438e08a"
+    ]
+  },
+  {
+    "sku": "2704362",
+    "anchor": "https://admin.proto.co.za/api/archive-publication-image/62da8c2f70574831c72583226552897a76100b00a6699d39e47b15f59543a050/b213ba55-7e69-47e2-a5cb-062f4d004d94/1ed2dc7a04ce117c827c3a68cc0ab84caa7e6013c087a4833975e91244ff8dcf.png",
+    "labels": [
+      "9781782704348 | JUNIOR ARTIST COLOUR BY NUMBERS: ANIMALS",
+      "9781782704362 | JUNIOR ARTIST COLOUR BY NUMBERS: DINOSAURS",
+      "9781782704379 | JUNIOR ARTIST COLOUR BY NUMBERS: MERMAIDS",
+      "9781782704355 | JUNIOR ARTIST COLOUR BY NUMBERS: UNICORNS"
+    ],
+    "photoIds": [
+      "b213ba55-7e69-47e2-a5cb-062f4d004d94",
+      "28c434da-8068-4797-b186-f3d1e64d0fee",
+      "d2b0bbeb-622d-4d13-aa92-73adcf7f8b58",
+      "df8993c4-f32e-4ef8-8855-1b073928fa64"
+    ]
+  },
+  {
+    "sku": "272778",
+    "anchor": "https://admin.proto.co.za/api/archive-publication-image/5558c5d44b10475272b54764f6309a6c9b7854f7286c074a3abfd096c72cf132/71529c22-5dcd-40df-aead-d110dbbb67a3/97ffce6f2acb862300a854bd706753c4ad705c75744b8286b2f308c5afd1d01f.png",
+    "labels": [
+      "9781776272792 | ONTDEK EN DOEN: DINOSOURUSSE",
+      "9781776272785 | ONTDEK EN DOEN: OSEANE",
+      "9781776272778 | ONTDEK EN DOEN: RUIMTE"
+    ],
+    "photoIds": [
+      "71529c22-5dcd-40df-aead-d110dbbb67a3",
+      "8f19c3c8-ef79-4326-bce9-bc8901a0277a",
+      "15f1c494-ae47-42af-b6d0-9fbb0190e224"
+    ]
+  },
+  {
+    "sku": "272952",
+    "anchor": "https://admin.proto.co.za/api/archive-publication-image/97b8b114781ff82ddd38143fe496fc3817c8af6621adef4ebf9b31d5beaef9fa/abbf768e-db6e-4957-b515-1723378fe63c/bba7ac752657e7af9269531c9accca8eeb8c844a960249950767dfba531c0b91.png",
+    "labels": [
+      "9781776272945 | SAGTE VOEL-EN-VAT STORIE: BALIE BEER",
+      "9781776272969 | SAGTE VOEL-EN-VAT STORIE: DANTE DINOSOURUS",
+      "9781776272952 | SAGTE VOEL-EN-VAT STORIE: KALLIE KROKODIL",
+      "9781776272976 | SAGTE VOEL-EN-VAT STORIE: LENNIE LEEU"
+    ],
+    "photoIds": [
+      "abbf768e-db6e-4957-b515-1723378fe63c",
+      "60615360-e730-46b2-a21f-b17a781771ef",
+      "4187bc3d-41a1-4864-9d03-25e1fdf87c91",
+      "8d60e986-d551-470f-a53a-fa61b33362d1"
+    ]
+  },
+  {
+    "sku": "28429",
+    "anchor": "https://admin.proto.co.za/api/archive-publication-image/e2a79be56d4999a9a39e8efb47a40c18f4c7d4d71c05dcd3467bf9cbf94e299e/ad961505-9115-44fa-b7ad-57b1e52db685/d04f0b5dbc10fd44b92eed1d7cf6f8a4c8d5df4bec18c52a45177aa958f31f20.png",
+    "labels": [
+      "9780709725404 | BW ANIMAL BOARD: LITTLE DUCK (AN1-4)",
+      "9780709725428 | BW ANIMAL BOARD: LITTLE KITTEN (AN1-4)",
+      "9780709725411 | BW ANIMAL BOARD: LITTLE LAMB (AN1-4)",
+      "9780709725398 | BW ANIMAL BOARD: LITTLE PUPPY (AN1-4)",
+      "9780709728436 | BW WILD ANIMAL BOARD: FLORA FLAMINGO (AN5-8)",
+      "9780709728412 | BW WILD ANIMAL BOARD: GEORGE GIRAFFE (AN5-8)",
+      "9780709728429 | BW WILD ANIMAL BOARD: LEO LION (AN5-8)",
+      "9780709728405 | BW WILD ANIMAL BOARD: LIZZY LLAMA (AN5-8)"
+    ],
+    "photoIds": [
+      "ad961505-9115-44fa-b7ad-57b1e52db685",
+      "119b6192-ee65-4265-a283-15a46a203ea5",
+      "dd96fcef-e4b0-4431-8f92-766eb34c289d",
+      "acf43fa2-ec69-4f18-ab8c-14c376ddf999",
+      "226c9855-4168-4db0-bcfc-ced4522278b9",
+      "ed46d640-fa8b-4209-8446-b2807109a509",
+      "b4a20393-97db-47ea-8108-77af43ef5b97",
+      "4625b436-e539-4058-ab33-e22be0b19d3b"
+    ]
+  },
+  {
+    "sku": "33213",
+    "anchor": "https://admin.proto.co.za/api/archive-publication-image/8c754d325b026c269269996c536110cd22a4cee39ae5467b53bf45f24fbac990/bdf29583-5a05-402c-9c52-412870e88788/201cf35578bbcc754ddf0c43092b931c4989fb55b73c1b5f03b93d04b2701898.png",
+    "labels": [
+      "9780655226246 | LITTLE GENIUS: ABC FUN",
+      "9780655226239 | LITTLE GENIUS: MATHS",
+      "9780655227809 | LITTLE GENIUS: MAZES",
+      "9780655233213 | LITTLE GENIUS: STARTING SCHOOL"
+    ],
+    "photoIds": [
+      "bdf29583-5a05-402c-9c52-412870e88788",
+      "4c67b517-ca79-45e4-bdc8-6fd83aadddf8",
+      "cd75bc52-b3ff-4c39-91f8-e29d44496f24",
+      "b8d177ed-19a2-441a-94eb-12ddbff86fb4"
+    ]
+  },
+  {
+    "sku": "336270",
+    "anchor": "https://admin.proto.co.za/api/archive-publication-image/86124b2e69e9b0775a109fd32f717d681d31be0fad4f2ae3dc9bf92b3b1eea02/48764d68-f6e0-4ac5-84a6-deddcaf0faf6/8b9840b240e066c512739b962c952890b22c8d8216534f4a97b8d620dc3ef995.png",
+    "labels": [
+      "9781648336287 | 6 SOUNDS – LET’S LOOK FOR DINOSAURS",
+      "9781648336263 | 6 SOUNDS – LET’S LOOK FOR VEHICLES",
+      "9781648336270 | 6 SOUNDS – WHAT DO ANIMALS DO ALL DAY IN THE JUNGLE?",
+      "9781648336300 | 6 SOUNDS – WHAT DO ANIMALS DO ALL DAY IN THE OCEAN?",
+      "9781648336348 | 6 SOUNDS – WHAT DO ANIMALS DO ALL DAY IN THE ZOO?"
+    ],
+    "photoIds": [
+      "48764d68-f6e0-4ac5-84a6-deddcaf0faf6",
+      "9ad89e39-6419-4987-8863-8e64fb4206f8",
+      "770c0a0a-3bb7-44dd-b065-9ed097c41a14",
+      "25085fda-c52c-43eb-bc75-5a171bc5448f",
+      "aefc3946-92d9-4149-9f51-21f6630ca9a0"
+    ]
+  },
+  {
+    "sku": "41602",
+    "anchor": "https://admin.proto.co.za/api/archive-publication-image/675100fd31eb1371a0a1313fcc9f822707fc219ee143fc99004c971e0a54d4c7/fb6012b0-1220-4572-833b-9952e6e5ef55/b99e5465afc3358dede87213a70d730687663cf36254340a3682a9b9b10321b3.png",
+    "labels": [
+      "9781835441602 | MINI-PADDED STORY BOOK: DINO DOWNSTAIRS",
+      "9781803686363 | MINI-PADDED STORY BOOK: LITTLE CHICK",
+      "9781803687636 | MINI-PADDED STORY BOOK: LITTLE FROG",
+      "9781837951192 | MINI-PADDED STORY BOOK: LITTLE MUSHROOM",
+      "9781835441862 | MINI-PADDED STORY BOOK: THE VERY FIRST UNICORN"
+    ],
+    "photoIds": [
+      "fb6012b0-1220-4572-833b-9952e6e5ef55",
+      "eddac069-b5c3-4b59-80ab-0aaea23fafaa",
+      "17042441-6c89-4b21-a3c5-32e42da039f4",
+      "c43fa6da-fc1e-4e7a-9bc8-1e8a837b8827",
+      "5e7f0b96-4163-4d53-b768-5e344875417a"
+    ]
+  },
+  {
+    "sku": "421726",
+    "anchor": "https://admin.proto.co.za/api/archive-publication-image/8ffdd60cef0ea3a4f0e76a560075ae24a2327fb7e9f3454aae012d17845412e9/11bd4542-cf21-45e7-97fa-7d1b0b3db777/dd11ea48edaeb03ecb83baa607f8275effcf6a8f6c3a4a62043db75e331e142f.png",
+    "labels": [
+      "9781836421719 | NEVER TOUCH A BEAR’S EARS!",
+      "9781836421733 | NEVER TOUCH A KOALA’S EARS!",
+      "9781836421726 | NEVER TOUCH A MONKEY’S EARS!",
+      "9781805449676 | NEVER TOUCH A TIGER’S EARS!"
+    ],
+    "photoIds": [
+      "11bd4542-cf21-45e7-97fa-7d1b0b3db777",
+      "61491738-9487-4739-8778-e3fbf654edb6",
+      "a7318b91-4f09-4573-b1e6-9de512d50fae",
+      "735fd750-4fd1-4bde-a501-119758550be3"
+    ]
+  },
+  {
+    "sku": "46224",
+    "anchor": "https://admin.proto.co.za/api/archive-publication-image/f0bbc72758f2634e1c9b0f4a26c50c6883f1ead20d9ffa715c9b4617fa3a166d/ab242b8c-c0d9-4096-9cdc-8b13b8b148ea/b10cbfddbf69f78a2260e38a5370ea834e719c9eac64dc3b6b61d871a11d1244.png",
+    "labels": [
+      "9781928446965 | ALBERTUS DIE JAKKALSIE: … BY DIE SEE",
+      "9781928446972 | ALBERTUS DIE JAKKALSIE: … GAAN SKOOL TOE",
+      "9781928446910 | ALBERTUS DIE JAKKALSIE: … OM ‘N OUBOET TE WEES",
+      "9781928446934 | ALBERTUS DIE JAKKALSIE: … SE VERJAARDAGVERRASSING",
+      "9781928446958 | ALBERTUS DIE JAKKALSIE: … WIL NIE SLAAP NIE"
+    ],
+    "photoIds": [
+      "ab242b8c-c0d9-4096-9cdc-8b13b8b148ea",
+      "05d9be24-a0ca-4aa9-bbb2-0b71e372114f",
+      "b896a17b-d4e8-43f6-ae40-1d83dc2e91d8",
+      "ed105748-5864-4a13-b7c9-c5dc87db425c",
+      "5893412c-e331-4217-9d27-c795ab0d6e17"
+    ]
+  },
+  {
+    "sku": "60635",
+    "anchor": "https://admin.proto.co.za/api/archive-publication-image/9a09cfd5beb5bc1a9253d747b2ee51b907360f40e5518ee2f89d5fed1cd3197d/aad7b138-8948-4bb9-b654-d9316f0b3ad9/c6d386cbb31c0a513fa04c0ee12c6e503c0a9983a75a922a61946bb8d88b3fcb.png",
+    "labels": [
+      "9781920660642 | KLEIN GRILLIE SPINNEKOP: MY INKLEUR EN SPELETJIESBOEK",
+      "9781920660635 | KLEIN GRILLIE SPINNEKOP: MY PLAASVAKANSIE-AKTIWITEITSBOEK"
+    ],
+    "photoIds": [
+      "aad7b138-8948-4bb9-b654-d9316f0b3ad9",
+      "ed21dc67-d589-4948-bc51-7b785ce344fd"
+    ]
+  },
+  {
+    "sku": "704638",
+    "anchor": "https://admin.proto.co.za/api/archive-publication-image/e62884e09eea222e62a0dc132894731a0a7a24a17696b02d8357742766c58643/01f4ccb6-0e24-4b0b-af48-9ac48c4b9944/6e94c79ab3afa6db2d503422072c4183b19f9d4b5cdb5b53861d9a1f6688d76d.png",
+    "labels": [
+      "9781782704645 | FIRST STEPS BABY SINGING: BUSY BABY",
+      "9781782704638 | FIRST STEPS BABY SINGING: MY HAPPY DAY"
+    ],
+    "photoIds": [
+      "01f4ccb6-0e24-4b0b-af48-9ac48c4b9944",
+      "b2d6ffc7-75a7-4b5a-a9bc-cabb9bd76f9b"
+    ]
+  },
+  {
+    "sku": "705093",
+    "anchor": "https://admin.proto.co.za/api/archive-publication-image/00248f3ffd65be80e742af152353106af6d96b7e3fa0482014c9b1c07401855b/e241e5c0-a444-4c5c-bd26-3dfa8bd806c2/29cbe239810d13fd158c382bbf58b6b1e8f928c0668dffc40cdea53f1ddd1d51.png",
+    "labels": [
+      "9781782705611 | COLOURING BOOK: AWESOME ANIMALS",
+      "9781782705093 | COLOURING BOOK: DINOSAUR"
+    ],
+    "photoIds": [
+      "e241e5c0-a444-4c5c-bd26-3dfa8bd806c2",
+      "2971fe5d-0187-4e26-b6c7-585289fac640"
+    ]
+  },
+  {
+    "sku": "72075",
+    "anchor": "https://admin.proto.co.za/api/archive-publication-image/7b434543e7bb1d3af1d9d7e7908d841220c74bb0638f5f314d499655d6cdb531/0433c69a-c4cd-49da-8587-c14e2e880d9f/3673727470f326be20a0ddea6d3a02643dce4a1b235efb56d1d7036cd3a47fda.png",
+    "labels": [
+      "9781782701170 | ANIMAL-SHAPED 4: CHLOE THE CLOWNFISH",
+      "9781782701187 | ANIMAL-SHAPED 4: THOMAS THE TURTLE",
+      "9781782703624 | ANIMAL-SHAPED 3: CHIP THE CHICK",
+      "9781841354989 | ANIMAL-SHAPED 3: LILY THE LAMB",
+      "9781776272068 | DIERVORMIGE KARTONBOEK: DAISY DIE DOLFYN",
+      "9781776272013 | DIERVORMIGE KARTONBOEK: KAYLEE DIE KATJIE",
+      "9781776272020 | DIERVORMIGE KARTONBOEK: PIPPIE DIE HONDJIE",
+      "9781776272075 | DIERVORMIGE KARTONBOEK: STOFFEL DIE SKILPAD"
+    ],
+    "photoIds": [
+      "0433c69a-c4cd-49da-8587-c14e2e880d9f",
+      "5bec11df-74fa-4f17-b83d-4f3469f55eae",
+      "24fb4401-d0cd-480b-b22e-96329d697ff4",
+      "a2fc3d0f-5e6a-430a-875f-a03a499cca9a",
+      "fa4d21f1-fa70-467c-9e2b-ec5be610f56e",
+      "821b777b-5440-496d-aace-a81b2ac0d6b7",
+      "96515f9e-1095-43b5-948f-d172c7dd1756",
+      "d133e97a-92d9-42ba-aeaf-d2d89cfcb335"
+    ]
+  },
+  {
+    "sku": "72983",
+    "anchor": "https://admin.proto.co.za/api/archive-publication-image/b392006d1240dd2500455d97e142f39aad33d49af3685c42a9e9785021a9c083/8ebb833a-5b51-422e-91a9-68c6dfabc427/7f2ff82025b0ae096ac3cbeae40cf13f3a34be546bd732cf872ed3d409148382.png",
+    "labels": [
+      "9781776272983 | JONG LESERS: ASPOESTERTJIE",
+      "9780639877457 | JONG LESERS: DIE DRIE VARKIES",
+      "9780639877426 | JONG LESERS: DIE SLAPENDE PRINSES",
+      "9780639877402 | JONG LESERS: GOUELOKKIES",
+      "9780639877419 | JONG LESERS: JAN EN DIE BOONTJIERAK"
+    ],
+    "photoIds": [
+      "8ebb833a-5b51-422e-91a9-68c6dfabc427",
+      "da0ee226-6f7b-4362-8fef-f16a32b10c4b",
+      "b87063fb-3012-47e0-91f3-9690857b1a51",
+      "3fff3d84-49ed-4fd9-b874-af05d1b1b92a",
+      "6877b92b-ca3d-4363-99c7-887641ba3ca8"
+    ]
+  },
+  {
+    "sku": "83871",
+    "anchor": "https://admin.proto.co.za/api/archive-publication-image/e528d4e17630212c0b81946ab8a9cf8f9e51ea10955a8e5b4e25a226a372e476/209f1331-fe20-465d-8349-4e9cb1600e11/5d58144a9874ef5b3bbae06acaf1a23ecca3bdfae98e5b82cd5dae7af74297ea.png",
+    "labels": [
+      "9780798183871 | LEER VAN KLEURE SAAM MET OLLIE OLIFANT",
+      "9780798183888 | LEER VAN VORMS EN TEENOORGESTELDES SAAM MET KROKKIE"
+    ],
+    "photoIds": [
+      "209f1331-fe20-465d-8349-4e9cb1600e11",
+      "877f19c7-09d0-4d88-8768-289a7ca55294"
+    ]
+  },
+  {
+    "sku": "951871",
+    "anchor": "https://admin.proto.co.za/api/archive-publication-image/54bf1b43acccecc756eaf4afdf9b5f38f2c4820a4c6d03b1f18a94364b556ca2/7d38638e-3efb-4b76-8fb6-d41c4f425fd4/a20741adf4e2130597077b0ee53c31cca7313e2f31cd790db80f6cb711bb9c2c.png",
+    "labels": [
+      "9781835440797 | DISNEY TIMELESS TALES: CARS",
+      "9781837951871 | DISNEY TIMELESS TALES: THE JUNGLE BOOK"
+    ],
+    "photoIds": [
+      "7d38638e-3efb-4b76-8fb6-d41c4f425fd4",
+      "1e88f6b6-de89-4bc8-8658-ff22df0ed326"
+    ]
+  },
+  {
+    "sku": "954094",
+    "anchor": "https://admin.proto.co.za/api/archive-publication-image/cc9508e9afd38a05debebb16cce239d5904c7b84e13ba6aac6c28f89356c2041/7d6d32f6-6265-4ad6-ab96-91f0f1c982be/e5c5312abbf2335b3ad4a8b54c4559624519dea7e8e0ab66cf0fa460af7d6aa6.png",
+    "labels": [
+      "9781837954087 | DAZZLE BOARD: THINGS THAT GO",
+      "9781837954094 | DAZZLE BOARD: UNICORN"
+    ],
+    "photoIds": [
+      "7d6d32f6-6265-4ad6-ab96-91f0f1c982be",
+      "d41e7ff8-d8c1-427b-9882-d351cf5cf706"
+    ]
   }
 ]
