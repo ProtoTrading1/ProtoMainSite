@@ -37,3 +37,13 @@ test('all six scents keep the exact code, selling unit, stock and price', async(
     });
   }
 });
+
+test('numbered views stay photos and old colour preferences retain unique identities', () => {
+  const two = labels => publicationColourGallery('TEST',currentImage,imageUrls.slice(0,2),labels);
+  assert.equal(two(['Design: Front view 1','Design: Back view 2']),null);
+  const variants=two(['Colour: Gray','Colour: Petrol Blue']);
+  assert.deepEqual(variants.options.map(o=>o.aliases),[['Grey'],['Blue']]);
+  assert.ok(two(['Colour: Steel Blue','Colour: Petrol Blue']).options.every(o=>!o.aliases));
+  const product={sku:'TEST',image:currentImage,images:variants.imageUrls,publicationColourGallery:variants};
+  assert.equal(withReviewedColourPhoto(product,'Blue').image,imageUrls[1]);
+});
