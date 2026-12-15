@@ -90,7 +90,7 @@ test('32-0363 retains the seven verified neon pad choices on one shared code',()
   assert.equal(publicationColourGallery(sku,images[0],images.slice(0,3),labels.slice(1,4)),null);
 });
 
-test('twenty-shade family keeps exact photos and one shared basket stock limit',async()=>{
+test('twenty-one-shade family keeps exact photos and one shared basket stock limit',async()=>{
  const many=Array.from({length:21},(_,i)=>root+`10000000-0000-4000-8000-${String(i).padStart(12,'0')}/`+'b'.repeat(64)+'.png');
  const labels=many.map((_,i)=>`Colour: Shade ${i+1}`);
  const record={sku:'SYNTHETIC-YARN',currentImage:many[0],imageUrls:many,imageLabels:labels};
@@ -100,7 +100,7 @@ test('twenty-shade family keeps exact photos and one shared basket stock limit',
  const options=reviewedColourOptions(enriched);
  assert.equal(options.length,21);
  let basket=[];
- for(const index of [0,9,19]){
+ for(const index of [0,10,20]){
   const preference=`Shade ${index+1}`;
   assert.equal(withReviewedColourPhoto(enriched,preference).image,many[index]);
   basket=addBasketLine(basket,{product:withReviewedColourPhoto(enriched,preference),preference,qty:5},{quantityCapForProduct:p=>p.stockOnHand}).items;
@@ -108,6 +108,6 @@ test('twenty-shade family keeps exact photos and one shared basket stock limit',
  assert.deepEqual(basket.map(x=>x.qty),[5,5,2]);
  const restored=basket.map(line=>({...line,product:{...product,image:many[0]}}));
  const resolved=await applyPublishedColourChoices(restored,api);
- assert.deepEqual(resolved.map(x=>x.product.image),[many[0],many[9],many[19]]);
+ assert.deepEqual(resolved.map(x=>x.product.image),[many[0],many[10],many[20]]);
  for(const line of resolved){assert.equal(line.product.sku,product.sku);assert.equal(line.product.price,31.5);assert.equal(line.product.stockOnHand,12);}
 });
