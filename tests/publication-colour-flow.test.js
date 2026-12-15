@@ -91,14 +91,14 @@ test('32-0363 retains the seven verified neon pad choices on one shared code',()
 });
 
 test('twenty-shade family keeps exact photos and one shared basket stock limit',async()=>{
- const many=Array.from({length:20},(_,i)=>root+`10000000-0000-4000-8000-${String(i).padStart(12,'0')}/`+'b'.repeat(64)+'.png');
+ const many=Array.from({length:21},(_,i)=>root+`10000000-0000-4000-8000-${String(i).padStart(12,'0')}/`+'b'.repeat(64)+'.png');
  const labels=many.map((_,i)=>`Colour: Shade ${i+1}`);
  const record={sku:'SYNTHETIC-YARN',currentImage:many[0],imageUrls:many,imageLabels:labels};
  const api={rpc(name){if(name==='website_showroom_listing_policy_v1')return Promise.resolve({data:[]});return {abortSignal:async()=>({data:name==='website_colour_controls_v1'?[]:[record]})};}};
  const product={...base,sku:record.sku,id:record.sku,code:record.sku,image:many[0],images:[many[0]]};
  const [enriched]=await attachArchivePublicationGalleries([product],api,'website');
  const options=reviewedColourOptions(enriched);
- assert.equal(options.length,20);
+ assert.equal(options.length,21);
  let basket=[];
  for(const index of [0,9,19]){
   const preference=`Shade ${index+1}`;

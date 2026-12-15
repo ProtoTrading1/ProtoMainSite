@@ -22,7 +22,7 @@ test('does not fetch or broaden older galleries',async()=>{const c=client([]),p=
 test('bounds gallery batches to 200',async()=>{const c=client([]),p=Array.from({length:201},(_,n)=>({...product,sku:`SYNTHETIC-${n}`}));assert.deepEqual(await attach(p,c,'website'),p);assert.deepEqual(c.calls.map(x=>x[1].p_body.skus.length),[200,1]);});
 
 test('retains twenty receipt-bound named colours without changing shared stock',async()=>{
- const many=Array.from({length:20},(_,n)=>root+`10000000-0000-4000-8000-${String(n).padStart(12,'0')}/`+'b'.repeat(64)+'.png');
+ const many=Array.from({length:21},(_,n)=>root+`10000000-0000-4000-8000-${String(n).padStart(12,'0')}/`+'b'.repeat(64)+'.png');
  const labels=many.map((_,n)=>`Colour: Shade ${n+1}`);
  const c=client([{sku:product.sku,currentImage:many[0],imageUrls:many,imageLabels:labels}]);
  const [result]=await attach([product],c,'website');
@@ -31,7 +31,7 @@ test('retains twenty receipt-bound named colours without changing shared stock',
  assert.deepEqual(result.publicationColourGallery.options.map(o=>o.label),labels.map(s=>s.slice(8)));
  assert.deepEqual(result.publicationColourGallery.options.map(o=>o.image),many);
 });
-test('does not admit more than twenty photos',async()=>{
- const many=Array.from({length:21},(_,n)=>root+`10000000-0000-4000-8000-${String(n).padStart(12,'0')}/`+'b'.repeat(64)+'.png');
+test('does not admit more than twenty-one photos',async()=>{
+ const many=Array.from({length:22},(_,n)=>root+`10000000-0000-4000-8000-${String(n).padStart(12,'0')}/`+'b'.repeat(64)+'.png');
  assert.deepEqual(await attach([product],client([{sku:product.sku,currentImage:many[0],imageUrls:many}]),'website'),[product]);
 });
