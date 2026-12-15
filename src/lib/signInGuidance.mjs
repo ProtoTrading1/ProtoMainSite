@@ -36,7 +36,9 @@ export function signInFailureMessage(error, { operation = 'login' } = {}) {
   if (status >= 500) return 'Sign-in is temporarily unavailable. Please try again later.';
   if (network) return 'We could not connect to sign in. Check your connection, then try again.';
   if (['sign_in_session_changed', 'sign_in_commit_failed', 'sign_in_invalid_session', 'auth_identity_changed'].includes(code)) {
-    return 'We could not finish sign-in safely. Reload this page before trying again.';
+    const safeCodes = new Set(['SI-TOKEN-IDENTITY', 'SI-TOKEN-EXPIRY', 'SI-TOKEN-TIME', 'SI-TOKEN-REFRESH', 'SI-TOKEN-FORMAT', 'SI-TOKEN-SESSION', 'SI-COMMIT-CHANGED', 'SI-COMMIT-TIMEOUT', 'SI-COMMIT-STORAGE', 'SI-COMMIT-LOCK', 'SI-COMMIT-TYPE', 'SI-COMMIT', 'SI-COMMIT-BUSY', 'SI-SAVED-SESSION', 'SI-SAVED-IDENTITY']);
+    const supportCode = safeCodes.has(error?.supportCode) ? error.supportCode : 'SI-SESSION-CHANGED';
+    return `We could not finish sign-in safely. Reload this page before trying again. Support code: ${supportCode}. If this keeps happening, please give this code to Proto Trading.`;
   }
   if (code === 'email_not_confirmed') {
     return 'If you recently registered, confirm your email using the link in your inbox before signing in. You can request another confirmation email below.';
@@ -96,3 +98,4 @@ export function createSignInAttemptGuard() {
     },
   };
 }
+
