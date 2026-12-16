@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {Buffer} from 'node:buffer';
 import {installAccessibilityServices,signInCatalogue} from './helpers/accessibility-services.js';
 import {publicationColourGallery} from '../lib/publication-colour-labels.mjs';
 const rawLabels=["Colour: Red", "Colour: Blue", "Colour: Green", "Colour: Yellow", "Colour: Orange", "Colour: Purple", "Colour: Brown", "Colour: Black", "Colour: White", "Colour: Grey"];
