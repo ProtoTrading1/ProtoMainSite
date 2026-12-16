@@ -1,0 +1,44 @@
+name: Ten-photo gallery synthetic QA
+on:
+  push:
+    branches: [agent/charity-trio-ten-shade-gallery-qa]
+permissions:
+  contents: read
+jobs:
+  synthetic:
+    if: github.repository == 'ProtoTrading1/ProtoMainSite' && github.ref == 'refs/heads/agent/charity-trio-ten-shade-gallery-qa'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Locked dependencies without lifecycle scripts
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Full repository lint
+        run: npm run lint
+      - name: Synthetic gallery reader cases
+        if: success() || failure()
+        run: node --test tests/charity-ten-gallery.test.js
+      - name: Production build only
+        if: success() || failure()
+        run: npm run build
+      - name: Install isolated runner Chromium
+        if: success() || failure()
+        run: npx playwright install --with-deps chromium
+      - name: Synthetic customer flow at 390 and 1280 pixels
+        if: success() || failure()
+        run: npx playwright test e2e/charity-ten-shades.spec.js --project=desktop-chromium --retries=0
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: synthetic-gallery-browser-results
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+
