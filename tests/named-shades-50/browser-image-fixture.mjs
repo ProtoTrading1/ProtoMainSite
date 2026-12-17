@@ -1,0 +1,1 @@
+export const optimizedImageUrl=url=>'/__synthetic-photo.svg?id='+encodeURIComponent(url||'');export const catalogCardImageUrl=optimizedImageUrl;export const buildImageCandidates=url=>[optimizedImageUrl(url)];export const shouldPrefetchData=()=>false;export const preloadProductImages=()=>{};
