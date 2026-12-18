@@ -6,7 +6,7 @@ import { checkRegistrationEmail } from '../src/lib/registrationEmailCheck.js';
 
 const valid = () => ({
   companyName: 'Synthetic Trade', contactName: 'Synthetic Applicant', email: 'applicant@synthetic.test',
-  phone: '+27 21 555 0123', password: 'fixture-only-password', whatsappOptIn: false, country: 'South Africa',
+  phone: '+27 21 555 0123', password: 'Fixture!Pass42', whatsappOptIn: false, country: 'South Africa',
   billingStreet: '1 Synthetic Street', billingSuburb: 'Synthetic Suburb', billingCity: 'Synthetic City', billingPostalCode: '0001',
   streetName: '2 Fixture Road', suburb: 'Fixture Suburb', city: 'Fixture City', postalCode: '0002', buildingType: 'House',
   otherBuildingType: '', unitNumber: '', tradingChannels: ['Physical retail store'],
@@ -108,9 +108,9 @@ test('phone feedback distinguishes missing and too few digits without changing t
 test('password boundary follows the intended ten characters and the helper neither trims nor persists passwords', () => {
   assert.match(validateRegistrationStep(1, { ...valid(), password: '' }).password, /Create a password/);
   assert.match(validateRegistrationStep(1, { ...valid(), password: '123456789' }).password, /at least 10/);
-  assert.equal(validateRegistrationStep(1, { ...valid(), password: '1234567890' }).password, undefined);
-  // Existing policy counts characters; changing complexity or whitespace policy is outside this fix.
-  assert.equal(validateRegistrationStep(1, { ...valid(), password: '          ' }).password, undefined);
+  assert.equal(validateRegistrationStep(1, { ...valid(), password: 'River!an42' }).password, undefined);
+  // Whitespace alone cannot satisfy the strength requirements.
+  assert.ok(validateRegistrationStep(1, { ...valid(), password: '          ' }).password);
 });
 
 test('WhatsApp requires an explicit decision and accepts a decline', () => {
