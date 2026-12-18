@@ -8,7 +8,7 @@ import LandingMapSection from '../components/landing/LandingMapSection';
 import LandingDepartmentsSection from '../components/landing/LandingDepartmentsSection';
 import LandingApplySection from '../components/landing/LandingApplySection';
 import { trackJourneyEvent } from '../lib/journeyAnalytics';
-import { MIN_PASSWORD_LENGTH } from '../lib/passwordPolicy';
+import { MIN_PASSWORD_LENGTH, passwordRequirements } from '../lib/passwordPolicy';
 import { checkRegistrationEmail } from '../lib/registrationEmailCheck';
 import { createTradeApplicationAttempt } from '../lib/tradeApplicationAttempt.mjs';
 import { firstInvalidRegistrationStep, REGISTRATION_FIELD_IDS, REGISTRATION_FIELD_STEPS, registrationEmailCheckFailure, registrationErrorId, validateRegistrationEmail, validateRegistrationStep } from '../lib/registrationValidation.mjs';
@@ -808,10 +808,11 @@ function Questionnaire({ onLogin }) {
               )}
 
               <div className="lp-quiz-field lp-quiz-field--full">
-                <label htmlFor="trade-new-password">Password <span style={{ opacity: 0.55, fontWeight: 500 }}>(min. {MIN_PASSWORD_LENGTH} characters)</span></label>
+                <label htmlFor="trade-new-password">Password</label>
                 <div className="lp-quiz-pw-wrap">
                   <input
                     id="trade-new-password"
+                    aria-describedby="trade-password-requirements"
                     name="password"
                     type={showPw ? 'text' : 'password'}
                     autoComplete="new-password"
@@ -835,6 +836,9 @@ function Questionnaire({ onLogin }) {
                     {showPw ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
                   </button>
                 </div>
+                <ul id="trade-password-requirements" aria-live="polite" style={{paddingLeft:20,margin:'8px 0',fontSize:14}}>
+                  {passwordRequirements(password).map(rule => <li key={rule.label} style={{color:rule.met?'#167044':'#475569'}}>{rule.met?'✓':'○'} {rule.label}</li>)}
+                </ul>
                 {errorText('password')}
               </div>
             </div>
