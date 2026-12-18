@@ -12,6 +12,6 @@ export function passwordRequirements(value) {
 }
 
 export function passwordPolicyError(password) {
-  const missing = passwordRequirements(password).filter(rule => !rule.met);
-  return missing.length ? 'Password needs ' + missing.map(rule => rule.label.toLowerCase()).join(', ') + '.' : '';
+  if (String(password || '').length < MIN_PASSWORD_LENGTH) return `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`;
+  return passwordRequirements(password).every(rule => rule.met) ? '' : 'Include an uppercase letter, a lowercase letter, a number and a symbol.';
 }
