@@ -10,17 +10,17 @@ import { validateRegistrationStep } from '../src/lib/registrationValidation.mjs'
 import { safeServerRegistrationFields } from '../src/lib/registrationServerGuidance.mjs';
 
 const response=()=>({statusCode:200,headers:{},status(n){this.statusCode=n;return this;},setHeader(k,v){this.headers[k]=v;},json(body){this.body=body;return this;},end(){return this;}});
-const payload=()=>({email:'synthetic@fixture.invalid',password:'1234567890',contactName:'Synthetic Applicant',businessName:'Synthetic Trade',phone:'0825550123',companyAddress:'1 Fixture Road, Fixture Suburb',deliveryAddress:'1 Fixture Road, Fixture Suburb',country:'South Africa',streetName:'1 Fixture Road',suburb:'Fixture Suburb',city:'Fixture City',postalCode:'0001',buildingType:'House',acceptWhatsapp:false,salesChannels:['Physical retail store'],productCategories:['Gifts & novelty products'],businessDescription:'Synthetic gifts supplied to local shops.'});
+const payload=()=>({email:'synthetic@fixture.invalid',password:'River!an42',contactName:'Synthetic Applicant',businessName:'Synthetic Trade',phone:'0825550123',companyAddress:'1 Fixture Road, Fixture Suburb',deliveryAddress:'1 Fixture Road, Fixture Suburb',country:'South Africa',streetName:'1 Fixture Road',suburb:'Fixture Suburb',city:'Fixture City',postalCode:'0001',buildingType:'House',acceptWhatsapp:false,salesChannels:['Physical retail store'],productCategories:['Gifts & novelty products'],businessDescription:'Synthetic gifts supplied to local shops.'});
 
 test('intended signup/reset policy rejects eight and nine characters and accepts ten without adding phone rules',()=>{
   assert.equal(MIN_PASSWORD_LENGTH,10);
   for(const length of [0,8,9]) assert.match(passwordPolicyError('x'.repeat(length)),/10 characters/);
-  assert.equal(passwordPolicyError('x'.repeat(10)),'');
+  assert.equal(passwordPolicyError('River!an42'),'');
   for(const phone of ['0825550123','+27825550123']) for(const consent of [true,false]) {
-    assert.deepEqual(validateRegistrationStep(1,{email:'synthetic@fixture.invalid',phone,password:'1234567890',whatsappOptIn:consent}),{});
+    assert.deepEqual(validateRegistrationStep(1,{email:'synthetic@fixture.invalid',phone,password:'River!an42',whatsappOptIn:consent}),{});
     assert.deepEqual(registrationFieldErrors({...payload(),phone,acceptWhatsapp:consent}),{});
   }
-  for(const consent of [null,'true','false']) assert.ok(validateRegistrationStep(1,{email:'synthetic@fixture.invalid',phone:'0825550123',password:'1234567890',whatsappOptIn:consent}).whatsappOptIn);
+  for(const consent of [null,'true','false']) assert.ok(validateRegistrationStep(1,{email:'synthetic@fixture.invalid',phone:'0825550123',password:'River!an42',whatsappOptIn:consent}).whatsappOptIn);
 });
 
 test('server rejects blank/wrong-type required fields before provider, rate-limit or mail operations',async()=>{
