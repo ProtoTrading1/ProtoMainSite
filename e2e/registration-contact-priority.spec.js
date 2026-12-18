@@ -11,7 +11,7 @@ async function contact(page) {
   await page.getByRole('button',{name:'Next',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Add the account and contact details.'})).toBeVisible();
 }
-async function fields(page,{phone='0825550123',consent=false,password='1234567890'}={}) {
+async function fields(page,{phone='0825550123',consent=false,password='River!an42'}={}) {
   await page.locator('#trade-phone').fill(phone);
   await page.getByRole('button',{name:consent?'Yes, send updates':'No WhatsApp updates',exact:true}).click();
   await page.locator('#trade-new-password').fill(password);
@@ -58,7 +58,7 @@ test('an email-check failure keeps inline retry guidance and becomes silent afte
 test('native autofill input events update Contact state before continuing',async({page},testInfo)=>{
   await contact(page);
   await page.evaluate(()=>{
-    for(const [id,value] of [['trade-phone','+27825550123'],['trade-new-password','1234567890'],['trade-email','synthetic@fixture.invalid']]) {
+    for(const [id,value] of [['trade-phone','+27825550123'],['trade-new-password','River!an42'],['trade-email','synthetic@fixture.invalid']]) {
       const input=document.getElementById(id);input.value=value;
       input.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertReplacementText'}));
     }
@@ -107,7 +107,7 @@ test('Contact names the missing WhatsApp choice instead of blaming a valid passw
   await contact(page);
   await page.locator('#trade-email').fill('synthetic@fixture.invalid');
   await page.locator('#trade-phone').fill('+27825550123');
-  await page.locator('#trade-new-password').fill('1234567890');
+  await page.locator('#trade-new-password').fill('River!an42');
   await page.locator('#trade-email').press('Enter');
   const summary=page.getByRole('alert');
   await expect(summary).toBeFocused();await expect(summary).toContainText('Choose Yes or No for WhatsApp updates.');
@@ -126,7 +126,7 @@ test('eight and nine character new passwords name the ten-character requirement'
   await page.locator('#trade-email').press('Enter');
   await expect(page.getByRole('alert')).toContainText('Password must be at least 10 characters.');
   await capture(page,testInfo,'contact-password-error');
-  await page.locator('#trade-new-password').fill('1234567890');
+  await page.locator('#trade-new-password').fill('River!an42');
   await page.getByRole('button',{name:'Next',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Billing and delivery addresses'})).toBeVisible();
 });

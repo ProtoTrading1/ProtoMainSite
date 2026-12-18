@@ -6,7 +6,7 @@ test('rejected password stays on form, preserves details, and corrected registra
   let creates=0,profiles=0,mails=0;
   const previous=process.env.BREVO_API_KEY;process.env.BREVO_API_KEY='synthetic-inert';
   const id='00000000-0000-4000-8000-000000000007';
-  const client={auth:{admin:{async createUser({password}){creates++;return password==='1234567890'?{error:{code:'weak_password'}}:{data:{user:{id}}};}}},from(){return {
+  const client={auth:{admin:{async createUser({password}){creates++;return password==='River!an42'?{error:{code:'weak_password'}}:{data:{user:{id}}};}}},from(){return {
     select(){return this;},eq(){return this;},async limit(){return {data:[],error:null};},async upsert(){profiles++;return {};},async single(){return {data:{id}};},
   };}};
   const handler=createRegisterTradeHandler({createServiceClient:()=>client,rateLimit:async()=>({allowed:true}),sendAdmin:async()=>{},sendVerification:async()=>{mails++;return {sent:true};},wait:async()=>{}});
@@ -23,7 +23,7 @@ test('rejected password stays on form, preserves details, and corrected registra
     await page.getByRole('button',{name:'Next',exact:true}).click();
     await page.locator('#trade-phone').fill('0825550123');
     await page.getByRole('button',{name:'No WhatsApp updates',exact:true}).click();
-    await page.locator('#trade-new-password').fill('1234567890');
+    await page.locator('#trade-new-password').fill('River!an42');
     await page.locator('#trade-email').fill('synthetic@fixture.invalid');
     await page.locator('#trade-email').press('Enter');
     await expect(page.getByRole('heading',{name:'Billing and delivery addresses'})).toBeVisible();
@@ -45,7 +45,7 @@ test('rejected password stays on form, preserves details, and corrected registra
     expect([creates,profiles,mails]).toEqual([1,0,0]);
     await page.screenshot({path:testInfo.outputPath('rejected-password.png'),fullPage:true});
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
-    await page.locator('#trade-new-password').fill('A stronger synthetic password!');
+    await page.locator('#trade-new-password').fill('Stronger!Pass42');
     await page.getByRole('button',{name:'Next',exact:true}).click();
     await expect(page.locator('#trade-billing-street')).toHaveValue('1 Fixture Road');
     await page.getByRole('button',{name:'Next',exact:true}).click();

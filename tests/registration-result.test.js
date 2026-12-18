@@ -7,7 +7,7 @@ import { isConfirmedTradeApplication } from '../src/lib/registrationResult.mjs';
 
 const id = '00000000-0000-4000-8000-000000000007';
 const weak = 'This password is too weak or has appeared in a data breach. Choose a stronger, unique password.';
-const payload = { email:'synthetic@fixture.invalid', password:'1234567890', contactName:'Synthetic Applicant', businessName:'Synthetic Trade', phone:'0825550123', companyAddress:'1 Fixture Road', deliveryAddress:'1 Fixture Road', country:'South Africa', streetName:'1 Fixture Road', suburb:'Fixture Suburb', city:'Fixture City', postalCode:'0001', buildingType:'House', acceptWhatsapp:false, salesChannels:['Physical retail store'], productCategories:['Gifts & novelty products'], businessDescription:'Synthetic gifts supplied to local shops.' };
+const payload = { email:'synthetic@fixture.invalid', password:'River!an42', contactName:'Synthetic Applicant', businessName:'Synthetic Trade', phone:'0825550123', companyAddress:'1 Fixture Road', deliveryAddress:'1 Fixture Road', country:'South Africa', streetName:'1 Fixture Road', suburb:'Fixture Suburb', city:'Fixture City', postalCode:'0001', buildingType:'House', acceptWhatsapp:false, salesChannels:['Physical retail store'], productCategories:['Gifts & novelty products'], businessDescription:'Synthetic gifts supplied to local shops.' };
 const response = () => ({statusCode:200,status(n){this.statusCode=n;return this;},setHeader(){},json(body){this.body=body;return this;},end(){return this;}});
 
 function fixture(outcome) {
@@ -43,7 +43,7 @@ test('provider password rejection is actionable, retryable and has no customer o
     }});
     await assert.rejects(attempt.submit(payload),e=>e.retrySafe===true && e.fieldErrors.password===weak);
     assert.equal(attempt.state,'idle');assert.equal(values.size,0);
-    await attempt.submit({...payload,password:'A stronger synthetic password!'});assert.equal(attempt.state,'confirmed');
+    await attempt.submit({...payload,password:'Stronger!Pass42'});assert.equal(attempt.state,'confirmed');
   }
 });
 

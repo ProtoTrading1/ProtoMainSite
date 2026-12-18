@@ -6,7 +6,7 @@ import { useBillingDeliveryAddresses } from '../hooks/useBillingDeliveryAddresse
 import { MONTHLY_SPEND_BANDS, PRODUCT_CATEGORIES, TRADING_CHANNELS } from '../lib/businessTypes';
 import { Check, CheckCircle2, Eye, EyeOff, Lock, MessageCircle, ArrowRight, ArrowLeft } from 'lucide-react';
 import { submitTradeApplication } from '../lib/tradeApplication';
-import { MIN_PASSWORD_LENGTH, passwordPolicyError } from '../lib/passwordPolicy';
+import { MIN_PASSWORD_LENGTH, passwordPolicyError, passwordRequirements } from '../lib/passwordPolicy';
 import { checkRegistrationEmail } from '../lib/registrationEmailCheck';
 import ProtoLogo from '../components/ProtoLogo';
 import '../landing.css';
@@ -111,7 +111,7 @@ export default function RegisterPage({ onLogin, standalone = false }) {
       issues.push({ key: 'phone', message: 'Phone number (at least 8 digits)', section: 'contact' });
     }
     if (passwordPolicyError(password)) {
-      issues.push({ key: 'password', message: `Password (minimum ${MIN_PASSWORD_LENGTH} characters)`, section: 'contact' });
+      issues.push({ key: 'password', message: passwordPolicyError(password), section: 'contact' });
     }
     if (confirmPassword.trim().length < 8) {
       issues.push({ key: 'confirmPassword', message: 'Confirm password', section: 'contact' });
@@ -501,7 +501,7 @@ export default function RegisterPage({ onLogin, standalone = false }) {
                       <div className="lp-quiz-pw-wrap">
                         <input
                           type={showPw ? 'text' : 'password'}
-                          id="register-password"
+                          id="register-password" aria-describedby="register-password-rules"
                           name="password"
                           autoComplete="new-password"
                           value={password}
@@ -517,6 +517,9 @@ export default function RegisterPage({ onLogin, standalone = false }) {
                         </button>
                       </div>
                     </div>
+                    <ul id="register-password-rules" aria-live="polite" style={{margin:'0 0 12px',paddingLeft:20,fontSize:14}}>
+                      {passwordRequirements(password).map(rule => <li key={rule.label} style={{color: rule.met ? '#167044' : '#475569'}}>{rule.met ? '✓' : '○'} {rule.label}</li>)}
+                    </ul>
                     <div className={`lp-quiz-field${fieldHasIssue('confirmPassword') ? ' lp-quiz-field--error' : ''}`}>
                       <label htmlFor="register-confirm-password">Confirm password</label>
                       <div className="lp-quiz-pw-wrap">

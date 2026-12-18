@@ -9,8 +9,8 @@ const readSource = (path) => readFile(new URL(`../${path}`, import.meta.url), 'u
 
 test('registration and password reset share one ten-character password policy', async () => {
   assert.equal(MIN_PASSWORD_LENGTH, 10);
-  assert.equal(passwordPolicyError('123456789'), 'Password must be at least 10 characters.');
-  assert.equal(passwordPolicyError('1234567890'), '');
+  assert.match(passwordPolicyError('123456789'), /10 characters/);
+  assert.equal(passwordPolicyError('River!an42'), '');
 
   const [registrationApi, resetApi, resetPage] = await Promise.all([
     readSource('api/register-trade.js'),
