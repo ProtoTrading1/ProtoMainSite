@@ -808,7 +808,7 @@ function Questionnaire({ onLogin }) {
               )}
 
               <div className="lp-quiz-field lp-quiz-field--full">
-                <label htmlFor="trade-new-password">Password</label>
+                <label htmlFor="trade-new-password">Password <span style={{ opacity: 0.55, fontWeight: 500 }}>(min. {MIN_PASSWORD_LENGTH} characters)</span></label>
                 <div className="lp-quiz-pw-wrap">
                   <input
                     id="trade-new-password"
