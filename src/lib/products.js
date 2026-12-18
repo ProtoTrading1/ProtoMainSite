@@ -4,7 +4,7 @@ import { fuzzyFilter } from './fuzzySearch';
 import { filterSchoolCollection, schoolCategoryForProduct } from './schoolCollection.js';
 import { applyCollection } from './collectionFilter.js';
 import { sortNewArrivals } from './newArrivalOrder.js';
-import { isIdentifierQuery, numericSkuMatchRank, numericSkuPrefix, literalSkuCandidate } from './identifierNormalize';
+import { isIdentifierQuery, numericSkuMatchRank, numericSkuPrefix, literalSkuCandidate, matchesLiteralSku } from './identifierNormalize';
 import {
   getActiveTaxonomy,
   productCountKey,
@@ -728,7 +728,7 @@ async function fetchLiteralSkuProducts(sku) {
       `/api/products?exactSku=${encodeURIComponent(sku)}`, 4500,
       { cache: 'no-store', authenticated: true },
     );
-    return Array.isArray(result) ? scrubCachedShowroomStock(result) : [];
+    return Array.isArray(result) ? scrubCachedShowroomStock(result.filter(product => matchesLiteralSku(product, sku))) : [];
   } catch {
     return [];
   }
@@ -740,15 +740,18 @@ async function fetchLiteralSkuProducts(sku) {
 export async function withFreshNumericMatches(query, loadPool) {
   const prefix = numericSkuPrefix(query);
   if (!prefix) return loadPool();
-  const [pool, live] = await Promise.all([
+  const [pool, live, exact] = await Promise.all([
     loadPool(),
     fetchJsonWithTimeout(`/api/products?skuPrefix=${prefix}`, 15000,
       { cache: 'no-store', authenticated: true }).catch(() => null),
+    prefix.length >= 6 ? fetchIdentifierProducts('SKU: ' + prefix) : Promise.resolve([]),
   ]);
-  if (!Array.isArray(live)) return pool;
+  if (!Array.isArray(live) && !exact.length) return pool;
   // Include every current prefix hit, even when no exact SKU equals the
   // prefix. Keep the caller's collection and visibility filters in force.
-  const fresh = scrubCachedShowroomStock(live);
+  const candidates = [...exact, ...(Array.isArray(live) ? live : [])]
+    .filter(product => numericSkuMatchRank(product, prefix) > 0);
+  const fresh = scrubCachedShowroomStock([...new Map(candidates.map(p => [productSkuKey(p), p])).values()]);
   const replaced = new Set(fresh.map(productSkuKey));
   return [...fresh, ...pool.filter(p => !replaced.has(productSkuKey(p)))];
 }
