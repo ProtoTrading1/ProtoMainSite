@@ -158,3 +158,13 @@ for(const field of ['phone','password','back','email']) {
     await capture(page,testInfo,`contact-late-${field}`);
   });
 }
+
+test('ten digits alone cannot advance registration', async ({page}) => {
+  await contact(page);
+  await fields(page,{password:'1234567890'});
+  await expect(page.locator('#trade-password-requirements')).toContainText('A symbol');
+  await page.locator('#trade-email').press('Enter');
+  await expect(page.getByText('Include an uppercase letter, a lowercase letter, a number and a symbol.',{exact:true}).first()).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Add the account and contact details.'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Billing and delivery addresses'})).toHaveCount(0);
+});
