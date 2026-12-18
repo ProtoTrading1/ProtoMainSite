@@ -221,11 +221,11 @@ export function storedExtendedRange(query = '', options = {}) {
   return contentGeneration===null||stored?.contentGeneration===contentGeneration?stored:null;
 }
 
-export async function fetchExtendedRange(query = '', { signal, page = 1, category = '', includeCatalogue = false, exact = false } = {}) {
+export async function fetchExtendedRange(query = '', { signal, page = 1, category = '', includeCatalogue = false, exact = false, force = false } = {}) {
   const generation = collectionGeneration;
   const cacheKey = instoreRequestKey(query, { page, category, includeCatalogue, exact });
   const cached = responseCache.get(cacheKey);
-  if (cached && cached.expiresAt > Date.now() && (contentGeneration===null||cached.data?.contentGeneration===contentGeneration)) return cached.data;
+  if (!force && cached && cached.expiresAt > Date.now() && (contentGeneration===null||cached.data?.contentGeneration===contentGeneration)) return cached.data;
   // The preview may be reading a few thousand staged products. Give its
   // protected, server-side eligibility checks enough time to finish instead
   // of turning a slow-but-valid response into a false loading failure.
@@ -351,3 +351,4 @@ export function prefetchInstoreCatalogue() {
     return fetchWhenIdle();
   });
 }
+

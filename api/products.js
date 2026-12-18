@@ -15,7 +15,7 @@ import {attachArchivePublicationGalleries} from '../lib/archive-publication-gall
 import {attachInstoreMoveGalleries, instoreMoveGalleriesEnabled} from '../lib/instore-move-galleries.mjs';
 import { createCatalogueBuildCache } from './_catalogue-build.js';
 import { createStockClient } from '../lib/stock-supabase.mjs';
-import { isIdentifierQuery, normalizeIdentifier } from '../src/lib/identifierNormalize.js';
+import { isIdentifierQuery, normalizeIdentifier, literalSkuCandidate, numericSkuPattern } from '../src/lib/identifierNormalize.js';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { readSiteConfigJson } from './_site-config.js';
@@ -470,7 +470,11 @@ export default async function handler(req, res) {
   try {
     const schoolCollection = parseSchoolCatalogueQuery(req.query || {});
     if (schoolCollection) requireSchoolCataloguePolicy();
-    const requestedSkus = parseSkuQuery(req.query?.skus);
+    const exactSku = req.query?.exactSku === undefined ? null : literalSkuCandidate(req.query.exactSku);
+    if (req.query?.exactSku !== undefined && !exactSku) return res.status(200).json([]);
+    const skuPrefix = req.query?.skuPrefix === undefined ? null : String(req.query.skuPrefix);
+    if (req.query?.skuPrefix !== undefined && !/^\d{3,9}$/.test(skuPrefix)) return res.status(200).json([]);
+    const requestedSkus = exactSku ? [exactSku] : parseSkuQuery(req.query?.skus);
     const rawIdentifier = requestedSkus ? null : req.query?.identifier;
     const identifier = requestedSkus ? null : parseIdentifierQuery(rawIdentifier);
     // A malformed identifier request must fail closed. Falling through here
@@ -551,7 +555,7 @@ export default async function handler(req, res) {
     }
 
     // Full-catalogue request: the expensive path, and the one worth versioning.
-    const isFullCatalog = !requestedSkus?.length && !identifier;
+    const isFullCatalog = !requestedSkus?.length && !identifier && !skuPrefix;
     let version = null;
     if (isFullCatalog) {
       // Defensive: the version stamp is an OPTIMISATION. If it can't be read we
@@ -590,7 +594,14 @@ export default async function handler(req, res) {
 
     const buildProducts = async () => {
       const [initialRows, tree, initialSalesByBarcode, placements, existingGroupInfo, incomingBySku] = await Promise.all([
-        identifier
+        skuPrefix
+          ? Promise.all([
+            fetchAllRows(supabase, 'website_stock', STOCK_SELECT,
+              q => q.filter('sku', 'match', numericSkuPattern(skuPrefix)).order('sku', { ascending: true })),
+            fetchAllRows(supabase, 'website_stock', STOCK_SELECT,
+              q => q.filter('barcode', 'match', numericSkuPattern(skuPrefix, true)).order('sku', { ascending: true })),
+          ]).then(batches => [...new Map(batches.flat().map(row => [row.sku, row])).values()])
+          : identifier
           ? fetchIdentifierRows(supabase, identifier, rawIdentifier)
           : fetchAllRows(
             supabase,
@@ -601,7 +612,7 @@ export default async function handler(req, res) {
         loadTaxonomyTree(),
         // A direct code lookup should stay direct: only fetch sales for the
         // returned codes instead of scanning the entire sales catalogue.
-        loadSalesByBarcode(supabase, requestedSkus || (identifier ? [identifier] : null)),
+        loadSalesByBarcode(supabase, requestedSkus || (identifier ? [identifier] : skuPrefix ? [skuPrefix] : null)),
         // null when the feature is off — no extra query, payload unchanged.
         loadPlacementMapIfEnabled(supabase),
         loadGroupInfoMapIfEnabled(supabase),
@@ -647,3 +658,4 @@ export default async function handler(req, res) {
     return res.status(err.code === 'INVALID_SCHOOL_SCOPE' ? 400 : ['CATALOGUE_BUSY', 'SCHOOL_COLLECTION_UNAVAILABLE'].includes(err.code) ? 503 : 500).json({ error: err.message || 'Failed to fetch products' });
   }
 }
+

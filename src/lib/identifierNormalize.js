@@ -8,10 +8,35 @@ export function normalizeIdentifier(value) {
     .replace(/[^A-Z0-9]/g, '');
 }
 
+// Some real stock codes resemble measurements or contain commas and spaces.
+// Probe them literally before interpreting them as customer language.
+export function literalSkuCandidate(value) {
+  const raw = String(value || '').trim()
+    .replace(/^(?:sku|item\s*code|product\s*code|code|barcode)\s*[:#]\s*/i, '')
+    .trim().toUpperCase();
+  if (/^\d{1,2}$/.test(raw)) return raw;
+  if (!raw || raw.length > 64 || !/\d/.test(raw) || /^\d{3,9}$/.test(raw) || isIdentifierQuery(raw)) return '';
+  return /^[A-Z0-9]+$/.test(raw) || /^[A-Z0-9]+(?:\s*[-_./,]\s*[A-Z0-9]+)+$/.test(raw) || /^[A-Z]{1,8}\s+\d{1,12}$/.test(raw)
+    ? raw : '';
+}
+
+export function matchesLiteralSku(product, candidate) {
+  return Boolean(candidate && [product?.websiteSku, product?.sku].some(
+    value => String(value || '').trim().toUpperCase() === candidate,
+  ));
+}
+
 /** Keep leading zeroes while typing. Full 10-digit stock codes and longer barcodes use exact lookup. */
 export function numericSkuPrefix(query) {
   const raw = String(query || '').trim();
   return /^\d{3,9}$/.test(raw) ? raw : '';
+}
+
+// The database candidate filter must admit separators just as
+// numericSkuMatchRank does (for example 04-7-1 versus 0471).
+export function numericSkuPattern(prefix, exact = false) {
+  if (!/^\d{3,9}$/.test(String(prefix || ''))) return '';
+  return '^[^A-Za-z0-9]*' + [...prefix].join('[^A-Za-z0-9]*') + (exact ? '[^A-Za-z0-9]*$' : '');
 }
 
 // Rank exact codes above prefixes. Only a SKU can match as a prefix.
@@ -81,3 +106,4 @@ export function letterSkuKey(value) {
 export function ownsLetterSku(product, key) {
   return Boolean(key && (letterSkuKey(product?.sku) === key || letterSkuKey(product?.websiteSku) === key));
 }
+

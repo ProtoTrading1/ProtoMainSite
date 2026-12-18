@@ -1,11 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { compareInstoreSearch, discoveryGroup, instoreSearchTokens, prepareInstoreSearch, searchTermSets, searchTerms } from '../lib/instore-discovery.mjs';
-import { letterSkuKey, isIdentifierQuery, numericSkuPrefix } from '../src/lib/identifierNormalize.js';
+import { letterSkuKey, isIdentifierQuery, numericSkuPrefix, literalSkuCandidate } from '../src/lib/identifierNormalize.js';
 import { readCompleteRows } from './_complete-rows.js';
 import { REVIEWED_OPTION_SKUS } from '../lib/instore-option-search.mjs';
 import { parseSearchQuery } from '../lib/search-language.mjs';
 import { needsStoneSearchCandidates } from '../lib/stone-search.mjs';
-import { searchCandidatePattern } from '../lib/search-normalization.mjs';
+import { searchCandidatePattern, literalSearchTitle } from '../lib/search-normalization.mjs';
 
 // The stored Instore read model (migration 070, stock project). It holds the
 // products that already passed the image, price, stock and duplicate gates, so
@@ -162,6 +162,15 @@ export async function readCatalogueOrderedPage(client, { category = '', from = 0
 // token matches first, in SKU order, which is the order the live read produced
 // and therefore the order equal-scoring products have always tied in.
 export async function readCatalogueSearchCandidates(client, { query, category = '' } = {}) {
+  const literal = literalSkuCandidate(query);
+  if (literal) {
+    const rows = await readCompleteRows(() => {
+      let request = client.from('instore_catalogue').select('sku, payload', { count: 'exact' }).eq('sku', literal);
+      if (category) request = request.eq('discovery_group', category);
+      return request;
+    });
+    if (rows.length) return rows.map(row => row.payload);
+  }
   if (letterSkuKey(query) || isIdentifierQuery(query) || numericSkuPrefix(query)) {
     // Old stored tokens split separators in codes/barcodes. Read the existing
     // eligible snapshot for exact identifiers so its punctuation cannot hide
@@ -191,9 +200,12 @@ export async function readCatalogueSearchCandidates(client, { query, category = 
   // omitted so the live matcher can make the final decision. A one-word typo
   // needs the complete (still eligibility-filtered) snapshot. This fallback
   // only runs after a zero-candidate read, never on a successful search.
-  if (!products.size && patternSets.length === 1) {
+  const hasFinalMatch = products.size > 0
+    && [...products.values()].some(prepareInstoreSearch(query, [...products.values()]).matches);
+  if (!hasFinalMatch && patternSets.length === 1) {
     const terms = searchTermSets(query)[0] || [];
-    const typoTerms = terms.filter((term) => /^[a-z]{5,}$/.test(term));
+    const typoTerms = terms.filter((term) => /^[a-z]{5,}$/.test(term)
+      || /^[bcdfghjklmnpqrstvwxyz]{4}$/.test(term));
     for (const typoTerm of typoTerms) {
       const remaining = terms.filter((term) => term !== typoTerm);
       const rows = remaining.length
@@ -229,6 +241,19 @@ export async function readCatalogueSearchCandidates(client, { query, category = 
     const rows = await readCompleteRows(() => {
       let request = client.from('instore_catalogue').select('sku, payload', { count: 'exact' })
         .in('sku', REVIEWED_OPTION_SKUS);
+      if (category) request = request.eq('discovery_group', category);
+      return request;
+    });
+    for (const row of rows) products.set(String(row.sku || row.payload?.sku || ''), row.payload);
+  }
+  // Copied catalogue titles can contain words such as "available" that the
+  // intent parser treats as filters. Include literal title rows before ranking.
+  const titleQuery = String(query || '').trim();
+  if (titleQuery.includes('|') && literalSearchTitle(titleQuery).length <= 400) {
+    const titles = [...new Set([titleQuery, titleQuery.toUpperCase()])];
+    const rows = await readCompleteRows(() => {
+      let request = client.from('instore_catalogue').select('sku, payload', { count: 'exact' })
+        .in('payload->>title', titles);
       if (category) request = request.eq('discovery_group', category);
       return request;
     });
@@ -297,3 +322,4 @@ export async function writeCatalogueSnapshot(client, { products, tiles, imageCon
   if (error) throw new Error(`Instore catalogue commit failed: ${error.message || 'commit rejected'}`);
   return { productCount: rows.length, state: data };
 }
+
