@@ -486,7 +486,13 @@ function fuzzyFilterRanked(products, query, { progressive = false } = {}) {
     .map(({ product }) => product) : [];
   // Longer input can itself be a complete code. Only storefront discovery
   // may fall back to longer neighbours, and only when no exact item exists.
-  if (prefix && !yearQuery && (prefix.length <= 4 || progressive)) return prefixMatches;
+  if (prefix && !yearQuery && (prefix.length <= 4 || progressive)) {
+    if (prefix.length > 5 && prefixMatches.some(p => numericSkuMatchRank(p, prefix) >= 2)) {
+      return prefixMatches.filter(p => numericSkuMatchRank(p, prefix) >= 2 ||
+        [p.sku, p.websiteSku, p.barcode, p.code].some(v => isAlphabeticSuffixVariant(normalizeIdentifier(v), prefix)));
+    }
+    return prefixMatches;
+  }
   const intent = parseSearchQuery(query);
   const variants = searchQueryVariants(query);
   const eligible = products.filter((product) => productMatchesSearchIntent(product, intent));

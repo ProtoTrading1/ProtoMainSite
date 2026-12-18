@@ -6,8 +6,8 @@ import { prepareInstoreSearch } from '../lib/instore-discovery.mjs';
 import { searchProducts } from './fixtures/instore-search-products.mjs';
 
 // Captured with the pre-optimization production implementation at e77f275.
-// Freezes membership, rank, totals and paging rather than comparing two callers
-// of the new implementation to one another.
+// Freezes membership, rank, totals and paging. The exact title "plush pen"
+// now intentionally returns its matching products.
 const contracts = JSON.parse(readFileSync(new URL('./fixtures/instore-search-contracts.json', import.meta.url)));
 
 test('compiled search preserves pre-optimization results across language, identifiers, categories and pages', () => {

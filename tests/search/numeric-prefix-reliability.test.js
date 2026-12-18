@@ -48,8 +48,8 @@ test('bare numeric prefixes rank exact codes and page through every eligible In-
     assert.deepEqual(codes(fuzzyFilter(rows, query, { progressive: true })).sort(), codes(expected).sort(), query);
   }
   const neighbours = [item('8123459'), item('812345'), item('812345A')];
-  assert.deepEqual(codes(fuzzyFilter(neighbours, '812345', { progressive: true })), ['812345', '8123459', '812345A']);
-  assert.deepEqual(new Set(codes(instorePage(neighbours, { query: '812345' }).products)), new Set(['812345', '8123459', '812345A']));
+  assert.deepEqual(codes(fuzzyFilter(neighbours, '812345', { progressive: true })), ['812345', '812345A']);
+  assert.deepEqual(new Set(codes(instorePage(neighbours, { query: '812345' }).products)), new Set(['812345', '812345A']));
   assert.equal(instorePage(neighbours, { query: '812345' }).products[0].sku, '812345');
   const filtered = instorePage(rows, { query: '0861', category: 'Crafts', page: 2 });
   assert.equal(filtered.total, 33);
