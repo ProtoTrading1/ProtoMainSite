@@ -4,7 +4,7 @@ import { fuzzyFilter } from './fuzzySearch';
 import { filterSchoolCollection, schoolCategoryForProduct } from './schoolCollection.js';
 import { applyCollection } from './collectionFilter.js';
 import { sortNewArrivals } from './newArrivalOrder.js';
-import { isIdentifierQuery, numericSkuMatchRank, numericSkuPrefix } from './identifierNormalize';
+import { isIdentifierQuery, numericSkuMatchRank, numericSkuPrefix, literalSkuCandidate, matchesLiteralSku } from './identifierNormalize';
 import {
   getActiveTaxonomy,
   productCountKey,
@@ -720,17 +720,62 @@ export async function fetchIdentifierProducts(query) {
   return request;
 }
 
+// An exact, punctuation-preserving lookup for legacy SKUs which look like
+// measurements or contain spaces/commas. The server validates this value too.
+async function fetchLiteralSkuProducts(sku) {
+  try {
+    const result = await fetchJsonWithTimeout(
+      `/api/products?exactSku=${encodeURIComponent(sku)}`, 4500,
+      { cache: 'no-store', authenticated: true },
+    );
+    return Array.isArray(result) ? scrubCachedShowroomStock(result.filter(product => matchesLiteralSku(product, sku))) : [];
+  } catch {
+    return [];
+  }
+}
+
 // Read both sources together so a recent exact publication can appear before
 // the next catalogue refresh. Only exact hits and their own groups supersede
 // cached rows. The caller still applies collection, category and stock gates.
 export async function withFreshNumericMatches(query, loadPool) {
   const prefix = numericSkuPrefix(query);
   if (!prefix) return loadPool();
-  const [pool, live] = await Promise.all([loadPool(), fetchIdentifierProducts('SKU: ' + prefix)]);
-  const exact = live.filter(p => numericSkuMatchRank(p, prefix) >= 2);
-  if (!exact.length) return pool;
-  const groups = new Set(exact.map(p => p.groupId).filter(Boolean));
-  const fresh = live.filter(p => exact.includes(p) || groups.has(p.groupId));
+  const [pool, live, exact] = await Promise.all([
+    loadPool(),
+    fetchJsonWithTimeout(`/api/products?skuPrefix=${prefix}`, 15000,
+      { cache: 'no-store', authenticated: true }).catch(() => null),
+    prefix.length >= 6 ? fetchIdentifierProducts('SKU: ' + prefix) : Promise.resolve([]),
+  ]);
+  if (!Array.isArray(live) && !exact.length) return pool;
+  // Include every current prefix hit, even when no exact SKU equals the
+  // prefix. Keep the caller's collection and visibility filters in force.
+  const candidates = [...exact, ...(Array.isArray(live) ? live : [])]
+    .filter(product => numericSkuMatchRank(product, prefix) > 0);
+  const fresh = scrubCachedShowroomStock([...new Map(candidates.map(p => [productSkuKey(p), p])).values()]);
+  const replaced = new Set(fresh.map(productSkuKey));
+  return [...fresh, ...pool.filter(p => !replaced.has(productSkuKey(p)))];
+}
+
+// Use the same fresh exact-code path in typeahead and the results page.
+export async function withFreshSearchMatches(query, loadPool) {
+  const literal = literalSkuCandidate(query);
+  if (!literal) {
+    const pool = await withFreshNumericMatches(query, loadPool);
+    if (!String(query || '').trim() || numericSkuPrefix(query) || isIdentifierQuery(query)
+      || fuzzyFilter(pool, query, { progressive: true }).length) return pool;
+    // A persisted catalogue may predate a new listing. Revalidate on a miss,
+    // while keeping search responsive if the network is slow. The existing
+    // refresh notification updates the grid when the background read finishes.
+    let timer;
+    const fresh = await Promise.race([
+      refreshProductCache().catch(() => null),
+      new Promise(resolve => { timer = globalThis.setTimeout(() => resolve(null), 2500); }),
+    ]);
+    globalThis.clearTimeout(timer);
+    return Array.isArray(fresh) ? fresh : pool;
+  }
+  const [pool, fresh] = await Promise.all([loadPool(), fetchLiteralSkuProducts(literal)]);
+  if (!fresh.length) return pool;
   const replaced = new Set(fresh.map(productSkuKey));
   return [...fresh, ...pool.filter(p => !replaced.has(productSkuKey(p)))];
 }
@@ -805,8 +850,9 @@ export async function fetchProductPage({
   // A stock code or barcode is an operational lookup, not a catalogue browse.
   // Resolve it before loading the full product dataset, then fall back to the
   // local relevance index only when the code cannot be found.
-  if (hasSearch && !prefix && collection !== 'back-to-school' && isIdentifierQuery(searchQuery)) {
-    const matches = await fetchIdentifierProducts(searchQuery);
+  const literalSku = literalSkuCandidate(searchQuery);
+  if (hasSearch && !prefix && collection !== 'back-to-school' && (literalSku || isIdentifierQuery(searchQuery))) {
+    const matches = literalSku ? await fetchLiteralSkuProducts(literalSku) : await fetchIdentifierProducts(searchQuery);
     if (matches.length) {
       let products = matches;
       const needsGroupExpansion = matches.some((product) => String(product?.groupId || '').trim());
@@ -842,7 +888,7 @@ export async function fetchProductPage({
     ? canFilterCategoryLocally
       ? applyPathFilter(scrubCachedShowroomStock(_cache), categoryPath)
       : await fetchBrowseProducts(categoryPath)
-    : collection === 'back-to-school' ? await getSchoolCollectionProducts() : await withFreshNumericMatches(searchQuery, getAllCached);
+    : collection === 'back-to-school' ? await getSchoolCollectionProducts() : await withFreshSearchMatches(searchQuery, getAllCached);
   const pool = products;
   products = applyCollection(products, collection, specialIds);
   // The fast browse endpoint already returns this branch only. The local
@@ -990,3 +1036,4 @@ export async function fetchCategoryCounts({ collection = 'all', inStockOnly = fa
   byScope.set(scopeKey, counts);
   return counts;
 }
+

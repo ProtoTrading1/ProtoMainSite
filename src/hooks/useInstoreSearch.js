@@ -24,8 +24,21 @@ export default function useInstoreSearch(value, { enabled = true, limit = 12 } =
       });
     };
     if (catalogue) {
-      apply(instorePage(catalogue, { query, pageSize: limit }));
-      return () => { cancelled = true; controller.abort(); };
+      const local = instorePage(catalogue, { query, pageSize: limit });
+      if (local.total) {
+        apply(local);
+        return () => { cancelled = true; controller.abort(); };
+      }
+      // A local snapshot can predate a newly listed item. Confirm a miss with
+      // the authenticated catalogue endpoint before showing no matches.
+      setState({ ...empty, query, loading: true });
+      const timer = window.setTimeout(() => {
+        void fetchExtendedRange(query, { signal: controller.signal, page: 1, force: true })
+          .then(apply).catch(() => {
+            if (!cancelled && !controller.signal.aborted) setState({ ...empty, query, error: true });
+          });
+      }, 250);
+      return () => { cancelled = true; controller.abort(); window.clearTimeout(timer); };
     }
     setState({ ...empty, query, loading: true });
     // Hydrate now; a blocked browser store must not delay the paged fallback.
@@ -45,3 +58,4 @@ export default function useInstoreSearch(value, { enabled = true, limit = 12 } =
   // Do not expose another query's results between render and effect cleanup.
   return !active ? empty : state.query === query ? state : { ...empty, query, loading: true };
 }
+

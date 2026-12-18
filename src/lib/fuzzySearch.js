@@ -1,7 +1,7 @@
 import {ballsAliasMatches,isBallsAlias} from '../../lib/834-customer-gallery.mjs';
 import { verifiedProductSearchTerms } from '../../lib/verified-product-search-terms.mjs';
 import { stoneSearchKeywords } from '../../lib/stone-search.mjs';
-import { isMeasurementText } from '../../lib/search-normalization.mjs';
+import { isMeasurementText, literalSearchTitle } from '../../lib/search-normalization.mjs';
 export const SEARCH_MIN_CONFIDENCE = 50;
 
 import {
@@ -11,6 +11,7 @@ import {
   normalizeIdentifier,
   numericSkuMatchRank,
   numericSkuPrefix,
+  literalSkuCandidate, matchesLiteralSku,
 } from './identifierNormalize.js';
 import {
   firstRelatedSearchTerm, parseSearchQuery, productMatchesSearchIntent,
@@ -448,7 +449,27 @@ function scoreProduct(product, query, allowCategory = true, allowModelFallback =
   return total;
 }
 
-export function fuzzyFilter(products, query, { progressive = false } = {}) {
+export function fuzzyFilter(products, query, options = {}) {
+  const title = isIdentifierQuery(query) || numericSkuPrefix(query) || literalSkuCandidate(query)
+    ? '' : literalSearchTitle(query);
+  const exactTitles = title ? products.filter(p => [p.name, p.title].some(
+    value => literalSearchTitle(value) === title,
+  )) : [];
+  const matches = fuzzyFilterRanked(products, query, options);
+  if (!exactTitles.length) return matches;
+  const exact = new Set(exactTitles);
+  const matched = new Set(matches);
+  // Keep the relevance/availability ordering among already-ranked titles.
+  return [...matches.filter(p => exact.has(p)), ...exactTitles.filter(p => !matched.has(p)),
+    ...matches.filter(p => !exact.has(p))];
+}
+
+function fuzzyFilterRanked(products, query, { progressive = false } = {}) {
+  const literal = literalSkuCandidate(query);
+  if (literal) {
+    const exact = products.filter(product => matchesLiteralSku(product, literal));
+    if (exact.length) return exact;
+  }
   const key = letterSkuKey(query);
   if (key) {
     const exact = products.filter(product => ownsLetterSku(product, key));
@@ -465,8 +486,13 @@ export function fuzzyFilter(products, query, { progressive = false } = {}) {
     .map(({ product }) => product) : [];
   // Longer input can itself be a complete code. Only storefront discovery
   // may fall back to longer neighbours, and only when no exact item exists.
-  if (prefix && !yearQuery && (prefix.length <= 4 ||
-      (progressive && !prefixMatches.some(p => numericSkuMatchRank(p, prefix) >= 2)))) return prefixMatches;
+  if (prefix && !yearQuery && (prefix.length <= 4 || progressive)) {
+    if (prefix.length > 5 && prefixMatches.some(p => numericSkuMatchRank(p, prefix) >= 2)) {
+      return prefixMatches.filter(p => numericSkuMatchRank(p, prefix) >= 2 ||
+        [p.sku, p.websiteSku, p.barcode, p.code].some(v => isAlphabeticSuffixVariant(normalizeIdentifier(v), prefix)));
+    }
+    return prefixMatches;
+  }
   const intent = parseSearchQuery(query);
   const variants = searchQueryVariants(query);
   const eligible = products.filter((product) => productMatchesSearchIntent(product, intent));
@@ -529,3 +555,4 @@ export function getSuggestions(products, query, limit = 8) {
   if (cache.size > 80) cache.delete(cache.keys().next().value);
   return result;
 }
+

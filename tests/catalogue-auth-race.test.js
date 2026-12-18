@@ -10,7 +10,7 @@ test('every customer catalogue request waits for authenticated headers', async (
     /fetchJsonWithTimeout\(\s*(`\/api\/products[^`]*`|'\/api\/products')\s*,\s*\d+\s*,\s*({[^}]*})/g,
   )];
 
-  assert.equal(productRequests.length, 5, 'all full, SKU, featured, identifier and browse requests are covered');
+  assert.equal(productRequests.length, 7, 'all full, SKU, featured, identifier and browse requests are covered');
   for (const [, endpoint, options] of productRequests) {
     assert.match(
       options,

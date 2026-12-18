@@ -493,6 +493,7 @@ export default function MainContent({
           {!instoreSearch.loading && instoreSearch.error && <p className="catalog-instore-status catalog-instore-status--error">Instore results are temporarily unavailable. Main catalogue results above are unaffected.</p>}
           {!instoreSearch.loading && !instoreSearch.error && instoreSearch.total === 0 && <p className="catalog-instore-status">No additional Instore matches found.</p>}
           {!instoreSearch.loading && !instoreSearch.error && instoreSearch.products.length > 0 && <><p className="catalog-instore-preview-count">Showing the first {instoreSearch.products.length.toLocaleString()} matches.</p><div className="catalog-instore-grid">{instoreSearch.products.map((product, index) => <InstoreResultCard key={product.id} product={product} priority={index < 4} addToCart={addToCart} cartQty={cartQtyMap[product.id] || 0} />)}</div></>}
+          {!instoreSearch.loading && !instoreSearch.error && instoreSearchTotal > instoreSearch.products.length && <button type="button" className="text-action" aria-label={`Browse all ${instoreSearchTotal.toLocaleString()} Instore matches`} onClick={onViewAllInstore}>See all {instoreSearchTotal.toLocaleString()} Instore matches →</button>}
           </div>
         </section>
       )}
@@ -500,3 +501,4 @@ export default function MainContent({
     </div>
   );
 }
+

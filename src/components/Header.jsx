@@ -5,7 +5,7 @@ import {
   Plus, ScanBarcode, Search, ShoppingCart, Star, Store, Upload, User, X,
 } from 'lucide-react';
 import { getRelatedSearchTerm, getSuggestions, prepareSearchIndex } from '../lib/fuzzySearch';
-import { fetchIdentifierProducts, fetchProducts, subscribeCatalogRefresh, withFreshNumericMatches } from '../lib/products';
+import { fetchIdentifierProducts, fetchProducts, subscribeCatalogRefresh, withFreshSearchMatches } from '../lib/products';
 import { matchSearchCategories } from '../lib/searchCategories';
 import { letterSkuKey, ownsLetterSku, isIdentifierQuery, normalizeIdentifier, numericSkuPrefix } from '../lib/identifierNormalize';
 import { DEPT_COLORS, LUCIDE_ICON_MAP } from '../lib/navConfig';
@@ -366,7 +366,8 @@ function SearchPanel({
       )}
       {relatedSearchTerm && (suggestions.length > 0 || catMatches.length > 0) && (
         <div className="sp-related-search">
-          We also searched for <strong>{relatedSearchTerm}</strong>
+          <button type="button" className="sp-view-all-link" onMouseDown={e => e.preventDefault()}
+            onClick={() => onCommitSearch(relatedSearchTerm)}>Try <strong>{relatedSearchTerm}</strong> →</button>
         </div>
       )}
       {/* Category matches */}
@@ -676,7 +677,7 @@ export default function Header({
         });
         return;
       }
-      void withFreshNumericMatches(query, loadProductsOnce).then((products) => {
+      void withFreshSearchMatches(query, loadProductsOnce).then((products) => {
         if (requestId === suggestionRequestRef.current) {
           updateSuggestions(query, products);
           setDesktopSearchState('ready');
@@ -946,7 +947,7 @@ export default function Header({
         });
         return;
       }
-      void withFreshNumericMatches(val, loadProductsOnce).then((products) => {
+      void withFreshSearchMatches(val, loadProductsOnce).then((products) => {
         if (requestId === suggestionRequestRef.current) {
           setMobileSuggestions(getSuggestions(products, val, 12));
           setMobileCatMatches(matchCategories(val));
@@ -1323,7 +1324,12 @@ export default function Header({
             </div>
           )}
           {getRelatedSearchTerm(mobileInput) && (mobileSuggestions.length > 0 || mobileCatMatches.length > 0) && (
-            <div className="sp-related-search">We also searched for <strong>{getRelatedSearchTerm(mobileInput)}</strong></div>
+            <div className="sp-related-search">
+              <button type="button" className="sp-view-all-link"
+                onClick={() => commitMobileSearch(getRelatedSearchTerm(mobileInput))}>
+                Try <strong>{getRelatedSearchTerm(mobileInput)}</strong> →
+              </button>
+            </div>
           )}
           {mobileCatMatches.length > 0 && <div className="sp-section-head"><span>Browse categories</span><span>All products in each category</span></div>}
           {mobileCatMatches.map((cat) => {
@@ -1384,3 +1390,4 @@ export default function Header({
     </>
   );
 }
+
