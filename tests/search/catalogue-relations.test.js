@@ -13,6 +13,14 @@ test('new product types use precise category and title evidence, not colour, uni
   assert.deepEqual(results([row('Z','Gold jewellery case',{categoryLabel:'Jewellery'})],row('K','Gold phone case',{categoryLabel:'Electronics'})),[]);
   assert.deepEqual(results([row('Z','Spoon',{categoryPath:['Home','General']})],row('K','Lamp',{categoryPath:['Home','General']})),[]);
 });
+test('generic forms alone cannot introduce unrelated goods',()=>{
+  const gift = row('G','GIFT BAG FEATHER PRINT W/GLIT');
+  const leather = row('L','Leather bag');
+  assert.deepEqual(results([gift,row('L2','Leather shoulder bags')],leather),['L2']);
+  assert.deepEqual(results([leather],gift),[]);
+  assert.deepEqual(results([row('P','Pencil case')],row('C','Phone case')),[]);
+  assert.deepEqual(results([row('U','Travel mug lid',{colourUnavailable:true})]),[]);
+});
 test('specific descriptions rank compatible candidates, only within eligible matches',()=>{
   const plain = row('A','Mug holder');
   const better = row('B','Mug lid',{description:'For travel mugs'});

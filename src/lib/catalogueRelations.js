@@ -11,6 +11,10 @@ const normalize = s => String(s || '').toLowerCase().normalize('NFKD').replace(/
   .replace(/[^a-z0-9]+/g,' ').trim();
 const tokens = s => new Set(normalize(s).split(' ').filter(w => /^[a-z]{3,}$/.test(w))
   .map(singularizeSearchWord).filter(w => !weak.has(w)));
+// Generic forms span unrelated uses (a gift bag and a leather bag, or
+// a phone case and a pencil case). Require a common qualifier or taxonomy.
+const forms = new Set(['bag','case','holder','roll','card','ring','sheet','strip','cover','tube','tray','stand']);
+const qualifiers = new Set(['leather','paper','cotton','plastic','metal','steel','wood','wooden','glass','ceramic','acrylic','rubber']);
 const categories = row => {
   const path = row.categoryPath?.length ? row.categoryPath :
     [row.categoryLabel || row.category || row.department, ...(Array.isArray(row.subcategoryLabels) ? row.subcategoryLabels : [])];
@@ -23,7 +27,8 @@ const cache = new WeakMap();
 function features(row) {
   if (cache.has(row)) return cache.get(row);
   const title = normalize(row.name || row.title);
-  const value = { ...categories(row), title, words:tokens(title), description:tokens(String(row.description || '').slice(0,300)) };
+  const materials = new Set(title.split(' ').filter(w => qualifiers.has(w)));
+  const value = { ...categories(row), title, words:tokens(title), materials, description:tokens(String(row.description || '').slice(0,300)) };
   cache.set(row,value);
   return value;
 }
@@ -37,6 +42,8 @@ function similarity(a,b) {
   const shared = overlap(a.words,b.words);
   const department = a.department && a.department === b.department;
   const conflict = a.department && b.department && !department;
+  if (shared === 1 && [...a.words].some(w => forms.has(w) && b.words.has(w))
+    && !overlap(a.materials,b.materials) && (!leaf || a.materials.size || b.materials.size)) return 0;
   // A precise subcategory is useful even for products with distinct names.
   // A department by itself is too broad. Descriptions only reinforce evidence.
   if (!leaf && (!shared || (conflict && shared < 2))) return 0;

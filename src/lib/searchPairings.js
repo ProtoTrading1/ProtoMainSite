@@ -43,7 +43,7 @@ export function pairings(query, hits, catalogue, probe = false, scores = null, i
   const unused = p => !used.has(key(p)) && !used.has(barcode(p));
   const eligible = catalogue.filter(p => code(p) && name(p) && unused(p)
     && !p.isVariantGroup && !p.hidden && p.is_active !== false && p.listing_control?.status !== 'hidden'
-    && p.imageStatus !== 'hidden' && !p.unavailable && p.stockUnitConfigured !== false
+    && p.imageStatus !== 'hidden' && !p.unavailable && !p.colourUnavailable && p.stockUnitConfigured !== false
     && (probe ? p.stockSource === 'unavailable' && p.stockQty == null && (p.availability?.incomingStatus ?? 'none') === 'none'
       : p.availability?.canOrder !== false && Number(p.stockOnHand ?? p.stockQty ?? p.available_stock) > 0));
   function add(item, related = false) {
