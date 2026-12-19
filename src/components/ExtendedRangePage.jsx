@@ -1,7 +1,8 @@
+import { PairingContext } from '../lib/pairingContext';
 import { requiresInstoreNote } from '../lib/instoreNote';
 import InstoreNote from './InstoreNote';
 import { trackShoppingEvent, trackShoppingSearch, trackShoppingProduct, clearShoppingSearch, activeShoppingSearch, trackCatalogueVisit } from '../lib/shoppingAnalytics';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, PackageSearch, RefreshCw, Search, Store, X } from 'lucide-react';
 import SearchPairings from './SearchPairings';
 import ProductCard, { InstoreSearchStock } from './ProductCard';
@@ -19,6 +20,7 @@ const PAGE_SIZE = INSTORE_PAGE_SIZE;
 const money = (value) => `R${(Number(value) || 0).toFixed(2)}`;
 
 export function InstoreResultCard({ product, priority = false, addToCart, cartQty = 0 }) {
+  const profile = useContext(PairingContext);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [preference, setPreference] = useState('');
   const name = String(product?.name || product?.title || product?.code || 'Instore product').trim();
@@ -26,7 +28,7 @@ export function InstoreResultCard({ product, priority = false, addToCart, cartQt
   const displayProduct = withTurtleBraceletPhoto(product, 'Brown');
   const image = String(displayProduct?.image || displayProduct?.images?.[0] || '').trim();
   return <article className="instore-result-card">
-    <button type="button" className="instore-result-image" aria-label={`View ${name}`} onClick={() => { trackShoppingProduct('search_result_clicked', product, { searchId: activeShoppingSearch('main'), searchSource: 'main' }); setPreviewOpen(true); }}>{image ? <img src={image} alt={name} loading={priority ? 'eager' : 'lazy'} /> : <PackageSearch size={36} aria-hidden="true" />}</button>
+    <button type="button" className="instore-result-image" aria-label={`View ${name}`} onClick={() => { profile?.view(product); trackShoppingProduct('search_result_clicked', product, { searchId: activeShoppingSearch('main'), searchSource: 'main' }); setPreviewOpen(true); }}>{image ? <img src={image} alt={name} loading={priority ? 'eager' : 'lazy'} /> : <PackageSearch size={36} aria-hidden="true" />}</button>
     <div className="instore-result-body">
       <p className="instore-result-code">{code || 'INSTORE PRODUCT'}</p><h3>{name}</h3>
       <p className="instore-result-price">{money(product?.price)}</p>

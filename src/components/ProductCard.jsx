@@ -1,3 +1,5 @@
+import { readShowroomStock } from '../lib/readShowroomStock';
+import { PairingContext } from '../lib/pairingContext';
 import InstoreNote from './InstoreNote';
 import { instoreNoteState, requiresInstoreNote } from '../lib/instoreNote';
 import { isSarongiInstoreRequest, sarongiRequestAvailability, instoreQuantityLimit } from '../../lib/sarongi-instore-requests.mjs';
@@ -6,7 +8,7 @@ import {excelStockConfirmed} from '../../lib/supplier-stock-confirmation.mjs';
 import ShowroomStockReadout from './ShowroomStockReadout.jsx';
 import {colourControlFor,selectedColourDetails} from '../../lib/catalogue-colour-controls.mjs';
 import { trackShoppingPreview, closeShoppingPreview, releaseUnmountedPreview } from '../lib/shoppingAnalytics';
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useContext, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, ImageOff, Link, Loader2, Minus, PackageSearch, Plus, ShoppingCart, X, ZoomIn } from 'lucide-react';
 import { buildImageCandidates, optimizedImageUrl } from '../lib/imageUrl';
@@ -14,7 +16,7 @@ import { trackEvent } from '../lib/trackEvent';
 import { stockAdvisoryForQty } from '../lib/stockAdvisory';
 import { displayProductText } from '../lib/productText';
 import { schoolPriceUnitSuffix, schoolSellingUnitLabel } from '../lib/schoolSellingUnit';
-import { captureAuthIdentity, assertAuthIdentity, authenticatedGetJson } from '../lib/authHeaders';
+import { authenticatedGetJson } from '../lib/authHeaders';
 import { scheduleInstoreStockCheck } from '../lib/instoreStockQueue';
 import { buildProductDetailUrl } from '../lib/productDetailUrl';
 import { hasVerifiedInstoreUnit, productSellingUnit, withPositillObservation } from '../../lib/positill-selling-unit.mjs';
@@ -26,7 +28,7 @@ import { reviewedColourOptions, withReviewedColourPhoto, sarongiStockAvailable, 
 import { withReviewedPlateGallery } from '../../lib/reviewed-plate-gallery.mjs';
 import {ballsCustomerOptions} from '../../lib/834-customer-gallery.mjs';
 import {cat07CustomerOptions} from '../../lib/cat07-customer-gallery.mjs';
-import {showroomStockTarget,showroomStockTargets,applyShowroomStock,createShowroomStockReader,SHOWROOM_STOCK_MAX_AGE} from '../lib/showroomStockObservation.js';
+import {showroomStockTarget,showroomStockTargets,applyShowroomStock,SHOWROOM_STOCK_MAX_AGE} from '../lib/showroomStockObservation.js';
 import {createStockRefreshGate} from '../lib/stockRefreshPolicy.js';
 import './ProductCard.css';
 
@@ -420,7 +422,6 @@ function ProductQtyInput({ qty, setQty, minQty, maxQty = 9999 }) {
   );
 }
 
-export const readShowroomStock=createShowroomStockReader({session:captureAuthIdentity,assertSession:assertAuthIdentity,load:async(target,{signal})=>{const {response,data}=await authenticatedGetJson(`/api/stock?sku=${encodeURIComponent(target.sourceCode)}&website_sku=${encodeURIComponent(target.sku)}`,{cache:'no-store',signal,timeoutMs:25000});if(!response.ok)throw Error('Current stock unavailable');return data;}});
 function useShowroomStock(sourceProduct,modalOpen){
   const articleRef=useRef(null),[visible,setVisible]=useState(false),[records,setRecords]=useState({}),[revision,setRevision]=useState(0),[expiryClock,setExpiryClock]=useState(()=>Date.now());
   const targetKey=JSON.stringify(showroomStockTargets(sourceProduct));
@@ -458,6 +459,7 @@ function useShowroomStock(sourceProduct,modalOpen){
 
 import {displayPhoto} from '../../lib/display-photos.mjs';
 function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, priority = false, initialZoomOpen = false, initialFocusOptions = false, initialBraceletColour = null, onZoomClose, onSearchEngage = null, onProductPreview = null, instoreNote, onInstoreNote, schoolCollectionCard = false }) {
+  const profile = useContext(PairingContext);
   const [zoomOpen, setZoomOpen] = useState(initialZoomOpen);
   const {product:observedSourceProduct,articleRef:showroomArticleRef,onRetry:onShowroomRetry}=useShowroomStock(sourceProduct,zoomOpen);
   const [unitObservation,setUnitObservation]=useState(null);
@@ -621,6 +623,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
   };
 
   const showPreview = (focusOptions = false) => {
+    profile?.view(product);
     setFocusOptionsOnOpen(Boolean(focusOptions));
     onSearchEngage?.();
     trackEvent({

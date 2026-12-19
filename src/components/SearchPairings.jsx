@@ -1,11 +1,25 @@
-import { readShowroomStock } from './ProductCard';
+import { readShowroomStock } from '../lib/readShowroomStock';
 import { showroomStockTarget, applyShowroomStock } from '../lib/showroomStockObservation';
-import { useEffect, useMemo, useState } from 'react';
+import { PairingContext } from '../lib/pairingContext';
+import { useContext, useEffect, useMemo, useState } from 'react';
 import { fetchProducts, subscribeCatalogRefresh } from '../lib/products';
 import { pairings } from '../lib/searchPairings';
 import './SearchPairings.css';
 
 export default function SearchPairings({ query, hits, instore = false, catalogue }) {
+  const profile = useContext(PairingContext);
+  const [ranking, setRanking] = useState(null);
+  useEffect(() => {
+    if (!profile) return;
+    let current = true;
+    profile.search(query, hits);
+    profile.scores().then(scores => {
+      if (current) setRanking({ profile, query, instore, scores });
+    });
+    return () => { current = false; };
+  }, [profile, query, instore, hits]);
+  const scores = profile && ranking?.profile === profile && ranking.query === query
+    && ranking.instore === instore ? ranking.scores : null;
   const [main, setMain] = useState([]);
   useEffect(() => {
     if (instore) return;
@@ -19,14 +33,14 @@ export default function SearchPairings({ query, hits, instore = false, catalogue
     const unsubscribe = subscribeCatalogRefresh(refresh);
     return () => { generation++; unsubscribe(); };
   }, [instore]);
-  const direct = useMemo(() => pairings(query, hits, instore ? catalogue : main),
-    [query, hits, instore, catalogue, main]);
+  const direct = useMemo(() => pairings(query, hits, instore ? catalogue : main, false, scores),
+    [query, hits, instore, catalogue, main, scores]);
   // Cached Showroom metadata loses its quantities after 30s. Recheck only
   // relevant candidates via the same authenticated reader as the product cards.
   const [verified, setVerified] = useState(null);
   useEffect(() => {
-    if (instore || direct.length || !main.length) return;
-    const candidates = pairings(query, hits, main, true);
+    if ((profile && !scores) || instore || direct.length || !main.length) return;
+    const candidates = pairings(query, hits, main, true, scores);
     if (!candidates.length) return;
     const controller = new AbortController();
     const { signal } = controller;
@@ -37,11 +51,11 @@ export default function SearchPairings({ query, hits, instore = false, catalogue
       Promise.resolve().then(() => readShowroomStock(target, { signal })).then(value => {
         if (signal.aborted || value.qty <= 0) return;
         checked.push(applyShowroomStock(item, { [target.pool]: value }));
-        setVerified({ direct, items: pairings(query, hits, checked) });
+        setVerified({ direct, items: pairings(query, hits, checked, false, scores) });
       }).catch(() => {}); // A failed optional lookup never affects search results.
     }
     return () => controller.abort();
-  }, [direct, hits, instore, main, query]);
+  }, [direct, hits, instore, main, query, profile, scores]);
   const items = verified?.direct === direct ? verified.items : direct;
   if (!items.length) return null;
   return <aside className="search-pairings" aria-label="You may also need">

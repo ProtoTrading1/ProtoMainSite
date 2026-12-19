@@ -13,7 +13,23 @@ const groups = [
 const name = p => String(p.name || p.title || '').trim();
 const code = p => String(p.websiteSku || p.sku || p.code || '').trim();
 const key = p => code(p).toUpperCase();
-export function pairings(query, hits, catalogue, probe = false) {
+// A known finish or brand can help introduce a new item. Use only terms
+// present in current visible catalogue titles, never inferred dimensions.
+function preferenceScores(catalogue, scores) {
+  const tags = p => new Set(name(p).toLowerCase().match(/\b(?:silver|gold|bronze|copper|rose gold|motarro|marlin|dala|pastel|neon)\b/g) || []);
+  const interests = new Map();
+  if (scores?.size) for (const row of catalogue) {
+    const weight = scores.get(key(row));
+    if (!weight || row.hidden || row.is_active === false || row.listing_control?.status === 'hidden') continue;
+    for (const tag of tags(row)) interests.set(tag, Math.max(weight, interests.get(tag) || 0));
+  }
+  return p => {
+    let bonus = 0;
+    for (const tag of tags(p)) bonus = Math.max(bonus, interests.get(tag) || 0);
+    return (scores?.get(key(p)) || 0) + Math.min(bonus / 8, 1);
+  };
+}
+export function pairings(query, hits, catalogue, probe = false, scores = null) {
   const q = query.trim();
   if (!q || !hits.length || !catalogue?.length) return [];
   const exact = hits.find(p => [key(p), String(p.barcode || '').toUpperCase()].includes(q.toUpperCase()));
@@ -21,18 +37,23 @@ export function pairings(query, hits, catalogue, probe = false) {
   if (!group) return [];
   const used = new Set(hits.flatMap(p => [key(p), String(p.barcode || '').toUpperCase()]).filter(Boolean));
   const picks = [];
+  const score = preferenceScores(catalogue, scores);
+  // Rank only within the approved complements. Never expand the set of
+  // eligible items, change the search hits, or mutate the catalogue.
+  const rank = (a, b) => score(b) - score(a);
   for (const accessory of group[1]) {
-    const item = catalogue.find(p => code(p) && !used.has(key(p)) && !used.has(String(p.barcode || '').toUpperCase())
+    const eligible = catalogue.filter(p => code(p) && !used.has(key(p)) && !used.has(String(p.barcode || '').toUpperCase())
       && !p.isVariantGroup && !p.hidden && p.is_active !== false && p.listing_control?.status !== 'hidden'
       && p.stockUnitConfigured !== false
       && (probe ? p.stockSource === 'unavailable' && p.stockQty == null && (p.availability?.incomingStatus ?? 'none') === 'none'
         : p.availability?.canOrder !== false && Number(p.stockOnHand ?? p.stockQty ?? p.available_stock) > 0)
       && accessory.test(name(p)) && !accessory.test(q));
+    const item = scores?.size ? eligible.sort(rank)[0] : eligible[0];
     if (item) {
       used.add(key(item));
       if (item.barcode) used.add(String(item.barcode).toUpperCase());
       picks.push(probe ? item : { sku: code(item), title: name(item), image: item.image || item.imageUrl });
     }
   }
-  return picks;
+  return scores?.size ? picks.sort(rank) : picks;
 }
