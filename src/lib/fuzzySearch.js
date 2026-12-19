@@ -511,11 +511,17 @@ function fuzzyFilterRanked(products, query, { progressive = false } = {}) {
   }
 
   const yearIdentifier = /^20\d{2}$/.test(String(query).trim()) ? normalizeIdentifier(query) : null;
+  const charmQuery = /\bcharms?\b/i.test(query);
+  const earringsQuery = /^(earrings?|earings?)$/i.test(query.trim());
   const scored = [...candidateSet]
+    .filter(p => !charmQuery || !/\bcharming\b/i.test(p.name || p.title)
+      || /\bcharms?\b/i.test(p.name || p.title))
     .filter((product) => !isSoftToyFamily || isSoftToyProduct(product)
       || (normalize(query).split(' ').length >= 3 && normalize(product.name || product.title) === normalize(query)))
     .map((product) => ({
       product,
+      directType: earringsQuery && /\bearrings?\b/i.test(product.name || product.title)
+        && !/\b(tags?|displays?|boxes?|box|stands?|hooks?|cards?|backs?|findings?)\b/i.test(product.name || product.title),
       exactYearCode: yearIdentifier !== null && [...skuValues(product), ...barcodeValues(product)]
         .some(value => normalizeIdentifier(value) === yearIdentifier),
       exactTitle: !isIdentifierQuery(query) && !isBareModelQuery(query) && normalize(product.name) === normalize(query),
@@ -530,6 +536,7 @@ function fuzzyFilterRanked(products, query, { progressive = false } = {}) {
       if (exactYearCodeDelta !== 0) return exactYearCodeDelta;
       const exactTitleDelta = Number(b.exactTitle) - Number(a.exactTitle);
       if (exactTitleDelta !== 0) return exactTitleDelta;
+      if (a.directType !== b.directType) return Number(b.directType) - Number(a.directType);
       const scoreDelta = b.score - a.score;
       if (scoreDelta !== 0) return scoreDelta;
       return Number(isAvailable(b.product)) - Number(isAvailable(a.product));
@@ -555,4 +562,3 @@ export function getSuggestions(products, query, limit = 8) {
   if (cache.size > 80) cache.delete(cache.keys().next().value);
   return result;
 }
-

@@ -23,7 +23,6 @@ import Drawer from './components/Drawer';
 import ProductCard from './components/ProductCard';
 import CartFlyAnimation from './components/CartFlyAnimation';
 import CustomerJourneyPrompt from './components/CustomerJourneyPrompt';
-import useSearchTip from './hooks/useSearchTip';
 
 import lazyWithRetry from './lib/lazyWithRetry';
 
@@ -2405,30 +2404,6 @@ export default function App({
       onDismiss={dismissCustomerJourney}
     />
   ) : null;
-  const searchTip = useSearchTip({
-    accountId: customer?.id,
-    ready: cartHydrated && orderHistoryResolved && journeyReady,
-    browsing: path.length === 0 || viewingInstoreProducts,
-    searched: Boolean(searchQuery.trim() || instoreRouteQuery.trim()),
-    engaged: desktopDrawerVisible || mobileCartOpen || modalOpen || reorderModal || Boolean(previewProduct),
-    blocked: Boolean(customerJourney) || showPopup || mobileMenuOpen,
-  });
-  const focusSearchTip = () => {
-    searchTip.dismiss('try_search');
-    const input = viewingInstoreProducts
-      ? instoreSearchInputRef.current
-      : window.innerWidth > 900 ? document.querySelector('.header-search-premium-wrap input') : null;
-    if (input) {
-      input.scrollIntoView({ block: 'center', behavior: 'auto' });
-      input.focus({ preventScroll: true });
-    } else {
-      document.querySelector('.mobile-tab-bar-btn[aria-label="Search"]')?.click();
-    }
-  };
-  const searchTipPrompt = searchTip.state ? (
-    <CustomerJourneyPrompt state={searchTip.state} onPrimary={focusSearchTip} onDismiss={searchTip.dismiss} />
-  ) : null;
-
   const openPersonalisedProduct = useCallback(async (suggestion) => {
     const code = String(suggestion?.code || '').trim().toUpperCase();
     if (!code) return;
@@ -2448,7 +2423,7 @@ export default function App({
     enabled: import.meta.env.DEV || import.meta.env.VITE_PERSONALISED_ARRIVALS_ENABLED === 'true',
     ready: cartHydrated && orderHistoryResolved && journeyReady,
     browsing: path.length === 0 || viewingInstoreProducts,
-    blocked: Boolean(searchTip.state || customerJourney || showPopup || mobileMenuOpen || desktopDrawerVisible || mobileCartOpen || modalOpen || reorderModal || previewProduct) || ['sending', 'sent', 'saved'].includes(orderStatus),
+    blocked: Boolean(customerJourney || showPopup || mobileMenuOpen || desktopDrawerVisible || mobileCartOpen || modalOpen || reorderModal || previewProduct) || ['sending', 'sent', 'saved'].includes(orderStatus),
     onOpenProduct: openPersonalisedProduct,
   });
 
@@ -2480,7 +2455,6 @@ export default function App({
         onCartClick={handleCartOpen}
       />
 
-      {searchTipPrompt}
       {personalisedArrival.state && <PersonalisedArrivalTip tip={personalisedArrival} />}
       {customerJourney?.presentation !== 'basket' ? customerJourneyPrompt : null}
 

@@ -3,6 +3,7 @@ import InstoreNote from './InstoreNote';
 import { trackShoppingEvent, trackShoppingSearch, trackShoppingProduct, clearShoppingSearch, activeShoppingSearch, trackCatalogueVisit } from '../lib/shoppingAnalytics';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, PackageSearch, RefreshCw, Search, Store, X } from 'lucide-react';
+import SearchPairings from './SearchPairings';
 import ProductCard, { InstoreSearchStock } from './ProductCard';
 import ProtoLogo from './ProtoLogo';
 import { fetchExtendedRange, hydrateInstoreCatalogue, instoreCatalogue, prefetchInstoreCatalogue, storedExtendedRange, subscribeInstoreCatalogue } from '../lib/extendedRange';
@@ -278,6 +279,9 @@ export default function ExtendedRangePage({ addToCart, cartQtyMap = {}, specials
       {!loading && error && <div className="instore-state" role="alert"><RefreshCw size={28} /><h3>Let’s try that again</h3><p>We couldn’t load Instore Products. Your basket has not changed.</p><button type="button" onClick={() => setRetry((value) => value + 1)}>Try again</button></div>}
       {!loading && !error && !products.length && <div className="instore-state instore-state--no-results"><PackageSearch size={30} /><h3>{searchActive ? `No products match “${submittedQuery}”` : 'No products found'}</h3><p>{searchActive ? 'Try a broader product phrase below, edit your wording, or send Proto a product request.' : 'Clear the current filter to browse the complete Instore collection.'}</p>{searchActive && recoveryQueries.length > 0 && <div className="instore-recovery" aria-label="Related searches"><span>Try instead</span><div>{recoveryQueries.map((candidate) => <button key={candidate} type="button" onClick={() => tryRecoveryQuery(candidate)}>{candidate}</button>)}</div></div>}<div className="instore-state-actions">{searchActive && <button className="instore-state-secondary" type="button" onClick={editSearch}><Search size={16} aria-hidden="true" /> Edit search</button>}<button type="button" onClick={clear}><X size={16} aria-hidden="true" /> Browse all products</button>{searchActive && <button className="instore-state-request" type="button" onClick={requestProduct}><PackageSearch size={16} aria-hidden="true" /> Request this product</button>}</div></div>}
       {!loading && !error && products.length > 0 && <><div className="instore-grid">{products.map((product, index) => <article key={product.id} className="instore-item"><ProductCard product={product} onSearchEngage={() => { if (submittedQuery.trim()) trackShoppingProduct('search_result_clicked', product, { position: (page - 1) * PAGE_SIZE + index + 1 }); }} addToCart={addToCart} cartQty={cartQtyMap[product.id] || 0} special={specialsMap[product.id] || null} priority={index < 4} instoreNote={preferenceFor(product.id)} onInstoreNote={(value) => setPreferences((current) => ({ ...current, [product.id]: value }))} /></article>)}</div>{pages > 1 && <nav className="instore-pagination" aria-label="Product pages"><button disabled={page <= 1} type="button" onClick={() => changePage(page - 1)}><ArrowLeft size={16} /> Previous</button><span>Page {page} of {pages.toLocaleString()}</span><button disabled={page >= pages} type="button" onClick={() => changePage(page + 1)}>Next <ArrowRight size={16} /></button></nav>}</>}
+      {searchActive && !loading && !error && page === 1 && !category && products.length > 0 && query === submittedQuery &&
+        <SearchPairings instore query={submittedQuery} hits={products} catalogue={catalogue} />}
+
     </div>
 
   </section>;

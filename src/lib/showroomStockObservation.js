@@ -29,7 +29,9 @@ export function applyShowroomStock(product,records,now=Date.now()){
   const qty=fresh?saved.qty:null;
   const incoming=fresh&&saved.incomingSku===target.sku&&saved.incoming?saved.incoming:{...product,...product.availability};
   const availability=resolveProductAvailability({stockQty:qty,toOrder:Boolean(product.toOrder||product.to_order||product.orderableWhenOutOfStock||product.orderable_when_out_of_stock),incoming});
-  if(qty===null&&!availability.canOrder){availability.label='Stock unavailable';availability.guidance='Please check again. Availability is confirmed when packing.';}
+  if(qty===null&&!availability.canOrder){const pending=observation.status==='checking';
+    availability.label=pending?'Checking availability…':'Stock unavailable';
+    availability.guidance=pending?'':'Please check again. Availability is confirmed when packing.';}
   return {...product,stockQty:qty,stockOnHand:qty,stock_qty:qty,available_stock:qty,availability,showroomStockObservation:observation};
 }
 

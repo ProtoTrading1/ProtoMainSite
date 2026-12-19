@@ -1,0 +1,7 @@
+.search-pairings { margin: 16px 0; color: #18293c; font-size: 14px; }
+.search-pairings > div { display: flex; gap: 10px; overflow-x: auto; padding: 5px 4px 9px; scroll-snap-type: x proximity; }
+.search-pairings a { display: flex; flex: 1 0 min(212px, 85%); max-width: 340px; align-items: center; gap: 10px; border: 1px solid #cedbe3; border-radius: 10px; background: #fff; padding: 10px; color: #163650; font-size: 12px; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; scroll-snap-align: start; }
+.search-pairings a:hover { border-color: #24776e; }
+.search-pairings a:focus-visible { outline: 3px solid #24776e; outline-offset: 1px; }
+.search-pairings img { width: 46px; height: 46px; object-fit: contain; }
+.search-pairings small { display: block; color: #526377; margin-top: 3px; }

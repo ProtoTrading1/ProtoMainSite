@@ -6,6 +6,8 @@ import {
 } from 'lucide-react';
 import SchoolCollectionNav from './SchoolCollectionNav';
 import { SCHOOL_CATEGORIES } from '../lib/schoolCollection';
+import { instoreCatalogue } from '../lib/extendedRange';
+import SearchPairings from './SearchPairings';
 import ProductCard from './ProductCard';
 import { ProductGridSkeleton } from './ProductCardSkeleton';
 import CategoryLanding from './CategoryLanding';
@@ -498,7 +500,10 @@ export default function MainContent({
         </section>
       )}
 
+      {searchKey && page === 1 && isAllProductsPage && !inStockOnly && !loading && !catalogueError &&
+        !instoreSearch.loading && !instoreSearch.error && (products.length || instoreSearch.products.length) > 0 &&
+        <SearchPairings query={searchQuery} hits={products.length ? products : instoreSearch.products}
+          instore={!products.length} catalogue={instoreCatalogue()} />}
     </div>
   );
 }
-
