@@ -318,3 +318,31 @@ test('desktop and mobile converge on the latest account basket without checkout'
     await Promise.allSettled([desktopContext.close(), mobileContext.close()]);
   }
 });
+
+for (const width of [1440, 390]) {
+  test('basket email opens only the signed-in basket at ' + width, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width, height: 850 } });
+    const cart = { created: true, items: [line(legacyProduct, 2)], activityAt: Date.now() - 60000, revision: 1 };
+    const safety = { authRequests: 0, destructiveRequests: [] };
+    try {
+      await installSyntheticServices(context, cart, safety);
+      const page = await context.newPage();
+      await page.goto('/#/?basket=1');
+      const dialog = page.getByRole('dialog', { name: 'Welcome back.' });
+      await expect(dialog).toBeVisible();
+      await dialog.getByPlaceholder('name@business.co.za').fill(TEST_EMAIL);
+      await dialog.locator('input[type="password"]').fill(TEST_PASSWORD);
+      await dialog.getByRole('button', { name: 'Sign in', exact: true }).click();
+      const item = p => p.locator(width > 1200 ? '.cart-drawer.open' : '.mobile-cart-sheet').getByRole('heading', { name: 'Legacy Basket Item' });
+      await expect(item(page)).toBeVisible({ timeout: 12000 });
+      await expect(page).toHaveURL(/#\/$/);
+      const second = await context.newPage();
+      await second.goto('/#/?basket=1');
+      await expect(item(second)).toBeVisible({ timeout: 12000 });
+      expect(cart.revision).toBe(1);
+      expect(safety.destructiveRequests).toEqual([]);
+    } finally {
+      await context.close();
+    }
+  });
+}

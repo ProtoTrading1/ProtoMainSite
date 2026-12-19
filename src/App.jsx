@@ -431,6 +431,7 @@ export default function App({
   const [popupConfig, setPopupConfig] = useState(null);
   const [showPopup, setShowPopup] = useState(false);
   const journeyAccountRef = useRef(null);
+  const basketLinkOpened = useRef(false);
 
   useEffect(() => {
     journeyAccountRef.current = null;
@@ -1227,7 +1228,7 @@ export default function App({
     loadBanner();
     fetchPopupSpecial().then((data) => {
       setPopupConfig(data);
-      if (shouldShowPopup(data)) setShowPopup(true);
+      if (!basketLinkOpened.current && shouldShowPopup(data)) setShowPopup(true);
     }).catch(() => {});
   }, [loadBanner]);
 
@@ -1707,6 +1708,18 @@ export default function App({
 
   const cartTotal = cartItems.reduce((acc, i) => acc + i.product.price * i.qty, 0);
   const totalItemCount = cartItems.reduce((acc, i) => acc + i.qty, 0);
+
+  // Only open the normal, authenticated drawer. The link carries no basket data.
+  useEffect(() => {
+    if (!customer?.id || !cartHydrated || !cartHydratedRef.current ||
+        window.location.hash !== '#/?basket=1') return;
+    basketLinkOpened.current = true;
+    journeyAccountRef.current = `${customer.id}:${loginSessionKey}`;
+    setJourneyReady(true);
+    setShowPopup(false);
+    handleCartOpen();
+    hashNavigate([], {}, { replace: true, scroll: false });
+  }, [customer?.id, cartHydrated, refinements.basket, loginSessionKey, handleCartOpen, hashNavigate]);
 
   useEffect(() => {
     if (!customer?.id || !cartHydrated || !orderHistoryResolved) return;

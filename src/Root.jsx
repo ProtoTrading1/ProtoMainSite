@@ -135,7 +135,14 @@ export default function Root() {
     setSurface('login');
   }, [setSurface]);
 
+  useEffect(() => {
+    if (!adminHost && !preRegisterHost && session === null && route === '#/?basket=1') {
+      openLogin();
+    }
+  }, [adminHost, preRegisterHost, session, route, openLogin]);
+
   const closeLogin = useCallback(() => {
+    if (window.location.hash === '#/?basket=1') window.location.hash = '/';
     setLoginOptions({ initialEmail: '', initialMode: 'login' });
     setSurface('landing');
   }, [setSurface]);
