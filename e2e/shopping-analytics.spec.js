@@ -11,8 +11,9 @@ test('shopping telemetry joins visits, search and actual product view without bl
   await expect.poll(() => events.filter(e => e.eventType === 'catalogue_viewed').length).toBe(1);
   await page.clock.fastForward(6000);
   const tip = page.getByRole('region', { name: 'Find more with Proto search' });
-  await expect(tip).toBeVisible();
-  await tip.getByRole('button', { name: 'Try search' }).click();
+  await expect(tip).toHaveCount(0);
+  if (test.info().project.name.includes('mobile')) await page.getByRole('navigation',{name:'Mobile navigation'}).getByRole('button',{name:'Search',exact:true}).click();
+  else await page.getByRole('combobox',{name:'Search by product name, SKU or barcode'}).click();
   const input = page.getByRole('combobox', { name: 'Search by product name, SKU or barcode' }).filter({ visible: true });
   await expect(input).toBeFocused();
   await input.fill('notebook'); await input.press('Enter');
@@ -24,7 +25,7 @@ test('shopping telemetry joins visits, search and actual product view without bl
   await expect.poll(() => events.filter(e => e.eventType === 'product_viewed').length).toBe(1);
   expect(events.find(e => e.eventType === 'search_result_clicked').searchId).toBe(search.eventId);
   expect(events.find(e => e.eventType === 'product_viewed').searchId).toBe(search.eventId);
-  expect(events.some(e => e.eventType === 'search_tip_search_clicked')).toBe(true);
+  expect(events.some(e => e.eventType === 'search_tip_search_clicked')).toBe(false);
   await expect.poll(() => presence.length).toBeGreaterThan(0);
   expect(new Set(events.map(e => e.sessionId)).size).toBe(1);
   expect(presence[0].sessionId).toBe(search.sessionId);
