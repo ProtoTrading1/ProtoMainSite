@@ -68,7 +68,7 @@ export function catalogueSearchPatterns(query) {
 }
 
 export function catalogueSearchPatternSets(query) {
-  const sets = searchTermSets(query);
+  const sets = searchTermSets(query, { preserveCounts: true });
   const patterns = sets.map(terms => [...new Set(terms.map(searchCandidatePattern))]);
   return [...new Map(patterns.map(set => [set.join('|'), set])).values()];
 }

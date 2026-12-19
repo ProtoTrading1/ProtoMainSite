@@ -13,3 +13,19 @@ test('legacy index admits compact and separated counts',()=>{
   assert.deepEqual(['100','pcs'].map(searchCandidatePattern),['% 100%','% 100%p%']);
   assert.equal(searchCandidatePattern('pcs'),'% pcs%');
 });
+
+test('compact count alone preserves exact identifier priority and excludes unrelated counts', () => {
+  const exact = {sku:'100PCS',name:'Exact model'};
+  const rows = [...products, exact];
+  const search = prepareInstoreSearch('100pcs',rows);
+  for(const result of [fuzzyFilter(rows,'100pcs'),rows.filter(search.matches).sort(search.compare)]) {
+    assert.equal(result[0],exact);
+    assert.deepEqual(result.slice(1).map(p=>p.sku).sort(),['Q0','Q1','Q2','Q5']);
+  }
+});
+
+test('repeated mesh and piece numbers keep a compact index anchor', async () => {
+  const {catalogueSearchPatternSets} = await import('../../api/_instore-catalogue.js');
+  const patterns = catalogueSearchPatternSets('100 mesh 100pcs');
+  assert.ok(patterns.some(set=>set.includes('% 100%p%') && !set.includes('% pcs%')));
+});
