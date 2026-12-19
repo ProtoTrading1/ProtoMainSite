@@ -1,4 +1,5 @@
 import { relatedProducts } from './catalogueRelations.js';
+import { colourControlFor } from '../../lib/catalogue-colour-controls.mjs';
 // Match the customer's current intent against real result titles before
 // introducing another product. Never use a related item as a search hit.
 const groups = [
@@ -14,6 +15,14 @@ const groups = [
 const name = p => String(p.name || p.title || '').trim();
 const code = p => String(p.websiteSku || p.sku || p.code || '').trim();
 const key = p => code(p).toUpperCase();
+function exactHit(query, hits) {
+  const q = query.trim().toUpperCase();
+  return q && (hits.find(p => key(p) === q) || hits.find(p => String(p.barcode || '').trim().toUpperCase() === q));
+}
+export function pairingAnchors(query, hits) {
+  const exact = exactHit(query, hits);
+  return exact ? [exact] : hits.slice(0, 4);
+}
 // A known finish or brand can help introduce a new item. Use only terms
 // present in current visible catalogue titles, never inferred dimensions.
 function preferenceScores(catalogue, scores) {
@@ -33,7 +42,7 @@ function preferenceScores(catalogue, scores) {
 export function pairings(query, hits, catalogue, probe = false, scores = null, interests = catalogue, together = null) {
   const q = query.trim();
   if (!q || !hits.length || !catalogue?.length) return [];
-  const exact = hits.find(p => [key(p), String(p.barcode || '').toUpperCase()].includes(q.toUpperCase()));
+  const exact = exactHit(q, hits);
   const group = groups.find(([match]) => match.test(exact ? name(exact) : q) && hits.some(p => match.test(name(p))));
   const barcode = p => String(p.barcode || '').trim().toUpperCase();
   const used = new Set(hits.flatMap(p => [p, ...(p.variants || [])])
@@ -44,6 +53,7 @@ export function pairings(query, hits, catalogue, probe = false, scores = null, i
   const eligible = catalogue.filter(p => code(p) && name(p) && unused(p)
     && !p.isVariantGroup && !p.hidden && p.is_active !== false && p.listing_control?.status !== 'hidden'
     && p.imageStatus !== 'hidden' && !p.unavailable && !p.colourUnavailable && p.stockUnitConfigured !== false
+    && !colourControlFor(p, p.image || p.imageUrl || p.localImage)?.unavailable
     && (probe ? p.stockSource === 'unavailable' && p.stockQty == null && (p.availability?.incomingStatus ?? 'none') === 'none'
       : p.availability?.canOrder !== false && Number(p.stockOnHand ?? p.stockQty ?? p.available_stock) > 0));
   function add(item, related = false) {

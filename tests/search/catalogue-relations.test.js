@@ -1,11 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pairings } from '../../src/lib/searchPairings.js';
+import { pairings, pairingAnchors } from '../../src/lib/searchPairings.js';
 import { createProfile } from '../../src/lib/pairingProfile.js';
 
 const row = (sku,name,extra={}) => ({sku,name,stockQty:5,...extra});
 const mug = row('M1','Blue travel mug',{categoryPath:['Home','Travel mugs']});
 const results = (items, seed=mug) => pairings(seed.sku,[seed],items).map(p=>p.sku);
+test('exact short codes isolate purchase history and main colour holds apply to suggestions',()=>{
+  const exact = row('1021','Travel mug');
+  const other = row('10211','Pencil');
+  assert.deepEqual(pairingAnchors('1021',[other,exact]),[exact]);
+  assert.deepEqual(pairingAnchors('102',[other,exact]),[other,exact]);
+  const controls = [{image:'/red.jpg',unavailable:true}];
+  assert.deepEqual(results([row('R','Travel mug lid',{image:'/red.jpg',colourControls:controls}),
+    row('B','Travel mug lid',{image:'/blue.jpg',colourControls:controls})]),['B']);
+});
 test('new product types use precise category and title evidence, not colour, units or brand',()=>{
   const lid = row('L','Replacement lid',{categoryPath:mug.categoryPath});
   assert.deepEqual(results([row('Z','Blue pen'),row('T','Silver coffee mugs'),lid]),['L','T']);

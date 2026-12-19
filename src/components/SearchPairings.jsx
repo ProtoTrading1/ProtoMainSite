@@ -1,10 +1,11 @@
 import { readShowroomStock } from '../lib/readShowroomStock';
-import { showroomStockTarget, applyShowroomStock } from '../lib/showroomStockObservation';
+import { showroomStockTarget, applyShowroomStock, SHOWROOM_STOCK_MAX_AGE } from '../lib/showroomStockObservation';
+import { scrubCachedShowroomStock, CATALOGUE_STOCK_MAX_AGE } from '../lib/catalogueStockFreshness';
 import { PairingContext } from '../lib/pairingContext';
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { fetchProducts, subscribeCatalogRefresh } from '../lib/products';
 import { loadRelatedInstoreCatalogue } from '../lib/extendedRange';
-import { pairings } from '../lib/searchPairings';
+import { pairings, pairingAnchors } from '../lib/searchPairings';
 import './SearchPairings.css';
 
 export default function SearchPairings({ query, hits: results, instore = false, catalogue }) {
@@ -24,7 +25,7 @@ export default function SearchPairings({ query, hits: results, instore = false, 
     let current = true;
     profile.search(query, hits);
     profile.scores().then(scores => {
-      if (current) setRanking({ profile, query, instore, scores, together: profile.together(hits) });
+      if (current) setRanking({ profile, query, instore, scores, together: profile.together(pairingAnchors(query, hits)) });
     });
     return () => { current = false; };
   }, [profile, query, instore, hits]);
@@ -70,7 +71,8 @@ export default function SearchPairings({ query, hits: results, instore = false, 
     // while someone is tapping it. Slow checks may be omitted.
     const finish = () => {
       if (signal.aborted) return;
-      setVerified({ direct, items: pairings(query, hits, checked, false, scores, main, together) });
+      const expires = Math.min(...checked.map(p => Date.parse(p.showroomStockObservation.checkedAt) + SHOWROOM_STOCK_MAX_AGE));
+      setVerified({ direct, expires, items: pairings(query, hits, checked, false, scores, main, together) });
       controller.abort();
     };
     const timer = setTimeout(finish, 5000);
@@ -86,6 +88,19 @@ export default function SearchPairings({ query, hits: results, instore = false, 
     return () => { clearTimeout(timer); controller.abort(); };
   }, [direct, hits, instore, main, query, profile, scores, together]);
   const items = verified?.direct === direct ? verified.items : direct;
+  useEffect(() => {
+    if (instore || !items.length) return;
+    const selected = new Set(items.map(item => item.sku));
+    const expires = verified?.direct === direct ? verified.expires : Math.min(...main
+      .filter(p => selected.has(String(p.websiteSku || p.sku || p.code).trim()) && p.stockSource === 'positill_live')
+      .map(p => Date.parse(p.stockCheckedAt) + CATALOGUE_STOCK_MAX_AGE).filter(Number.isFinite));
+    if (!Number.isFinite(expires)) return;
+    const timer = setTimeout(() => setMain(rows => {
+      const fresh = scrubCachedShowroomStock(rows);
+      return verified?.direct === direct ? fresh.slice() : fresh;
+    }), Math.max(0, expires - Date.now() + 1));
+    return () => clearTimeout(timer);
+  }, [items, instore, direct, verified, main]);
   if ((profile && !scores) || !items.length) return null;
   const label = items[0].related ? 'Related products' : 'You may also need';
   return <aside className="search-pairings" aria-label={label}>
