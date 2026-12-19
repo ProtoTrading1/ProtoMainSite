@@ -45,19 +45,27 @@ export default function SearchPairings({ query, hits, instore = false, catalogue
     const controller = new AbortController();
     const { signal } = controller;
     const checked = [];
-    for (const item of candidates) {
+    // Publish one stable set so a late stock response cannot move a link
+    // while someone is tapping it. Slow checks may be omitted.
+    const finish = () => {
+      if (signal.aborted) return;
+      setVerified({ direct, items: pairings(query, hits, checked, false, scores) });
+      controller.abort();
+    };
+    const timer = setTimeout(finish, 5000);
+    Promise.all(candidates.map(async item => {
       const target = showroomStockTarget(item);
-      if (!target) continue;
-      Promise.resolve().then(() => readShowroomStock(target, { signal })).then(value => {
+      if (!target) return;
+      try {
+        const value = await readShowroomStock(target, { signal });
         if (signal.aborted || value.qty <= 0) return;
         checked.push(applyShowroomStock(item, { [target.pool]: value }));
-        setVerified({ direct, items: pairings(query, hits, checked, false, scores) });
-      }).catch(() => {}); // A failed optional lookup never affects search results.
-    }
-    return () => controller.abort();
+      } catch { /* A failed optional lookup never affects search results. */ }
+    })).then(() => { clearTimeout(timer); finish(); });
+    return () => { clearTimeout(timer); controller.abort(); };
   }, [direct, hits, instore, main, query, profile, scores]);
   const items = verified?.direct === direct ? verified.items : direct;
-  if (!items.length) return null;
+  if ((profile && !scores) || !items.length) return null;
   return <aside className="search-pairings" aria-label="You may also need">
     <strong>You may also need</strong>
     <div>{items.map(({sku, title, image}) =>

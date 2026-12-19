@@ -12,9 +12,25 @@ for (const instore of [false,true]) test('previous purchase ranks second accesso
   if (instore) await context.route('**/api/extended-range*',route=>route.fulfill({json:{
     catalogue:products,...instorePage(products,{query:new URL(route.request().url()).searchParams.get('q')||'',page:1,pageSize:24}),tiles:[]
   }}));
+  let release, started;
+  const pending = new Promise(resolve => { release = resolve; });
+  const reading = new Promise(resolve => { started = resolve; });
+  await context.route('**/mock-supabase/rest/v1/orders*', async route => {
+    const params = new URL(route.request().url()).searchParams;
+    if (params.has('status')) {
+      started();
+      await pending;
+    }
+    await route.fallback();
+  });
   await signInCatalogue(page);
   await page.goto(instore?'/#/instore-products?q=notebook':'/#/?q=notebook');
   const strip=page.getByRole('complementary',{name:'You may also need'});
+  await reading;
+  try {
+    await expect(page.getByRole('heading',{name:'NOTEBOOK',exact:true}).first()).toBeVisible();
+    await expect(strip).toHaveCount(0);
+  } finally { release(); }
   await expect(strip.getByRole('link',{name:/SILVER PENCILS/})).toHaveAttribute('href',/q=P2$/);
   await expect(strip.getByRole('link',{name:/GOLD PENCILS/})).toHaveCount(0);
 });
