@@ -1,7 +1,7 @@
 import {ballsAliasMatches,isBallsAlias} from '../../lib/834-customer-gallery.mjs';
 import { verifiedProductSearchTerms } from '../../lib/verified-product-search-terms.mjs';
 import { stoneSearchKeywords } from '../../lib/stone-search.mjs';
-import { isMeasurementText, literalSearchTitle } from '../../lib/search-normalization.mjs';
+import { isMeasurementText, literalSearchTitle, matchesCompactPieceCount } from '../../lib/search-normalization.mjs';
 export const SEARCH_MIN_CONFIDENCE = 50;
 
 import {
@@ -415,7 +415,8 @@ function scoreIdentifierQuery(product, query, allowModelFallback = false) {
   // Only a bare model token may fall back to the title. Labels, numeric
   // identifiers and punctuation variants retain identifier-only behavior.
   if (allowModelFallback && isBareModelQuery(query)
-    && words(`${product.name || ''} ${product.title || ''}`).includes(String(query).trim().toLowerCase())) {
+    && (matchesCompactPieceCount(query, product)
+      || words(`${product.name || ''} ${product.title || ''}`).includes(String(query).trim().toLowerCase()))) {
     return SCORE.WHOLE_WORD_NAME;
   }
   return score;
@@ -505,7 +506,7 @@ function fuzzyFilterRanked(products, query, { progressive = false } = {}) {
 
   const candidateSet = new Set();
   for (const variant of variants) {
-    for (const product of candidateProducts(products, variant)) {
+    for (const product of candidateProducts(products, isIdentifierQuery(query) ? query : variant)) {
       if (productMatchesSearchIntent(product, intent)) candidateSet.add(product);
     }
   }
