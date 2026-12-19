@@ -1,3 +1,5 @@
+import { readShowroomStock } from './ProductCard';
+import { showroomStockTarget, applyShowroomStock } from '../lib/showroomStockObservation';
 import { useEffect, useMemo, useState } from 'react';
 import { fetchProducts, subscribeCatalogRefresh } from '../lib/products';
 import { pairings } from '../lib/searchPairings';
@@ -17,8 +19,30 @@ export default function SearchPairings({ query, hits, instore = false, catalogue
     const unsubscribe = subscribeCatalogRefresh(refresh);
     return () => { generation++; unsubscribe(); };
   }, [instore]);
-  const items = useMemo(() => pairings(query, hits, instore ? catalogue : main),
+  const direct = useMemo(() => pairings(query, hits, instore ? catalogue : main),
     [query, hits, instore, catalogue, main]);
+  // Cached Showroom metadata loses its quantities after 30s. Recheck only
+  // relevant candidates via the same authenticated reader as the product cards.
+  const [verified, setVerified] = useState(null);
+  useEffect(() => {
+    if (instore || direct.length || !main.length) return;
+    const candidates = pairings(query, hits, main, true);
+    if (!candidates.length) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const checked = [];
+    for (const item of candidates) {
+      const target = showroomStockTarget(item);
+      if (!target) continue;
+      Promise.resolve().then(() => readShowroomStock(target, { signal })).then(value => {
+        if (signal.aborted || value.qty <= 0) return;
+        checked.push(applyShowroomStock(item, { [target.pool]: value }));
+        setVerified({ direct, items: pairings(query, hits, checked) });
+      }).catch(() => {}); // A failed optional lookup never affects search results.
+    }
+    return () => controller.abort();
+  }, [direct, hits, instore, main, query]);
+  const items = verified?.direct === direct ? verified.items : direct;
   if (!items.length) return null;
   return <aside className="search-pairings" aria-label="You may also need">
     <strong>You may also need</strong>

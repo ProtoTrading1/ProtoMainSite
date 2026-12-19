@@ -13,7 +13,7 @@ const groups = [
 const name = p => String(p.name || p.title || '').trim();
 const code = p => String(p.websiteSku || p.sku || p.code || '').trim();
 const key = p => code(p).toUpperCase();
-export function pairings(query, hits, catalogue) {
+export function pairings(query, hits, catalogue, probe = false) {
   const q = query.trim();
   if (!q || !hits.length || !catalogue?.length) return [];
   const exact = hits.find(p => [key(p), String(p.barcode || '').toUpperCase()].includes(q.toUpperCase()));
@@ -24,12 +24,14 @@ export function pairings(query, hits, catalogue) {
   for (const accessory of group[1]) {
     const item = catalogue.find(p => code(p) && !used.has(key(p)) && !used.has(String(p.barcode || '').toUpperCase())
       && !p.isVariantGroup && !p.hidden && p.is_active !== false && p.listing_control?.status !== 'hidden'
-      && p.availability?.canOrder !== false && Number(p.stockQty ?? p.available_stock) > 0
+      && p.stockUnitConfigured !== false
+      && (probe ? p.stockSource === 'unavailable' && p.stockQty == null && (p.availability?.incomingStatus ?? 'none') === 'none'
+        : p.availability?.canOrder !== false && Number(p.stockOnHand ?? p.stockQty ?? p.available_stock) > 0)
       && accessory.test(name(p)) && !accessory.test(q));
     if (item) {
       used.add(key(item));
       if (item.barcode) used.add(String(item.barcode).toUpperCase());
-      picks.push({ sku: code(item), title: name(item), image: item.image || item.imageUrl });
+      picks.push(probe ? item : { sku: code(item), title: name(item), image: item.image || item.imageUrl });
     }
   }
   return picks;
