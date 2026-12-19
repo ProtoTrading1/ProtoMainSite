@@ -15,17 +15,25 @@ async function setup(page,context,{interests=['Stationery & educational products
     const suggestions=selectPersonalisedArrivals({product_categories:interests},[item]);
     await route.fulfill({json:{suggestions,basis:'registration-interest'}});
   });
-  // Authenticate and load lazy portal modules before controlling suggestion timers.
-  await signInCatalogue(page);await page.clock.install();
-  await page.clock.fastForward(6000);await expect(searchTip(page)).toBeVisible();
+  // Install before sign-in because the arrival timer now starts as soon as browsing is ready.
+  await page.clock.install();
+  await page.addInitScript(() => {
+    const schedule = window.setTimeout;
+    window.setTimeout = function(callback, delay, ...args) {
+      if (delay === 60000 && String(callback).includes('eligible')) window.arrivalReady = true;
+      return schedule.call(window, callback, delay, ...args);
+    };
+  });
+  await signInCatalogue(page);
+  await expect.poll(() => page.evaluate(() => window.arrivalReady)).toBe(true);
+  await page.clock.fastForward(6000);await expect(searchTip(page)).toHaveCount(0);
   expect(requests).toHaveLength(0);await expect(arrival(page)).toHaveCount(0);
-  await page.clock.fastForward(13000);await expect(searchTip(page)).toHaveCount(0);
   return {events,requests};
 }
 
 test('arrival waits sixty unobstructed seconds, uses stated-interest match and opens the actual catalogue SKU',async({page,context})=>{
   const {events,requests}=await setup(page,context);
-  await page.clock.fastForward(59000);await expect(arrival(page)).toHaveCount(0);
+  await page.clock.fastForward(53000);await expect(arrival(page)).toHaveCount(0);
   await page.clock.fastForward(1500);await expect(arrival(page)).toBeVisible();
   await expect(arrival(page)).toContainText(catalogueProducts[0].name);
   await expect(arrival(page)).toContainText('Stationery & educational products');
@@ -57,7 +65,7 @@ for(const blocker of ['basket','product'])test(`arrival never covers an open ${b
   await page.clock.fastForward(180000);await expect(arrival(page)).toHaveCount(0);
 });
 
-test('search guidance retains priority; failed suggestions stay silent without repeated requests',async({page,context})=>{
+test('search popup stays removed and failed suggestions stay silent without repeated requests',async({page,context})=>{
   const {requests}=await setup(page,context,{fail:true});
   await page.clock.fastForward(65000);await expect.poll(()=>requests.length).toBe(1);await expect(arrival(page)).toHaveCount(0);
   await page.clock.fastForward(90000);await expect(arrival(page)).toHaveCount(0);expect(requests).toHaveLength(1);
