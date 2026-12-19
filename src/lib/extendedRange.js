@@ -321,6 +321,12 @@ function fetchWhenIdle() {
   return tracked;
 }
 
+// Called only after a successful exact lookup. A cold code search must
+// remain fast and must not depend on downloading the rest of the catalogue.
+export function loadRelatedInstoreCatalogue() {
+  return catalogueProducts ? Promise.resolve(catalogueProducts) : fetchWhenIdle();
+}
+
 export function instoreCatalogue() {
   return catalogueProducts;
 }
