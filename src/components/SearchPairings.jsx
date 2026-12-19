@@ -6,7 +6,12 @@ import { fetchProducts, subscribeCatalogRefresh } from '../lib/products';
 import { pairings } from '../lib/searchPairings';
 import './SearchPairings.css';
 
-export default function SearchPairings({ query, hits, instore = false, catalogue }) {
+export default function SearchPairings({ query, hits: results, instore = false, catalogue }) {
+  // Ignore identical hit lists recreated by background stock refreshes.
+  const signature = JSON.stringify(results.map(p => ({
+    sku: p.websiteSku || p.sku || p.code, barcode: p.barcode, name: p.name || p.title,
+  })));
+  const hits = useMemo(() => JSON.parse(signature), [signature]);
   const profile = useContext(PairingContext);
   const [ranking, setRanking] = useState(null);
   useEffect(() => {
@@ -49,7 +54,7 @@ export default function SearchPairings({ query, hits, instore = false, catalogue
     // while someone is tapping it. Slow checks may be omitted.
     const finish = () => {
       if (signal.aborted) return;
-      setVerified({ direct, items: pairings(query, hits, checked, false, scores) });
+      setVerified({ direct, items: pairings(query, hits, checked, false, scores, main) });
       controller.abort();
     };
     const timer = setTimeout(finish, 5000);

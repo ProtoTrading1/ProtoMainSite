@@ -2241,6 +2241,9 @@ export default function App({
   const [previewBraceletColour, setPreviewBraceletColour] = useState(null);
   const productDetailKey = String(refinements.product || '').trim();
   const previewProductKey = productDetailId(previewProduct);
+  useEffect(() => {
+    if (previewProduct && previewProductKey === productDetailKey) profile?.view(previewProduct);
+  }, [profile, previewProduct, previewProductKey, productDetailKey]);
 
   const handleProductPreview = useCallback((product, { focusOptions = false } = {}) => {
     setPreviewOptionsFirst(Boolean(focusOptions));

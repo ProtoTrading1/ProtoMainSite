@@ -29,11 +29,17 @@ export function createProfile(account, storage, loadOrders, now = Date.now) {
       for (const order of rows || []) {
         if (order?.customer_id !== account || !/^(completed|payment received)$/i.test(order.status)
           || !Array.isArray(order.items)) continue;
-        const codes = new Set(order.items.filter(i => Number(i?.qty) > 0).map(sku));
+        // Current order writer records the site SKU in productId and barcode
+        // in code. Older lines can have just code.
+        const codes = new Set(order.items.filter(i => Number(i?.qty) > 0)
+          .map(i => String(i.productId || '').trim().toUpperCase() || sku(i)));
         for (const code of codes) if (code) weights.set(code, (weights.get(code) || 0) + 6);
       }
       return weights;
-    }).catch(() => new Map());
+    }).catch(() => {
+      purchases = undefined;
+      return new Map();
+    });
     const result = new Map(await purchases);
     for (const { kind, code, at } of recent) {
       const age = now() - at;

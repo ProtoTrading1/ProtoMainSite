@@ -43,5 +43,16 @@ test('viewed finish can introduce an unseen accessory without changing catalogue
   const rows = Object.freeze([...rings,charm]);
   assert.equal(await pick(p,rows),'R2');
   assert.equal(rows[0].sku,'R1');
+  assert.equal(pairings('beads',hits,rings,false,await p.scores(),rows)[0].sku,'R2');
   assert.deepEqual(pairings('beads',[],rows,false,await p.scores()),[]);
+});
+test('retry after order failure and prefer website productId over barcode',async()=>{
+  let calls=0;
+  const p=createProfile('a',null,async()=>{
+    if (++calls===1) throw Error('transient');
+    return [{customer_id:'a',status:'payment received',items:[{productId:'R2',code:'R1',qty:1}]}];
+  });
+  assert.equal(await pick(p),'R1');
+  assert.equal(await pick(p),'R2');
+  assert.equal(calls,2);
 });

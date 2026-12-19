@@ -29,7 +29,7 @@ function preferenceScores(catalogue, scores) {
     return (scores?.get(key(p)) || 0) + Math.min(bonus / 8, 1);
   };
 }
-export function pairings(query, hits, catalogue, probe = false, scores = null) {
+export function pairings(query, hits, catalogue, probe = false, scores = null, interests = catalogue) {
   const q = query.trim();
   if (!q || !hits.length || !catalogue?.length) return [];
   const exact = hits.find(p => [key(p), String(p.barcode || '').toUpperCase()].includes(q.toUpperCase()));
@@ -37,7 +37,7 @@ export function pairings(query, hits, catalogue, probe = false, scores = null) {
   if (!group) return [];
   const used = new Set(hits.flatMap(p => [key(p), String(p.barcode || '').toUpperCase()]).filter(Boolean));
   const picks = [];
-  const score = preferenceScores(catalogue, scores);
+  const score = preferenceScores(interests, scores);
   // Rank only within the approved complements. Never expand the set of
   // eligible items, change the search hits, or mutate the catalogue.
   const rank = (a, b) => score(b) - score(a);
@@ -57,3 +57,4 @@ export function pairings(query, hits, catalogue, probe = false, scores = null) {
   }
   return scores?.size ? picks.sort(rank) : picks;
 }
+

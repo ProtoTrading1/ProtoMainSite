@@ -8,7 +8,7 @@ for (const instore of [false,true]) test('previous purchase ranks second accesso
     stockSource:'positill_live',stockCheckedAt:new Date().toISOString(),isExtendedRange:instore
   }));
   await installAccessibilityServices(context,{products:instore?catalogueProducts:products,
-    lastOrder:{customer_id:ACCOUNT_ID,status:'completed',items:[{code:'P2',qty:1}],created_at:new Date().toISOString()}});
+    lastOrder:{customer_id:ACCOUNT_ID,status:'completed',items:[{productId:'P2',code:'B2',qty:1}],created_at:new Date().toISOString()}});
   if (instore) await context.route('**/api/extended-range*',route=>route.fulfill({json:{
     catalogue:products,...instorePage(products,{query:new URL(route.request().url()).searchParams.get('q')||'',page:1,pageSize:24}),tiles:[]
   }}));

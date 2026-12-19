@@ -623,7 +623,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
   };
 
   const showPreview = (focusOptions = false) => {
-    profile?.view(product);
+    if (!onProductPreview) profile?.view(product);
     setFocusOptionsOnOpen(Boolean(focusOptions));
     onSearchEngage?.();
     trackEvent({
@@ -1177,3 +1177,4 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
 }
 
 export default memo(ProductCard);
+
