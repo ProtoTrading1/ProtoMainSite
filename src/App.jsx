@@ -1722,7 +1722,7 @@ export default function App({
     const restoredBasketIsUntouched = loginBasketSnapshot?.accountId === customer.id
       && loginBasketSnapshot.itemCount > 0
       && loginBasketSnapshot.fingerprint === cartFingerprint(cartItems);
-    const showInstoreIntro = false; // Replaced by the independent search tip.
+    const showInstoreIntro = false;
     const nextJourney = selectCustomerDashboardState({
       firstName: customerFirstName(customer),
       firstLogin: firstPortalLogin,
