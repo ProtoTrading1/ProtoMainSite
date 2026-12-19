@@ -1,3 +1,4 @@
+import SearchCompletions from './SearchCompletions';
 import { useRef, useState, useEffect, useCallback, useId, useMemo } from 'react';
 import { instoreAvailable } from '../lib/instoreAvailability';
 import useInstoreSearch from '../hooks/useInstoreSearch';
@@ -389,6 +390,7 @@ function SearchPanel({
           </button>
         </div>
       )}
+      <SearchCompletions query={query} products={suggestions} extra={instoreSearch?.products} onPick={onCommitSearch} />
       {relatedSearchTerm && (suggestions.length > 0 || catMatches.length > 0) && (
         <div className="sp-related-search">
           <button type="button" className="sp-view-all-link" onMouseDown={e => e.preventDefault()}
@@ -1371,6 +1373,7 @@ export default function Header({
               </button>
             </div>
           )}
+          <SearchCompletions query={mobileInput} products={mobileSuggestions} extra={mobileInstore} onPick={commitMobileSearch} />
           {getRelatedSearchTerm(mobileInput) && (mobileSuggestions.length > 0 || mobileCatMatches.length > 0) && (
             <div className="sp-related-search">
               <button type="button" className="sp-view-all-link"

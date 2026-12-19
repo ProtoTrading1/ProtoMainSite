@@ -1,3 +1,4 @@
+import SearchCompletions from './SearchCompletions';
 import { PairingContext } from '../lib/pairingContext';
 import { requiresInstoreNote } from '../lib/instoreNote';
 import InstoreNote from './InstoreNote';
@@ -267,6 +268,8 @@ export default function ExtendedRangePage({ addToCart, cartQtyMap = {}, specials
         <button type="submit">Search <ArrowRight size={16} /></button>
       </form>
     </div>
+    {query !== submittedQuery && <SearchCompletions query={query}
+      products={Array.isArray(catalogue) && !category ? catalogue : products} onPick={tryRecoveryQuery} />}
     {!submittedQuery && tiles.length > 0 && <section className="instore-browse" aria-label="Browse product types">
       <div className="instore-browse-heading"><strong>Browse by category</strong><span>Filter the collection, or continue with all products below.</span></div>
       <nav className="instore-tiles instore-tiles--rail" aria-label="Browse by product type">{tiles.map((tile) => {
