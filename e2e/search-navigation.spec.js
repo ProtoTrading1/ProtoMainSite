@@ -108,9 +108,8 @@ async function installSyntheticServices(context, { delayedCatalogueResponse, tax
         await new Promise((resolve) => { delayedCatalogueResponse.resolve = resolve; });
       }
       const rows = instore || instoreProducts;
-      const result = instore
-        ? instorePage(rows, { query, page, category: url.searchParams.get('category') || '' })
-        : { products: rows.slice((page - 1) * 24, page * 24), total: rows.length };
+      // The real endpoint filters every request, including the default fixture.
+      const result = instorePage(rows, { query, page, category: url.searchParams.get('category') || '' });
       try { return await json(route, {
         ...result, page, pageSize: 24,
         ...(includeCatalogue && !delayedCatalogueResponse ? { catalogue: rows } : {}), tiles: [],

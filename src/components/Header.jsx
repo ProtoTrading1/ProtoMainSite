@@ -1,5 +1,7 @@
 import { useRef, useState, useEffect, useCallback, useId, useMemo } from 'react';
 import { instoreAvailable } from '../lib/instoreAvailability';
+import useInstoreSearch from '../hooks/useInstoreSearch';
+import { instoreSearchRoute } from '../lib/instoreSearchRoute';
 import {
   Clock3, Home, Info, LayoutDashboard, LayoutGrid, Loader2, LogOut, Menu, PackageSearch, RotateCcw,
   Plus, ScanBarcode, Search, ShoppingCart, Star, Store, Upload, User, X,
@@ -254,6 +256,26 @@ function SearchProductResult({
 }
 
 // ─── Search overlay panel ─────────────────────────────────────
+function InstoreQuickResults({ result, query, listboxId, activeId, onOpen, dark = false }) {
+  if (!result || (!result.loading && !result.error && !result.total)) return null;
+  if (result.loading) return <div className="sp-search-status" role="status">Searching Instore…</div>;
+  if (result.error) return <button type="button" className="sp-view-all-link" onClick={() => onOpen(query)}>Search Instore products →</button>;
+  return (
+    <div className="sp-section">
+      <div className="sp-section-head">
+        <span>Instore products · {result.total.toLocaleString()} matches</span>
+        <button type="button" className="sp-view-all-link" onClick={() => onOpen(query)}>View all Instore →</button>
+      </div>
+      {result.products.map(product => {
+        const id = listboxId + '-instore-' + product.id;
+        return <SearchProductResult key={id} product={product} query={query} optionId={id}
+          active={activeId === id} dark={dark}
+          onPick={() => onOpen(product.websiteSku || product.sku || product.code)} />;
+      })}
+    </div>
+  );
+}
+
 function SearchPanel({
   query,
   suggestions,
@@ -269,6 +291,9 @@ function SearchPanel({
   previousOrderCodes,
   searchState = 'idle',
   onRetry,
+  instoreSearch,
+  onOpenInstore,
+  activeInstoreId,
 }) {
   if (!query.trim()) {
     return (
@@ -450,7 +475,10 @@ function SearchPanel({
         </div>
       )}
 
-      {searchState !== 'loading' && searchState !== 'error' && suggestions.length === 0 && catMatches.length === 0 && (
+      <InstoreQuickResults result={instoreSearch} query={query} listboxId={listboxId}
+        activeId={activeInstoreId} onOpen={onOpenInstore} />
+      {searchState !== 'loading' && searchState !== 'error' && !instoreSearch?.loading &&
+        !instoreSearch?.error && !instoreSearch?.total && suggestions.length === 0 && catMatches.length === 0 && (
         <div className="sp-empty">
           <Search size={24} />
           <p>No quick matches for "<strong>{query}</strong>"</p>
@@ -518,6 +546,7 @@ export default function Header({
   const [mobileSuggestions, setMobileSuggestions] = useState([]);
   const [mobileCatMatches, setMobileCatMatches] = useState([]);
   const [mobileInput, setMobileInput] = useState('');
+  const [inputValue, setInputValue] = useState(searchQuery);
   const [activeIdx, setActiveIdx] = useState(-1);
   const [mobileActiveIdx, setMobileActiveIdx] = useState(-1);
   const [recentSearches, setRecentSearches] = useState(loadRecent);
@@ -532,13 +561,24 @@ export default function Header({
   // Local mirror of the search box text. The parent's `searchQuery` (which
   // drives the catalogue query and re-renders the whole product grid) is only
   // updated on a short debounce, so each keystroke re-renders just this input.
-  const [inputValue, setInputValue] = useState(searchQuery);
   const [barcodeSupported] = useState(() => typeof window !== 'undefined' && 'BarcodeDetector' in window);
   const [scanError, setScanError] = useState('');
   const pendingSearchRef = useRef(searchQuery);
   const previousSearchResetKey = useRef(searchResetKey);
   const desktopListboxId = useId();
   const mobileListboxId = useId();
+  const quickInstore = useInstoreSearch(mobileSearchOpen ? mobileInput : inputValue, {
+    enabled: instoreAvailable && (searchOpen || mobileSearchOpen),
+    limit: 4,
+  });
+  const desktopInstore = mobileSearchOpen ? [] : quickInstore.products;
+  const mobileInstore = mobileSearchOpen ? quickInstore.products : [];
+  const openInstoreSearch = (query) => {
+    const route = instoreSearchRoute(query);
+    navigateForSearch?.(route.path, route.refinements);
+    closeSearch();
+    closeMobileSearch();
+  };
   const previousOrderCodes = useMemo(() => new Set(
     previousOrderItems
       .map((item) => item.code || item.sku)
@@ -780,6 +820,7 @@ export default function Header({
   const keyboardItems = [
     ...catMatches.map((cat) => ({ type: 'cat', id: `cat-${cat.id}`, cat })),
     ...suggestions.map((product) => ({ type: 'product', id: `product-${product.id}`, product })),
+    ...desktopInstore.map(product => ({ type: 'instore', id: `instore-${product.id}`, product })),
   ];
   const activeDesktopItem = activeIdx >= 0 ? keyboardItems[activeIdx] : null;
   const activeDesktopItemId = activeDesktopItem ? `${desktopListboxId}-${activeDesktopItem.id}` : undefined;
@@ -799,6 +840,7 @@ export default function Header({
       if (activeIdx >= 0 && items[activeIdx]) {
         const activeItem = items[activeIdx];
         if (activeItem.type === 'cat') pickCategory(activeItem.cat.path);
+        else if (activeItem.type === 'instore') openInstoreSearch(activeItem.product.websiteSku || activeItem.product.sku || activeItem.product.code);
         else pickProduct(activeItem.product);
       } else if (inputValue.trim()) {
         commitSearch(inputValue.trim());
@@ -961,6 +1003,7 @@ export default function Header({
   const mobileKeyboardItems = [
     ...mobileCatMatches.map((cat) => ({ type: 'cat', id: `cat-${cat.id}`, cat })),
     ...mobileSuggestions.map((product) => ({ type: 'product', id: `product-${product.id}`, product })),
+    ...mobileInstore.map(product => ({ type: 'instore', id: `instore-${product.id}`, product })),
   ];
   const activeMobileItem = mobileActiveIdx >= 0 ? mobileKeyboardItems[mobileActiveIdx] : null;
   const activeMobileItemId = activeMobileItem ? `${mobileListboxId}-${activeMobileItem.id}` : undefined;
@@ -1114,6 +1157,9 @@ export default function Header({
                 onAddProduct={onSearchAddToCart}
                 previousOrderCodes={previousOrderCodes}
                 searchState={desktopSearchState}
+                instoreSearch={mobileSearchOpen ? null : quickInstore}
+                onOpenInstore={openInstoreSearch}
+                activeInstoreId={activeDesktopItemId}
                 onRetry={() => scheduleSuggestions(inputValue)}
               />
             </div>
@@ -1251,6 +1297,8 @@ export default function Header({
               if (activeMobileItem) {
                 if (activeMobileItem.type === 'cat') {
                   pickCategory(activeMobileItem.cat.path);
+                } else if (activeMobileItem.type === 'instore') {
+                  openInstoreSearch(activeMobileItem.product.websiteSku || activeMobileItem.product.sku || activeMobileItem.product.code);
                 } else {
                   pickProduct(activeMobileItem.product, mobileInput);
                 }
@@ -1368,7 +1416,10 @@ export default function Header({
               />
             );
           })}
-          {mobileSearchState !== 'loading' && mobileSearchState !== 'error' && mobileSuggestions.length === 0 && mobileCatMatches.length === 0 && (
+          <InstoreQuickResults result={quickInstore} query={mobileInput} listboxId={mobileListboxId}
+            activeId={activeMobileItemId} onOpen={openInstoreSearch} dark />
+          {mobileSearchState !== 'loading' && mobileSearchState !== 'error' && !quickInstore.loading &&
+            !quickInstore.error && !quickInstore.total && mobileSuggestions.length === 0 && mobileCatMatches.length === 0 && (
             <div className="sp-empty sp-empty--mobile">
               <Search size={24} />
               <p>No quick matches for &ldquo;<strong>{mobileInput.trim()}</strong>&rdquo;</p>
