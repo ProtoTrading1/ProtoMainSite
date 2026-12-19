@@ -21,11 +21,22 @@ export function createProfile(account, storage, loadOrders, now = Date.now) {
     try { storage?.setItem(key, JSON.stringify(recent)); } catch { /* memory only */ }
   }
   let purchases;
+  let purchasesTogether = [];
+  function together(hits) {
+    const seeds = new Set(hits.slice(0,4).map(sku).filter(Boolean));
+    const counts = new Map();
+    for (const codes of purchasesTogether) {
+      if (![...seeds].some(code => codes.has(code))) continue;
+      for (const code of codes) if (!seeds.has(code)) counts.set(code, (counts.get(code) || 0) + 1);
+    }
+    return counts;
+  }
   async function scores() {
     // Only read when the recommendations surface is used. Cache scores,
     // never whole orders. Failed reads leave contextual suggestions working.
     purchases ??= Promise.resolve().then(() => loadOrders(account)).then(rows => {
       const weights = new Map();
+      const smallOrders = [];
       for (const order of rows || []) {
         if (order?.customer_id !== account || !/^(completed|payment received)$/i.test(order.status)
           || !Array.isArray(order.items)) continue;
@@ -33,8 +44,12 @@ export function createProfile(account, storage, loadOrders, now = Date.now) {
         // in code. Older lines can have just code.
         const codes = new Set(order.items.filter(i => Number(i?.qty) > 0)
           .map(i => String(i.productId || '').trim().toUpperCase() || sku(i)));
+        codes.delete('');
+        // Do not infer relationships from large mixed wholesale orders.
+        if (codes.size > 1 && codes.size <= 8) smallOrders.push(codes);
         for (const code of codes) if (code) weights.set(code, (weights.get(code) || 0) + 6);
       }
+      purchasesTogether = smallOrders;
       return weights;
     }).catch(() => {
       purchases = undefined;
@@ -59,6 +74,6 @@ export function createProfile(account, storage, loadOrders, now = Date.now) {
       if (exact) remember('search', exact);
       else if (!/^\d+$/.test(q)) hits.slice(0, 3).reverse().forEach(p => remember('search', p));
     },
-    scores,
+    scores, together,
   };
 }

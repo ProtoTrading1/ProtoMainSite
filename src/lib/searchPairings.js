@@ -1,3 +1,4 @@
+import { relatedProducts } from './catalogueRelations.js';
 // Match the customer's current intent against real result titles before
 // introducing another product. Never use a related item as a search hit.
 const groups = [
@@ -29,32 +30,42 @@ function preferenceScores(catalogue, scores) {
     return (scores?.get(key(p)) || 0) + Math.min(bonus / 8, 1);
   };
 }
-export function pairings(query, hits, catalogue, probe = false, scores = null, interests = catalogue) {
+export function pairings(query, hits, catalogue, probe = false, scores = null, interests = catalogue, together = null) {
   const q = query.trim();
   if (!q || !hits.length || !catalogue?.length) return [];
   const exact = hits.find(p => [key(p), String(p.barcode || '').toUpperCase()].includes(q.toUpperCase()));
   const group = groups.find(([match]) => match.test(exact ? name(exact) : q) && hits.some(p => match.test(name(p))));
-  if (!group) return [];
-  const used = new Set(hits.flatMap(p => [key(p), String(p.barcode || '').toUpperCase()]).filter(Boolean));
+  const barcode = p => String(p.barcode || '').trim().toUpperCase();
+  const used = new Set(hits.flatMap(p => [p, ...(p.variants || [])])
+    .flatMap(p => [key(p), barcode(p)]).filter(Boolean));
   const picks = [];
   const score = preferenceScores(interests, scores);
-  // Rank only within the approved complements. Never expand the set of
-  // eligible items, change the search hits, or mutate the catalogue.
-  const rank = (a, b) => score(b) - score(a);
-  for (const accessory of group[1]) {
-    const eligible = catalogue.filter(p => code(p) && !used.has(key(p)) && !used.has(String(p.barcode || '').toUpperCase())
-      && !p.isVariantGroup && !p.hidden && p.is_active !== false && p.listing_control?.status !== 'hidden'
-      && p.stockUnitConfigured !== false
-      && (probe ? p.stockSource === 'unavailable' && p.stockQty == null && (p.availability?.incomingStatus ?? 'none') === 'none'
-        : p.availability?.canOrder !== false && Number(p.stockOnHand ?? p.stockQty ?? p.available_stock) > 0)
-      && accessory.test(name(p)) && !accessory.test(q));
-    const item = scores?.size ? eligible.sort(rank)[0] : eligible[0];
-    if (item) {
-      used.add(key(item));
-      if (item.barcode) used.add(String(item.barcode).toUpperCase());
-      picks.push(probe ? item : { sku: code(item), title: name(item), image: item.image || item.imageUrl });
-    }
+  const unused = p => !used.has(key(p)) && !used.has(barcode(p));
+  const eligible = catalogue.filter(p => code(p) && name(p) && unused(p)
+    && !p.isVariantGroup && !p.hidden && p.is_active !== false && p.listing_control?.status !== 'hidden'
+    && p.imageStatus !== 'hidden' && !p.unavailable && p.stockUnitConfigured !== false
+    && (probe ? p.stockSource === 'unavailable' && p.stockQty == null && (p.availability?.incomingStatus ?? 'none') === 'none'
+      : p.availability?.canOrder !== false && Number(p.stockOnHand ?? p.stockQty ?? p.available_stock) > 0));
+  function add(item, related = false) {
+    used.add(key(item));
+    if (barcode(item)) used.add(barcode(item));
+    picks.push(probe ? item : { sku: code(item), title: name(item), image: item.image || item.imageUrl,
+      ...(related ? { related:true } : {}) });
   }
-  return scores?.size ? picks.sort(rank) : picks;
+  const rank = (a, b) => score(b) - score(a);
+  for (const accessory of group?.[1] || []) {
+    if (accessory.test(q)) continue;
+    const options = eligible.filter(p => unused(p) && accessory.test(name(p)));
+    const item = scores?.size ? options.sort(rank)[0] : options[0];
+    if (item) add(item);
+  }
+  if (picks.length) return scores?.size ? picks.sort(rank) : picks;
+  const distinct = new Set();
+  for (const { row, title } of relatedProducts(exact ? [exact] : hits, eligible, score, together, key)) {
+    if (!unused(row) || distinct.has(title)) continue;
+    add(row, true);
+    distinct.add(title);
+    if (picks.length === 3) break;
+  }
+  return picks;
 }
-

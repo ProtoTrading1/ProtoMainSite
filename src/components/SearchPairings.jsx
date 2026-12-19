@@ -3,12 +3,17 @@ import { showroomStockTarget, applyShowroomStock } from '../lib/showroomStockObs
 import { PairingContext } from '../lib/pairingContext';
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { fetchProducts, subscribeCatalogRefresh } from '../lib/products';
+import { loadRelatedInstoreCatalogue } from '../lib/extendedRange';
 import { pairings } from '../lib/searchPairings';
 import './SearchPairings.css';
 
 export default function SearchPairings({ query, hits: results, instore = false, catalogue }) {
   // Ignore identical hit lists recreated by background stock refreshes.
   const signature = JSON.stringify(results.map(p => ({
+    categoryPath: p.categoryPath, subcategoryLabels: p.subcategoryLabels,
+    categoryLabel: p.categoryLabel || p.category || p.department, sourceDiscoveryGroup: p.sourceDiscoveryGroup,
+    description: String(p.description || '').slice(0,300),
+    variants: p.variants?.map?.(v => ({ sku:v.websiteSku || v.sku || v.code, barcode:v.barcode })),
     sku: p.websiteSku || p.sku || p.code, barcode: p.barcode, name: p.name || p.title,
   })));
   const hits = useMemo(() => JSON.parse(signature), [signature]);
@@ -19,12 +24,22 @@ export default function SearchPairings({ query, hits: results, instore = false, 
     let current = true;
     profile.search(query, hits);
     profile.scores().then(scores => {
-      if (current) setRanking({ profile, query, instore, scores });
+      if (current) setRanking({ profile, query, instore, scores, together: profile.together(hits) });
     });
     return () => { current = false; };
   }, [profile, query, instore, hits]);
   const scores = profile && ranking?.profile === profile && ranking.query === query
     && ranking.instore === instore ? ranking.scores : null;
+  const together = scores ? ranking.together : null;
+  const [extra, setExtra] = useState(null);
+  useEffect(() => {
+    if (!instore || catalogue || !hits.length) return;
+    let active = true;
+    loadRelatedInstoreCatalogue().then(rows => {
+      if (active && rows) setExtra({ rows, profile, query });
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [instore, catalogue, hits, profile, query]);
   const [main, setMain] = useState([]);
   useEffect(() => {
     if (instore) return;
@@ -38,14 +53,15 @@ export default function SearchPairings({ query, hits: results, instore = false, 
     const unsubscribe = subscribeCatalogRefresh(refresh);
     return () => { generation++; unsubscribe(); };
   }, [instore]);
-  const direct = useMemo(() => pairings(query, hits, instore ? catalogue : main, false, scores),
-    [query, hits, instore, catalogue, main, scores]);
+  const source = instore ? catalogue || (extra?.profile === profile && extra?.query === query ? extra?.rows : null) : main;
+  const direct = useMemo(() => pairings(query, hits, source, false, scores, source, together),
+    [query, hits, source, scores, together]);
   // Cached Showroom metadata loses its quantities after 30s. Recheck only
   // relevant candidates via the same authenticated reader as the product cards.
   const [verified, setVerified] = useState(null);
   useEffect(() => {
     if ((profile && !scores) || instore || direct.length || !main.length) return;
-    const candidates = pairings(query, hits, main, true, scores);
+    const candidates = pairings(query, hits, main, true, scores, main, together);
     if (!candidates.length) return;
     const controller = new AbortController();
     const { signal } = controller;
@@ -54,7 +70,7 @@ export default function SearchPairings({ query, hits: results, instore = false, 
     // while someone is tapping it. Slow checks may be omitted.
     const finish = () => {
       if (signal.aborted) return;
-      setVerified({ direct, items: pairings(query, hits, checked, false, scores, main) });
+      setVerified({ direct, items: pairings(query, hits, checked, false, scores, main, together) });
       controller.abort();
     };
     const timer = setTimeout(finish, 5000);
@@ -68,11 +84,12 @@ export default function SearchPairings({ query, hits: results, instore = false, 
       } catch { /* A failed optional lookup never affects search results. */ }
     })).then(() => { clearTimeout(timer); finish(); });
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [direct, hits, instore, main, query, profile, scores]);
+  }, [direct, hits, instore, main, query, profile, scores, together]);
   const items = verified?.direct === direct ? verified.items : direct;
   if ((profile && !scores) || !items.length) return null;
-  return <aside className="search-pairings" aria-label="You may also need">
-    <strong>You may also need</strong>
+  const label = items[0].related ? 'Related products' : 'You may also need';
+  return <aside className="search-pairings" aria-label={label}>
+    <strong>{label}</strong>
     <div>{items.map(({sku, title, image}) =>
       <a key={sku} href={'/#/' + (instore ? 'instore-products' : '') + '?q=' + encodeURIComponent(sku)}>
         {image && <img src={image} loading="lazy" alt="" onError={e => { e.currentTarget.hidden = true; }} />}
