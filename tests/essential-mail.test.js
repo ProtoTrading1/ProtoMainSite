@@ -8,7 +8,11 @@ test('customer links last one hour and existing links retain their expiry', t =>
   const args = ['user@example.test', 'test-only', 3];
   const old = makeResetToken(...args, 900000);
   const fresh = makeResetToken(...args);
-  t.mock.timers.tick(3599999);
+  t.mock.timers.tick(899999);
+  assert.equal(verifyResetToken(old, args[1]).v, 3);
+  t.mock.timers.tick(2);
+  assert.throws(() => verifyResetToken(old, args[1]), /expired/);
+  t.mock.timers.tick(3599999 - 900001);
   assert.throws(() => verifyResetToken(old, args[1]), /expired/);
   assert.equal(verifyResetToken(fresh, args[1]).v, 3);
   t.mock.timers.tick(2);
