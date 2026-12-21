@@ -197,7 +197,7 @@ export default function ResetPasswordPage({ token, recoverySession = false, onDo
 
               <div className="reset-password-note">
                 <ShieldCheck size={13} aria-hidden="true" />
-                Reset links expire after 15 minutes and can only be used once.
+                Reset links expire after 60 minutes and can only be used once.
               </div>
             </>
           )}

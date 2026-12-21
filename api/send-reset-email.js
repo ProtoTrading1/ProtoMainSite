@@ -1,3 +1,4 @@
+import { essentialSender } from './_essential-sender.js';
 import {
   findUserByEmail,
   getResetSecret,
@@ -17,7 +18,7 @@ export const RESET_HTML = (link) => `<!DOCTYPE html>
   <title>Reset your Proto Trading password</title>
 </head>
 <body style="margin:0;padding:0;background:#f3f4f6;font-family:Arial,Helvetica,sans-serif;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">Your secure Proto Trading password reset link expires in 15 minutes.</div>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">Your secure Proto Trading password reset link expires in 60 minutes.</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:#f3f4f6;border-collapse:collapse;"><tr><td align="center" style="padding:32px 12px;">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#ffffff;border-collapse:separate;border-spacing:0;border:1px solid #e5e7eb;border-radius:14px;overflow:hidden;">
 <tr><td style="height:5px;background:#c40000;font-size:0;line-height:0;">&nbsp;</td></tr>
@@ -40,7 +41,7 @@ export const RESET_HTML = (link) => `<!DOCTYPE html>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;margin:0 0 26px;background:#fff7f7;border:1px solid #fecaca;border-left:4px solid #c40000;border-collapse:separate;border-spacing:0;border-radius:8px;">
     <tr><td style="padding:16px 18px;">
       <p style="margin:0 0 4px;color:#7f1d1d;font-size:14px;line-height:1.5;font-weight:800;">Secure, single-use link</p>
-      <p style="margin:0;color:#7f1d1d;font-size:13px;line-height:1.65;">This link expires in 15 minutes and can only be used once.</p>
+      <p style="margin:0;color:#7f1d1d;font-size:13px;line-height:1.65;">This link expires in 60 minutes and can only be used once.</p>
     </td></tr>
   </table>
   <p style="margin:0 0 6px;color:#374151;font-size:13px;line-height:1.6;font-weight:700;">Didn&rsquo;t request this?</p>
@@ -121,10 +122,7 @@ export default async function handler(req, res) {
             'api-key': process.env.BREVO_API_KEY,
           },
           body: JSON.stringify({
-            sender: {
-              name: process.env.BREVO_SENDER_NAME || 'Proto Trading Online',
-              email: process.env.BREVO_SENDER_EMAIL || 'online@proto.co.za',
-            },
+            ...essentialSender(),
             to: [{ email }],
             subject: 'Reset your Proto Trading password',
             htmlContent: RESET_HTML(resetLink),

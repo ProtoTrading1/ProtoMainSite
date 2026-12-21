@@ -1,3 +1,4 @@
+import { essentialSender } from './_essential-sender.js';
 import {resolveBallsPrices} from './_834-family.js';
 import {enforceShowroomCheckout} from '../lib/showroom-listing-policy.mjs';
 import { currentShowroomStock } from './_showroom-stock.js';
@@ -1376,10 +1377,7 @@ async function sendCustomerOrderAck({ customer, toEmail, orderNumber, items, tot
         'api-key': process.env.BREVO_API_KEY,
       },
       body: JSON.stringify({
-        sender: {
-          name: process.env.BREVO_SENDER_NAME || 'Proto Trading Online',
-          email: process.env.BREVO_SENDER_EMAIL || 'online@proto.co.za',
-        },
+        ...essentialSender(),
         to: [{ email: to, name: cleanText(customer?.name) || to }],
         headers: { idempotencyKey: providerKey },
         subject: orderNumber

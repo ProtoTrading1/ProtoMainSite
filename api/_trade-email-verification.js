@@ -1,3 +1,4 @@
+import { essentialSender } from './_essential-sender.js';
 import { createClient } from '@supabase/supabase-js';
 import { escapeHtml } from './_escape-html.js';
 import { PUBLIC_SITE_URL } from './_public-site-url.js';
@@ -34,7 +35,7 @@ export async function sendTradeVerificationEmail({ client, userId, email, name, 
     method: 'POST',
     headers: { accept: 'application/json', 'content-type': 'application/json', 'api-key': process.env.BREVO_API_KEY },
     body: JSON.stringify({
-      sender: { name: process.env.BREVO_SENDER_NAME || 'Proto Trading Online', email: process.env.BREVO_SENDER_EMAIL || 'online@proto.co.za' },
+      ...essentialSender(),
       to: [{ email }], subject: 'Confirm your email — Proto Trading', htmlContent: verificationEmailHtml(name, link),
     }),
     signal: AbortSignal.timeout(8000),

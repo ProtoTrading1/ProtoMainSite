@@ -12,7 +12,7 @@ test('password reset email uses an email-safe branded layout', () => {
   assert.match(html, /bgcolor="#c40000"/);
   assert.match(html, />Reset my password</);
   assert.match(html, /Secure, single-use link/);
-  assert.match(html, /expires in 15 minutes/);
+  assert.match(html, /expires in 60 minutes/);
   assert.match(html, /Your password will not change unless the secure link is used/);
   assert.equal((html.match(new RegExp(link.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g')) || []).length, 3);
 });
