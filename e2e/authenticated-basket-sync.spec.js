@@ -73,6 +73,12 @@ function installSyntheticServices(context, accountCart, safety, products = catal
 
     if (!pathname.startsWith('/api/')) return route.continue();
 
+    if (pathname === '/api/courier-reminder') {
+      if (request.method() === 'PUT') safety.requested = true;
+      if (request.method() === 'DELETE') safety.requested = false;
+      return json(route, { open: true, requested: !!safety.requested });
+    }
+
     if (/send-order|order-notify|send-reset-email|register-trade/.test(pathname)) {
       safety.destructiveRequests.push(`${request.method()} ${pathname}`);
       return json(route, { error: 'Blocked by basket E2E safety guard' }, 503);
@@ -336,9 +342,15 @@ for (const width of [1440, 390]) {
       const item = p => p.locator(width > 1200 ? '.cart-drawer.open' : '.mobile-cart-sheet').getByRole('heading', { name: 'Legacy Basket Item' });
       await expect(item(page)).toBeVisible({ timeout: 12000 });
       await expect(page).toHaveURL(/#\/$/);
+      await page.getByRole('button', { name: 'Notify me when deliveries resume' }).click();
+      await expect(page.getByText('Your reminder is set')).toBeVisible();
+      expect(safety.requested).toBe(true);
       const second = await context.newPage();
       await second.goto('/#/?basket=1');
       await expect(item(second)).toBeVisible({ timeout: 12000 });
+      await second.getByRole('button', { name: 'Cancel reminder' }).click();
+      await expect(second.getByRole('button', { name: 'Notify me when deliveries resume' })).toBeVisible();
+      expect(safety.requested).toBe(false);
       expect(cart.revision).toBe(1);
       expect(safety.destructiveRequests).toEqual([]);
     } finally {

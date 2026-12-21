@@ -2586,6 +2586,7 @@ export default function App({
           onMouseLeave={resumeDrawerPeek}
         >
           {desktopDrawerVisible && <Drawer
+            showCourierReminder={cartDrawerOpen}
             cartItems={cartDisplayItems}
             cartTotal={cartTotal}
             updateQty={updateQty}
