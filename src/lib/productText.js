@@ -5,6 +5,7 @@
  */
 export function displayProductText(value) {
   return String(value ?? '')
+    .replace(/&amp;/gi, '&')
     .replace(/^\s*["'“”‘’]+\s*(?=[\p{L}\p{N}])/u, '')
     .replaceAll('*', 'x')
     .replace(/\+\s*\/?\s*[-−]/g, '±')
