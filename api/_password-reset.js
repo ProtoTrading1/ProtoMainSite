@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { signResetToken, verifyResetTokenRaw } from './_reset-token.js';
 
 // Reset links are short-lived and single-use.
-const DEFAULT_TTL_MS = 15 * 60 * 1000;
+const DEFAULT_TTL_MS = 60 * 60 * 1000;
 const EMAIL_RE = /^[^\s@,()]+@[^\s@,()]+\.[^\s@,()]+$/;
 
 /**
