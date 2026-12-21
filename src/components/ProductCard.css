@@ -137,7 +137,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 8px;
+  padding: clamp(10px, calc(var(--product-photo-height) * 0.055), 18px);
   box-sizing: border-box;
   min-height: 0;
 }
@@ -558,9 +558,6 @@
     max-height: var(--product-photo-height);
   }
 
-  .product-card .pc-image-frame {
-    padding: 6px;
-  }
 
   .product-card .product-body {
     padding: 10px 10px 12px;

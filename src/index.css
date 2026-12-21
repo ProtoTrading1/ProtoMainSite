@@ -6170,7 +6170,7 @@ textarea:focus-visible,
   height: 100%;
   max-height: 100%;
   object-fit: contain;
-  padding: 12px 18px 0;
+  padding: clamp(14px, 2vw, 26px);
   box-sizing: border-box;
   mix-blend-mode: normal;
 }
@@ -6685,7 +6685,7 @@ textarea:focus-visible,
     border-radius: 20px 20px 0 0;
     background: #f8f8f8;
   }
-  .pz-main-image-img { padding: 8px; max-height: 100%; object-fit: contain; }
+  .pz-main-image-img { padding: 14px; max-height: 100%; object-fit: contain; }
   .pz-gallery-strip { margin: 0; padding: 6px 10px 10px; min-height: 80px; max-width: 100%; }
   .pz-gallery-thumb { width: 62px; height: 62px; }
   .pz-details { max-height: none; display: flex; flex-direction: column; }
