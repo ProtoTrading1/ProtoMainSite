@@ -58,7 +58,7 @@ for (const [file, hash] of [
   ['lib/product-availability.mjs', '1dda4ddcada1c4191c6483cba69a463df7138c467e836d98aeba7d840d82f6e1'],
   ['api/account-cart.js', '87b0e3fb6816895c52ccc47317fada9295cb9c92fd696123cc211d969ff4c285'],
   ['api/send-order.js', '663367727f935a95d106ee75691fd533cc956a0fc08c1d148dddb09e2f426e7a'],
-  ['api/_essential-sender.js', 'a59dfa84a138c36d22b5c6777a03c1f1cd604848c122f5e8814ecf818befa202'],
+  ['api/_essential-sender.js', '7af84bb7b6a668188d4f2d41516168e5f8dbf36257c665f0aa16341a5f9b78d1'],
   ['lib/reviewed-colour-options.mjs', '6ac7a60e04b9075a1ce9433ca9f54c813e81da2d9cfaf7071059d4292e1d0868'],
   ['lib/reviewed-publication-colours.mjs', 'e59c79c95bd48b2723493633d61b8d555c2f910e15e484adf44b5dd525c1f0fa'],
   ['lib/basket-lines.mjs', 'd2ed55dc8ac3e714a53345f60ce2def9f47731b772b5f3035f7b1ebc83ab82ff'],
