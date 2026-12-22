@@ -41,6 +41,7 @@ export async function installAccessibilityServices(context, { products = catalog
       return route.continue();
     }
     if (path === '/api/customer-profile') return json({ profile: { id: ACCOUNT_ID, email: TEST_EMAIL, name: 'Synthetic Customer', role: 'customer', is_approved: true } });
+    if (path === '/api/courier-reminder' && request.method() === 'GET') return json({ open: true, requested: false });
     if (path === '/api/account-cart') {
       if (request.method() === 'PUT') {
         const body = request.postDataJSON();
