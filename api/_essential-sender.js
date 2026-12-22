@@ -2,7 +2,7 @@
 // Never fall back to the campaign sender or retry a blocked address.
 export function essentialSender() {
   return {
-    sender: { name: 'Proto Trading', email: 'notifications@proto.co.za' },
+    sender: { name: 'Proto Trading', email: 'online@proto.co.za' },
     replyTo: { email: 'online@proto.co.za' },
   };
 }

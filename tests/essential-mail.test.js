@@ -26,7 +26,7 @@ test('verification ignores campaign sender and routes replies to support', async
   await sendTradeVerificationEmail({ client, userId: 'u', email: 'user@example.test', name: 'Test',
     fetcher: async (_, init) => {
       const body = JSON.parse(init.body);
-      assert.equal(body.sender.email, 'notifications@proto.co.za');
+      assert.equal(body.sender.email, 'online@proto.co.za');
       assert.equal(body.replyTo.email, 'online@proto.co.za');
       return { ok: true };
     } });
