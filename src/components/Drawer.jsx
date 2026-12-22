@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import CourierReminder from './CourierReminder';
 import {
   ArrowLeft,
   Check,
@@ -123,6 +124,7 @@ export default function Drawer({
   cartSyncStatus = 'local',
   cartSyncIssue = null,
   cartPreviewMode = false,
+  showCourierReminder = true,
   priceChanges = [],
   onDismissPriceChanges,
   onRetryCartSync,
@@ -419,6 +421,9 @@ export default function Drawer({
       )}
 
       <div className="drawer-items" ref={itemsRef}>
+        {showCourierReminder && customer?.id && !cartPreviewMode && (
+          <CourierReminder key={customer.id} customerId={customer.id} />
+        )}
         {cartItems.length === 0 && (
           <div className="drawer-empty">
             <div className="drawer-empty-icon"><ShoppingCart size={22} /></div>

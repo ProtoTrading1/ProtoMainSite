@@ -1,0 +1,38 @@
+.courier-note {
+  margin: 12px 0;
+  padding: 14px;
+  border: 1px solid #dfdfda;
+  border-radius: 12px;
+  background: #f6f6f5;
+  color: #202522;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.courier-note strong, .courier-note button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.courier-note strong { font-size: 16px; }
+.courier-note strong svg, .courier-note [role="alert"] { color: #ba111a; }
+.courier-note svg { flex-shrink: 0; }
+.courier-note p { margin: 7px 0 10px; }
+.courier-note small { display: block; margin-top: 8px; color: #515954; font-size: 12px; }
+.courier-note button, .courier-retry {
+  background: #080808;
+  color: white;
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+  border-radius: 7px;
+  border: none;
+  padding: 10px 6px;
+  min-height: 44px;
+  justify-content: center;
+  width: 100%;
+}
+.courier-note button:focus-visible { outline: 3px solid #a93127; outline-offset: 2px; }
+.courier-note button:disabled { opacity: .7; cursor: wait; }
+.courier-note.is-saved { background: #edf8f2; border-color: #bdddc9; }
+.courier-note.is-saved strong, .courier-note.is-saved svg { color: #13583d; }
+.courier-note.is-saved button, .courier-retry { color: #18553f; background: transparent; text-decoration: underline; width: auto; padding: 0; }
