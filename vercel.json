@@ -33,6 +33,22 @@
     }
   ],
   "rewrites": [
+    { "source": "/wholesale-african-products", "destination": "/wholesale-african-products.html" },
+    { "source": "/wholesale-automotive", "destination": "/wholesale-automotive.html" },
+    { "source": "/wholesale-electronics", "destination": "/wholesale-electronics.html" },
+    { "source": "/wholesale-bag-belt-components", "destination": "/wholesale-bag-belt-components.html" },
+    { "source": "/wholesale-haberdashery", "destination": "/wholesale-haberdashery.html" },
+    { "source": "/wholesale-textiles", "destination": "/wholesale-textiles.html" },
+    { "source": "/wholesale-hardware", "destination": "/wholesale-hardware.html" },
+    { "source": "/wholesale-party-supplies", "destination": "/wholesale-party-supplies.html" },
+    { "source": "/wholesale-jewellery", "destination": "/wholesale-jewellery.html" },
+    { "source": "/wholesale-confectionery", "destination": "/wholesale-confectionery.html" },
+    { "source": "/wholesale-homeware", "destination": "/wholesale-homeware.html" },
+    { "source": "/wholesale-fashion", "destination": "/wholesale-fashion.html" },
+    { "source": "/wholesale-beauty", "destination": "/wholesale-beauty.html" },
+    { "source": "/wholesale-toys", "destination": "/wholesale-toys.html" },
+    { "source": "/wholesale-arts-and-crafts", "destination": "/wholesale-arts-and-crafts.html" },
+    { "source": "/wholesale-packaging", "destination": "/wholesale-packaging.html" },
     { "source": "/wholesale-stationery", "destination": "/wholesale-stationery.html" },
     { "source": "/wholesale-beads", "destination": "/wholesale-beads.html" },
     {
