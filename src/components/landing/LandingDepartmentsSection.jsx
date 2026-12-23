@@ -1,8 +1,9 @@
+import { isPreRegisterHost } from '../../lib/isPreRegisterHost';
 import { motion } from 'motion/react';
 
 const DEPARTMENTS = [
   { name: 'Art Supplies and Stationery' },
-  { name: 'Beads, Jewellery & Accessories' },
+  { name: 'Beads, Jewellery & Accessories', href: '/wholesale-beads' },
   { name: 'Beauty & Personal Care' },
   { name: 'Events & Parties' },
   { name: 'Fashion & Accessories' },
@@ -28,6 +29,11 @@ const BRANDS = [
   { name: 'Keep Smiling', slug: 'keepsmiling' },
 ];
 
+function departmentLabel(dept) {
+  if (!dept.href || isPreRegisterHost()) return dept.name;
+  return <a href={dept.href} style={{ color: 'inherit', textUnderlineOffset: '4px' }}>{dept.name}</a>;
+}
+
 export default function LandingDepartmentsSection({ onApply }) {
   return (
     <section className="lp-departments" id="lp-departments">
@@ -46,13 +52,13 @@ export default function LandingDepartmentsSection({ onApply }) {
       </motion.div>
       <ul className="lp-dept-tags" aria-label="Proto Trading departments">
         {DEPARTMENTS.map((dept) => (
-          <li className="lp-dept-tag" key={dept.name}>{dept.name}</li>
+          <li className="lp-dept-tag" key={dept.name}>{departmentLabel(dept)}</li>
         ))}
       </ul>
       <ul className="lp-dept-list" aria-label="Proto Trading departments">
         {DEPARTMENTS.map((dept) => (
           <li key={dept.name}>
-            <span className="lp-dept-list-item">{dept.name}</span>
+            <span className="lp-dept-list-item">{departmentLabel(dept)}</span>
           </li>
         ))}
       </ul>

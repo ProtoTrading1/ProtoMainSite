@@ -1054,6 +1054,15 @@ export default function LandingPage({ onLogin, onApply, registrationMode = false
     };
   }, []);
 
+  useEffect(() => {
+    if (registrationMode || window.location.hash !== '#lp-apply') return;
+    // Wait for the portal's initial scroll reset before following a deep link.
+    const frame = requestAnimationFrame(() => {
+      document.getElementById('lp-apply')?.scrollIntoView({ behavior: 'instant' });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [registrationMode]);
+
   const [showAbout, setShowAbout] = useState(false);
 
   const scrollToForm = () => {

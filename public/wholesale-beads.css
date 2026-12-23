@@ -1,0 +1,43 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap');
+
+* { box-sizing: border-box; }
+body { margin: 0; background: #050505; color: white; font: 17px/1.5 Outfit, Arial, sans-serif; }
+header { border-bottom: 1px solid #35302c; }
+nav, section { width: min(1120px, 89%); margin: auto; }
+nav { display: flex; justify-content: space-between; align-items: center; padding: 18px 0; font-size: 15px; }
+nav img { display: block; width: min(43vw, 184px); }
+a { color: inherit; text-underline-offset: 5px; }
+a:focus-visible { outline: 3px solid #f2c778; outline-offset: 5px; }
+.hero { display: grid; align-items: center; padding: 44px 0 0; }
+.label { margin: 0; color: #e4b963; font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
+h1, h2, h3 { letter-spacing: -.04em; margin: 0; line-height: 1.05; }
+h1 { font-size: clamp(36px, 10vw, 68px); margin: 18px 0; }
+p { color: #d2cfd1; max-width: 45ch; }
+.apply { display: inline-flex; align-items: center; gap: 20px; padding: 14px 20px; margin: 8px 0 14px; background: #ab1637; text-decoration: none; font-weight: 600; border-radius: 7px; }
+.apply:hover { background: #c51b42; }
+.apply span { font-size: 24px; line-height: 1; }
+small { display: block; color: #bfb9b9; max-width: 45ch; font-size: 14px; }
+.cover { width: 100%; aspect-ratio: .91; object-fit: cover; object-position: right center; margin-top: 24px; mask-image: linear-gradient(to right, transparent 7%, black 18%); }
+.guide, .access { border-top: 1px solid #483834; padding: 48px 0; }
+h2 { font-size: clamp(32px, 5vw, 48px); margin: 14px 0 26px; }
+.columns { display: grid; gap: 30px; }
+article { border-top: 1px solid #322e2c; padding: 19px 0; }
+h3 { font-size: 24px; font-weight: 600; }
+article p { margin: 8px 0 0; max-width: 60ch; font-size: 16px; }
+aside { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-content: start; }
+figure { margin: 0; }
+figure img { display: block; width: 100%; aspect-ratio: 1; border-radius: 10px; }
+figcaption { font-size: 15px; margin-top: 8px; }
+b { color: #e4b963; display: block; }
+aside small { grid-column: 1/-1; }
+.access { text-align: center; }
+.access p { margin-inline: auto; max-width: 60ch; }
+@media (min-width: 800px) {
+  .hero, .columns { grid-template-columns: 53% 47%; gap: 0; }
+  .hero { padding: 48px 0; }
+  h1 { font-size: min(5.45vw, 68px); }
+  .cover { aspect-ratio: .88; margin: 0; mask-image: linear-gradient(to right, transparent 5%, black 16%); }
+  .columns > div { padding-right: 10%; }
+  aside { padding-top: 20px; }
+  .guide, .access { padding: 68px 0; }
+}
