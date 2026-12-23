@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const read = file => readFileSync(file, 'utf8');
-const guides = ['beads', 'stationery', 'packaging', 'arts-and-crafts', 'toys', 'beauty', 'fashion', 'homeware', 'confectionery', 'jewellery', 'party-supplies'];
+const guides = ['beads', 'stationery', 'packaging', 'arts-and-crafts', 'toys', 'beauty', 'fashion', 'homeware', 'confectionery', 'jewellery', 'party-supplies', 'hardware', 'textiles', 'haberdashery', 'bag-belt-components', 'electronics', 'automotive', 'african-products'];
 for (const category of guides) {
   const path = '/wholesale-' + category;
   const url = 'https://www.proto.co.za' + path;
