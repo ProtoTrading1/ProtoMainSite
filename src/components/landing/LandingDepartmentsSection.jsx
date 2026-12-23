@@ -2,7 +2,7 @@ import { isPreRegisterHost } from '../../lib/isPreRegisterHost';
 import { motion } from 'motion/react';
 
 const DEPARTMENTS = [
-  { name: 'Art Supplies and Stationery' },
+  { name: 'Art Supplies and Stationery', href: '/wholesale-stationery' },
   { name: 'Beads, Jewellery & Accessories', href: '/wholesale-beads' },
   { name: 'Beauty & Personal Care' },
   { name: 'Events & Parties' },
