@@ -1,3 +1,4 @@
+import { bindSavedVisit } from './seo-visit.js';
 import { createClient } from '@supabase/supabase-js';
 import { escapeHtml } from './_escape-html.js';
 import { checkRateLimit, clientIp } from './_rate-limit.js';
@@ -197,6 +198,7 @@ export function validateEmail(rawEmail) {
 
 export function createRegisterTradeHandler({
   createServiceClient = () => createClient(process.env.VITE_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { autoRefreshToken: false, persistSession: false } }),
+  recordVisit = bindSavedVisit,
   rateLimit = checkRateLimit,
   sendVerification = sendTradeVerificationEmail,
   sendAdmin = sendAdminSignupEmail,
@@ -523,6 +525,9 @@ return async function handler(req, res) {
       throw new Error('Registration profile confirmation did not complete');
     }
 
+    if (savedProfile.id === userId && req.headers?.['x-trade-visit']) {
+      try { await recordVisit(req, supabase, userId); } catch { /* fail open */ }
+    }
     // Verification is sent below after the profile is safely persisted.
 
     await sendAdmin({

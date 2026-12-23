@@ -8,6 +8,12 @@
   <link rel="canonical" href="https://www.proto.co.za/wholesale-beads">
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/wholesale-beads.css">
+  <style>
+    #seo-choice[hidden] { display: none }
+    #seo-choice { margin: 16px 0; grid-column: 1/-1; max-width: 72ch }
+    #seo-choice button { font: inherit; color: white; border: 1px solid #aaa; background: transparent; padding: 10px; margin-top: 8px; border-radius: 6px }
+  </style>
+  <script defer src="/seo-visit.js"></script>
 </head>
 <body>
   <header>
@@ -26,6 +32,11 @@
         <small>Approved trade account required for catalogue access, pricing, live stock and ordering.</small>
       </div>
       <img class="cover" src="/beads-card.webp" alt="Strands of pearl and purple beads alongside metal jewellery components" fetchpriority="high">
+        <small id="seo-choice" hidden>
+          <span>May we measure this visit and link it to your application, approval and first order request for up to 90 days? Optional. No effect on trade access.</span>
+          <button type="button" data-allow>Allow measurement</button>
+          <button type="button" data-decline>No thanks</button>
+        </small>
     </section>
     <section class="guide">
       <p class="label">Trade buying guide</p>

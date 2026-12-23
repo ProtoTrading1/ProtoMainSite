@@ -32,10 +32,15 @@ export async function submitTradeApplication({
   customerCode,
   company_fax,
 }, { signal } = {}) {
+  const headers = { 'Content-Type': 'application/json' };
+  try {
+    const visit = globalThis.window?.takeTradeVisit?.();
+    if (visit) headers['X-Trade-Visit'] = visit;
+  } catch { /* Registration is independent of optional measurement. */ }
   const result = await requestJson('/api/register-trade', {
     method: 'POST',
     signal,
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify({
       email,
       username,
