@@ -33,6 +33,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/wholesale-stationery", "destination": "/wholesale-stationery.html" },
     { "source": "/wholesale-beads", "destination": "/wholesale-beads.html" },
     {
       "source": "/(.*)",
