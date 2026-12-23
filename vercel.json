@@ -33,6 +33,9 @@
     }
   ],
   "rewrites": [
+    { "source": "/wholesale-toys", "destination": "/wholesale-toys.html" },
+    { "source": "/wholesale-arts-and-crafts", "destination": "/wholesale-arts-and-crafts.html" },
+    { "source": "/wholesale-packaging", "destination": "/wholesale-packaging.html" },
     { "source": "/wholesale-stationery", "destination": "/wholesale-stationery.html" },
     { "source": "/wholesale-beads", "destination": "/wholesale-beads.html" },
     {

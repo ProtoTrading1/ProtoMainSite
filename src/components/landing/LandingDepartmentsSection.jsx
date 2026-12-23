@@ -2,18 +2,25 @@ import { isPreRegisterHost } from '../../lib/isPreRegisterHost';
 import { motion } from 'motion/react';
 
 const DEPARTMENTS = [
-  { name: 'Art Supplies and Stationery', href: '/wholesale-stationery' },
-  { name: 'Beads, Jewellery & Accessories', href: '/wholesale-beads' },
+  { name: 'Stationery', href: '/wholesale-stationery' },
+  { name: 'Beads', href: '/wholesale-beads' },
+  { name: 'Packaging & Storage', href: '/wholesale-packaging' },
+  { name: 'Arts & Crafts', href: '/wholesale-arts-and-crafts' },
+  { name: 'Kids Toys & Games', href: '/wholesale-toys' },
   { name: 'Beauty & Personal Care' },
-  { name: 'Events & Parties' },
   { name: 'Fashion & Accessories' },
-  { name: 'Food & Drinks' },
+  { name: 'Homeware' },
+  { name: 'Confectionery' },
+  { name: 'Jewellery' },
+  { name: 'Party & Events' },
   { name: 'Hardware' },
-  { name: 'Homeware & Kitchen' },
-  { name: 'Motarro' },
-  { name: 'Packaging' },
   { name: 'Textiles' },
-  { name: 'Toys, Games & Kids' },
+  { name: 'Haberdashery' },
+  { name: 'Bag & Belt Components' },
+  { name: 'Electronics & Accessories' },
+  { name: 'Automotive & Car Accessories' },
+  { name: 'African Products' },
+  { name: 'Motarro', href: '/wholesale-arts-and-crafts#motarro' },
 ];
 
 const BRANDS = [
@@ -45,7 +52,7 @@ export default function LandingDepartmentsSection({ onApply }) {
         transition={{ duration: 0.42, ease: 'easeOut' }}
       >
         <span className="lp-eyebrow">Catalogue departments</span>
-        <h2>12 buying departments, 8,000+ products.</h2>
+        <h2>{DEPARTMENTS.length} buying departments.</h2>
         <p className="lp-departments-access-note">
           Browse trade prices, live stock and the full catalogue after your online trade account is approved.
         </p>

@@ -1,0 +1,22 @@
+.hero { gap: 30px; padding-bottom: 42px; }
+.hero > div { min-width: 0; }
+h1 { font-size: clamp(32px, 8.6vw, 58px); text-wrap: balance; }
+aside { grid-template-columns: 1.2fr 1fr; gap: 14px; }
+figure:nth-child(2) { margin-top: 18%; }
+figure img { object-fit: contain; background: white; padding: 6%; }
+figcaption { color: #eee7db; line-height: 1.3; }
+.columns .note {
+  align-self: start;
+  border: 1px solid #483834;
+  border-top: 3px solid #e4b963;
+  border-radius: 10px;
+  padding: clamp(24px, 4vw, 42px);
+  background: #181413;
+}
+.note h3 { margin-top: 18px; scroll-margin-top: 32px; }
+.note a { display: inline-block; color: #efca86; margin-top: 12px; }
+@media (min-width: 800px) {
+  .hero { gap: 0; }
+  .hero > div { padding-right: 8%; }
+  h1 { font-size: min(4.6vw, 58px); }
+}
