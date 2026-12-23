@@ -9,6 +9,12 @@
   <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/wholesale-beads.css">
   <link rel="stylesheet" href="/wholesale-guides.css">
+  <style>
+    #seo-choice[hidden] { display: none }
+    #seo-choice { margin: 16px 0; grid-column: 1/-1; max-width: 72ch }
+    #seo-choice button { font: inherit; color: white; border: 1px solid #aaa; background: transparent; padding: 10px; margin-top: 8px; border-radius: 6px }
+  </style>
+  <script defer src="/seo-visit.js"></script>
 </head>
 <body>
   <header>
@@ -37,6 +43,11 @@
         </figure>
         <small>Examples for range planning. Confirm current options in your trade account.</small>
       </aside>
+        <small id="seo-choice" hidden>
+          <span>May we measure this visit and link it to your application, approval and first order request for up to 90 days? Optional. No effect on trade access.</span>
+          <button type="button" data-allow>Allow measurement</button>
+          <button type="button" data-decline>No thanks</button>
+        </small>
     </section>
     <section class="guide">
       <p class="label">Trade buying guide</p>

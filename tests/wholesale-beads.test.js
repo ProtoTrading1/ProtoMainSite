@@ -24,7 +24,10 @@ for (const category of guides) {
     }
     assert.match(html, /Approved trade account required/);
     assert.equal(html.match(/href="\/#lp-apply"/g)?.length, 2);
-    assert.doesNotMatch(html, /<script|<form|\/api\/|supabase|noindex|schema.org\/Offer|R\d|&amp;nbsp;/i);
+    const tracker = '<script defer src="/seo-visit.js"></script>';
+    assert.ok(html.includes(tracker));
+    assert.equal(html.match(/id="seo-choice" hidden/g)?.length, 1);
+    assert.doesNotMatch(html.replace(tracker, ''), /<script|<form|\/api\/|supabase|noindex|schema.org\/Offer|R\d|&amp;nbsp;/i);
     for (const [, src] of html.matchAll(/src="([^"]+)"/g)) assert.ok(read('public' + src));
     assert.deepEqual([...read('public/sitemap.xml').matchAll(/<loc>(.*?)<\/loc>/g)].map(m => m[1]), guides.map(slug => 'https://www.proto.co.za/wholesale-' + slug));
     assert.match(read('public/robots.txt'), /Sitemap: https:\/\/www\.proto\.co\.za\/sitemap\.xml/);
