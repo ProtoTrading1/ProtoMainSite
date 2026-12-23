@@ -33,6 +33,12 @@
     }
   ],
   "rewrites": [
+    { "source": "/wholesale-party-supplies", "destination": "/wholesale-party-supplies.html" },
+    { "source": "/wholesale-jewellery", "destination": "/wholesale-jewellery.html" },
+    { "source": "/wholesale-confectionery", "destination": "/wholesale-confectionery.html" },
+    { "source": "/wholesale-homeware", "destination": "/wholesale-homeware.html" },
+    { "source": "/wholesale-fashion", "destination": "/wholesale-fashion.html" },
+    { "source": "/wholesale-beauty", "destination": "/wholesale-beauty.html" },
     { "source": "/wholesale-toys", "destination": "/wholesale-toys.html" },
     { "source": "/wholesale-arts-and-crafts", "destination": "/wholesale-arts-and-crafts.html" },
     { "source": "/wholesale-packaging", "destination": "/wholesale-packaging.html" },
