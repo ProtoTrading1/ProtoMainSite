@@ -33,6 +33,7 @@
     }
   ],
   "rewrites": [
+    { "source": "/wholesale-beads", "destination": "/wholesale-beads.html" },
     {
       "source": "/(.*)",
       "destination": "/index.html"
