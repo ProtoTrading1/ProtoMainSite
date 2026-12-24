@@ -25,6 +25,8 @@ test('pictures', async ({ context, page }, info) => {
   await context.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.continue());
   if (!phone) await page.setViewportSize({ width: 1440, height: 900 });
   await signInCatalogue(page);
+  await page.locator('.customer-journey-prompt button[aria-label*="ismiss"], .customer-journey-prompt button[aria-label*="lose"]').first().click({ timeout: 8000 }).catch(() => {});
+  await page.mouse.move(5, 500);
   await page.waitForLoadState('networkidle').catch(() => {});
   await page.waitForTimeout(2500);
   await page.screenshot({ path: at('top') });
