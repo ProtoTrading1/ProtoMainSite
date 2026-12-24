@@ -11,8 +11,10 @@ import SearchPairings from './SearchPairings';
 import ProductCard from './ProductCard';
 import { ProductGridSkeleton } from './ProductCardSkeleton';
 import CategoryLanding from './CategoryLanding';
+import FestiveBanner from './FestiveBanner';
 import { InstoreResultCard } from './ExtendedRangePage';
 import { slugToLabel } from '../lib/taxonomy';
+import { isFestiveSeason } from '../lib/festiveSeason';
 import { searchRecoveryTerms } from '../../lib/search-language.mjs';
 
 function cartQtyForProduct(product, cartQtyMap) {
@@ -300,6 +302,8 @@ export default function MainContent({
 
   return (
     <div className={`catalog-page${isSchoolCollection ? ' catalog-page--school' : ''}`}>
+      {isAllProductsPage && !searchQuery && page === 1 && isFestiveSeason() && <FestiveBanner />}
+
       {/* Category browse pills */}
       {showCategoryGrid && (
         <section className="cat-browse">
