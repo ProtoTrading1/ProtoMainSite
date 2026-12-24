@@ -134,6 +134,11 @@
   padding-top: 26px;
 }
 
+/* Instore search tightens this padding on phones; keep the title clear of the bow. */
+.festive .instore--search-active .instore-item .product-card .product-body {
+  padding-top: 26px;
+}
+
 .festive .product-card .product-body::before {
   content: '';
   position: absolute;
