@@ -1,0 +1,165 @@
+/* Festive season look. Every rule needs .festive on .app-root, which App.jsx
+   adds while isFestiveSeason() is true, so the store returns to normal without
+   it. Decoration only: prices, stock labels and ordering controls keep their
+   own styles, and no decoration can take a tap. */
+
+.festive {
+  --festive-red: #8b1a1a;
+  --festive-gold: #c89a3c;
+}
+
+/* ── Banner ── */
+.festive-banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 236px;
+  padding: 52px 28px 0 40px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 76% 70%, #9b2029 0%, #6d1119 48%, #45090f 100%);
+  color: #fbf6ea;
+}
+
+.festive-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 62px;
+  background: url('./assets/festive/garland.svg') repeat-x top center / 280px 62px;
+  pointer-events: none;
+}
+
+.festive-banner__copy {
+  max-width: 460px;
+  padding-bottom: 28px;
+}
+
+.festive-banner h2 {
+  font-size: clamp(28px, 3vw, 42px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.festive-banner p {
+  margin-top: 12px;
+  max-width: 38ch;
+  color: #f3dfc0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.festive-banner__gifts {
+  align-self: flex-end;
+  flex: 0 1 auto;
+  width: min(44%, 344px);
+  min-width: 0;
+  height: auto;
+}
+
+@media (max-width: 600px) {
+  .festive-banner {
+    gap: 8px;
+    min-height: 176px;
+    padding: 50px 10px 0 16px;
+    border-radius: 14px;
+  }
+
+  .festive-banner::before {
+    height: 46px;
+    background-size: 208px 46px;
+  }
+
+  .festive-banner__copy {
+    flex: 1 1 58%;
+    padding-bottom: 16px;
+  }
+
+  .festive-banner h2 {
+    font-size: 23px;
+  }
+
+  .festive-banner p {
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .festive-banner__gifts {
+    width: 42%;
+  }
+}
+
+/* ── Product cards: a string of lights over the photo, then ribbon and bow ── */
+.festive .product-card {
+  --festive-ribbon: #a51d24;
+  --festive-bow: url('./assets/festive/card-bow-red.svg');
+  border-color: #e6d3a6;
+}
+
+.festive .product-grid > .product-card:nth-child(even) {
+  --festive-ribbon: #1c6b43;
+  --festive-bow: url('./assets/festive/card-bow-green.svg');
+}
+
+.festive .product-card:hover {
+  border-color: var(--festive-gold);
+}
+
+.festive .product-card .product-image::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  height: 30px;
+  background: url('./assets/festive/card-lights.svg') repeat-x top center / 132px 30px;
+  pointer-events: none;
+}
+
+.festive .product-card .pc-image-frame {
+  padding-top: 32px;
+  padding-bottom: 18px;
+}
+
+.festive .product-card .tag-row {
+  top: 32px;
+}
+
+.festive .product-card .product-body {
+  position: relative;
+  padding-top: 26px;
+}
+
+.festive .product-card .product-body::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  left: 0;
+  right: 0;
+  height: 10px;
+  background: linear-gradient(var(--festive-gold) 0 1px, var(--festive-ribbon) 1px 9px, var(--festive-gold) 9px);
+  pointer-events: none;
+}
+
+.festive .product-card .product-body::after {
+  content: '';
+  position: absolute;
+  top: -17px;
+  left: calc(50% - 32px);
+  width: 64px;
+  height: 36px;
+  background: var(--festive-bow) no-repeat center / contain;
+  pointer-events: none;
+}
+
+.festive .product-card .add-button:not(:disabled) {
+  background: var(--festive-red);
+}
+
+.festive .product-card .add-button:hover:not(:disabled) {
+  background: #d4ad56;
+}

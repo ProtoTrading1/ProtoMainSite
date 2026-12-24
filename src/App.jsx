@@ -56,12 +56,14 @@ import { reviewedColourOptions, withReviewedColourPhoto } from '../lib/reviewed-
 import { addBasketLine, basketLineKey, basketProductKey, newBasketProductKey, hasNewInvalidBasketIdentity, mergeBasketLines, removeBasketLine, updateBasketLineQuantity } from '../lib/basket-lines.mjs';
 import { detectCartPriceChanges } from './lib/cartPriceChanges';
 import { trackJourneyEvent } from './lib/journeyAnalytics';
+import { isFestiveSeason } from './lib/festiveSeason';
 import { startPresenceHeartbeat } from './lib/presence';
 import { productDetailId } from './lib/productDetailUrl';
 import { selectCustomerDashboardState } from './lib/customerDashboardState';
 import { markPortalWelcomeSeen } from './lib/auth';
 import { checkoutSnapshotForProduct, isLandedStockAvailable, isToOrderProduct, normaliseStockQty } from '../lib/order-stock-guard.mjs';
 import './index.css';
+import './festive.css';
 
 const CATALOG_PAGE_SIZE = 60;
 // Mirrors MAX_ORDER_LINES in api/send-order.js — the server rejects an order
@@ -2446,7 +2448,7 @@ export default function App({
   });
 
   return (
-    <div className="app-root" style={{ display: 'flex', flexDirection: 'column', height: '100dvh' }}>
+    <div className={`app-root${isFestiveSeason() ? ' festive' : ''}`} style={{ display: 'flex', flexDirection: 'column', height: '100dvh' }}>
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">{cartAnnouncement}</p>
       <Header
         categories={categories}
