@@ -25,5 +25,5 @@ test('pending stock message keeps ordering guard and distinct failure state',()=
  const pending=applyShowroomStock(bead,{[pool]:{status:'checking'}});
  assert.equal(pending.availability.label,'Checking availability…');
  assert.equal(pending.availability.canOrder,false);
- assert.equal(applyShowroomStock(bead,{[pool]:{status:'unavailable'}}).availability.label,'Stock unavailable');
+ assert.equal(applyShowroomStock(bead,{[pool]:{status:'unavailable'}}).availability.label,'Unable to verify stock');
 });

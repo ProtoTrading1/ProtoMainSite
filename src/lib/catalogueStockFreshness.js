@@ -17,9 +17,9 @@ export function scrubCachedShowroomProduct(product,now=Date.now()){
   const stamp=Date.parse(product.stockCheckedAt),qty=product.stockOnHand??product.stockQty;
   if(product.stockSource==='positill_live'&&typeof product.stockCheckedAt==='string'&&Number.isFinite(stamp)&&now-stamp>=0&&now-stamp<=CATALOGUE_STOCK_MAX_AGE&&Number.isSafeInteger(qty)&&qty>=0)return product;
   const availability=resolveProductAvailability({stockQty:null,toOrder:Boolean(product.toOrder||product.to_order||product.orderableWhenOutOfStock||product.orderable_when_out_of_stock),incoming:{...product,...product.availability}});
-  if(!availability.canOrder){availability.label='Stock unavailable';availability.guidance='Please check again. Availability is confirmed when packing.';}
+  if(!availability.canOrder){availability.label='Stock not checked yet';availability.guidance='Check live stock before ordering.';}
   // Keep the long-lived catalogue metadata/photos, never its old balance.
-  if(product.stockSource==='unavailable'&&product.stockQty===null&&product.stockOnHand===null&&product.stock_qty===null&&product.available_stock===null&&product.stockCheckedAt===null&&product.inStock===false)return product;
+  if(product.stockSource==='unavailable'&&product.stockQty===null&&product.stockOnHand===null&&product.stock_qty===null&&product.available_stock===null&&product.stockCheckedAt===null&&product.inStock===false&&(availability.canOrder||product.availability?.label===availability.label&&product.availability?.guidance===availability.guidance))return product;
   return {...product,stockQty:null,stockOnHand:null,stock_qty:null,available_stock:null,inStock:false,availability,stockSource:'unavailable',stockCheckedAt:null};
 }
 export function scrubCachedShowroomStock(products,now=Date.now()){

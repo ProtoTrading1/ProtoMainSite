@@ -28,7 +28,7 @@ import { reviewedColourOptions, withReviewedColourPhoto, sarongiStockAvailable, 
 import { withReviewedPlateGallery } from '../../lib/reviewed-plate-gallery.mjs';
 import {ballsCustomerOptions} from '../../lib/834-customer-gallery.mjs';
 import {cat07CustomerOptions} from '../../lib/cat07-customer-gallery.mjs';
-import {showroomStockTarget,showroomStockTargets,applyShowroomStock,SHOWROOM_STOCK_MAX_AGE} from '../lib/showroomStockObservation.js';
+import {showroomStockTarget,showroomStockTargets,applyShowroomStock,showroomStockPending,clearCancelledShowroomChecks,SHOWROOM_STOCK_MAX_AGE} from '../lib/showroomStockObservation.js';
 import {createStockRefreshGate} from '../lib/stockRefreshPolicy.js';
 import './ProductCard.css';
 
@@ -160,7 +160,7 @@ function groupedAvailability(product) {
       }
       : {
         state: 'out_of_stock',
-        label: 'Currently unavailable',
+        label: showroomStockPending(product) ? 'Stock not checked yet' : 'Currently unavailable',
         guidance: 'Choose an option for details',
         canOrder: false,
       };
@@ -435,7 +435,13 @@ function useShowroomStock(sourceProduct,modalOpen){
     const observer=new IntersectionObserver(entries=>setVisible(entries.some(entry=>entry.isIntersecting)),{rootMargin:'160px'});observer.observe(element);return()=>observer.disconnect();
   },[targets]);
   useEffect(()=>{
-    if((!visible&&!modalOpen)||!targets.length)return undefined;let disposed=false,controller,pendingReads=0;
+    if((!visible&&!modalOpen)||!targets.length){
+      // A scroll-away abort is not a failed lookup, and must not leave a
+      // perpetual checking spinner on an offscreen card.
+      setRecords(previous=>clearCancelledShowroomChecks(previous,targets));
+      return undefined;
+    }
+    let disposed=false,controller,pendingReads=0;
     if(automaticRead.current?.key!==targetKey)automaticRead.current={key:targetKey,admit:createStockRefreshGate()};
     const run=(force=false)=>{if(disposed||document.visibilityState==='hidden'||!automaticRead.current.admit({force}))return;setExpiryClock(Date.now());controller?.abort();controller=new AbortController();const current=controller;
       setRecords(previous=>({...previous,...Object.fromEntries(targets.map(target=>[target.pool,{status:'checking',sourceCode:target.sourceCode,qty:null}]))}));
@@ -792,7 +798,7 @@ function ProductCard({ product: sourceProduct, addToCart, cartQty = 0, special, 
 
   return (
     <>
-      <article ref={showroomArticleRef} className={`product-card${schoolCollectionCard ? ' product-card--school' : ''}${cardCanOrder ? '' : ' product-card--unavailable'}`}>
+      <article ref={showroomArticleRef} className={`product-card${schoolCollectionCard ? ' product-card--school' : ''}${cardCanOrder || showroomStockPending(product) ? '' : ' product-card--unavailable'}`}>
         {/* Image */}
         <button
           className="product-image product-image-button"
