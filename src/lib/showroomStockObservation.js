@@ -25,14 +25,32 @@ export function applyShowroomStock(product,records,now=Date.now()){
   if(product?.isVariantGroup)return {...product,variants:(product.variants||[]).map(row=>applyShowroomStock(row,records,now))};
   const target=showroomStockTarget(product);if(!target)return product;
   const saved=records?.[target.pool],fresh=saved?.sourceCode===target.sourceCode&&saved?.status==='verified'&&now-Date.parse(saved.checkedAt)>=-1000&&now-Date.parse(saved.checkedAt)<SHOWROOM_STOCK_MAX_AGE;
-  const observation=fresh?saved:{status:saved?.status==='checking'?'checking':'unavailable',sourceCode:target.sourceCode,qty:null,checkedAt:null};
+  // An absent or expired observation is not a failed check, and neither is
+  // evidence of zero stock. Unchecked cards stay neutral until they enter view.
+  const observation=fresh?saved:{status:['checking','unavailable'].includes(saved?.status)?saved.status:'unchecked',sourceCode:target.sourceCode,qty:null,checkedAt:null};
   const qty=fresh?saved.qty:null;
   const incoming=fresh&&saved.incomingSku===target.sku&&saved.incoming?saved.incoming:{...product,...product.availability};
   const availability=resolveProductAvailability({stockQty:qty,toOrder:Boolean(product.toOrder||product.to_order||product.orderableWhenOutOfStock||product.orderable_when_out_of_stock),incoming});
-  if(qty===null&&!availability.canOrder){const pending=observation.status==='checking';
-    availability.label=pending?'Checking availability…':'Stock unavailable';
-    availability.guidance=pending?'':'Please check again. Availability is confirmed when packing.';}
+  if(qty===null&&!availability.canOrder){
+    const pending=observation.status==='checking',failed=observation.status==='unavailable';
+    availability.label=pending?'Checking availability…':failed?'Unable to verify stock':'Stock not checked yet';
+    availability.guidance=pending?'':failed?'Please retry the live stock check.':'Check live stock before ordering.';}
   return {...product,stockQty:qty,stockOnHand:qty,stock_qty:qty,available_stock:qty,availability,showroomStockObservation:observation};
+}
+
+// Never style an unchecked card as out of stock. The order guard still
+// consumes availability.canOrder, so a neutral card cannot be ordered early.
+export function showroomStockPending(product){
+  if(product?.isVariantGroup)return (product.variants||[]).some(showroomStockPending);
+  return ['unchecked','checking'].includes(product?.showroomStockObservation?.status);
+}
+
+export function clearCancelledShowroomChecks(records,targets){
+  const cancelled=targets.filter(target=>records[target.pool]?.status==='checking');
+  if(!cancelled.length)return records;
+  const next={...records};
+  for(const target of cancelled)delete next[target.pool];
+  return next;
 }
 
 // Shared only within one authenticated account epoch. Alias rows use one

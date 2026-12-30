@@ -16,7 +16,7 @@ async function actualClient(t,{now,stored=null,load}){
  return new Function('deps',`const {${Object.keys(deps).join(',')}}=deps;\n${source}\nreturn {invalidateProductCache,fetchProducts,refreshProductCache,fetchProductPage,fetchCategoryCounts,fetchProductsBySkus,fetchIdentifierProducts};`)(deps);
 }
 test('unproved or24hour cached stock is unknown without changing photos/price/unit; current proof expires at30seconds',()=>{
- const now=Date.now();for(const p of [{...product(now),stockSource:undefined},product(now-23*3600000),product(now+1000)]){const [safe]=scrubCachedShowroomStock([p],now);assert.equal(safe.stockQty,null);assert.equal(safe.inStock,false);assert.equal(safe.availability.canOrder,false);assert.equal(safe.price,p.price);assert.equal(safe.unitsOfIssue,p.unitsOfIssue);assert.equal(safe.image,p.image);assert.deepEqual(safe.images,p.images);}
+ const now=Date.now();for(const p of [{...product(now),stockSource:undefined},product(now-23*3600000),product(now+1000)]){const [safe]=scrubCachedShowroomStock([p],now);assert.equal(safe.stockQty,null);assert.equal(safe.inStock,false);assert.equal(safe.availability.canOrder,false);assert.equal(safe.availability.label,'Stock not checked yet');assert.equal(safe.price,p.price);assert.equal(safe.unitsOfIssue,p.unitsOfIssue);assert.equal(safe.image,p.image);assert.deepEqual(safe.images,p.images);}
  const fresh=[product(now,68)];assert.equal(scrubCachedShowroomStock(fresh,now+30000),fresh);assert.equal(scrubCachedShowroomStock(fresh,now+30001)[0].stockQty,null);
 });
 test('separate family/Instore/floral contracts and incoming/to-order permissions remain',()=>{
