@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { randomUUID } from 'node:crypto';
-import { createSendOrderHandler, resolveAuthoritativePrices } from '../api/send-order.js';
+import { buildPdfBuffer, createSendOrderHandler, resolveAuthoritativePrices } from '../api/send-order.js';
+import { buildOrderPdfBuffer } from '../api/_order-pdf.js';
+import { pdfStandardFontText } from './fixtures/pdf-standard-font-text.mjs';
 import { checkoutRequestHash } from '../api/_order-replay.js';
 
 test('checkout replay binds the stable shared variant and retains the customer note', () => {
@@ -85,8 +87,8 @@ function fixture(options = {}) {
     resolveAuthoritativePrices: async items => { calls.prices++; return options.resolve ? options.resolve(items, calls.prices) : authoritative(items); },
     resolveOrderNotifyRecipients: () => ['team@example.invalid'],
     prepareItems: async items => items,
-    buildPdfBuffer: async () => { if (options.polishedPdfFail) throw new Error('Synthetic renderer failure'); return Buffer.from('synthetic PDF'); },
-    buildOrderPdfBuffer: async payload => { calls.fallback.push(structuredClone(payload)); return Buffer.from('fallback PDF'); },
+    buildPdfBuffer: async payload => { if (options.polishedPdfFail) throw new Error('Synthetic renderer failure'); return options.renderActualPdf ? buildPdfBuffer(payload) : Buffer.from('synthetic PDF'); },
+    buildOrderPdfBuffer: async payload => { calls.fallback.push(structuredClone(payload)); return options.renderActualPdf ? buildOrderPdfBuffer(payload) : Buffer.from('fallback PDF'); },
     sendTeamEmailWithRetry: async payload => { calls.team.push(structuredClone(payload)); await options.beforeTeam?.(); return options.teamFail ? { ok: false, error: 'Provider failed', attemptCount: 1 } : { ok: true, messageId: 'team-message', attemptCount: 1 }; },
     sendCustomerOrderAck: async payload => { calls.ack.push(structuredClone(payload)); return options.ackFail ? { sent: false, error: 'Customer email failed' } : { sent: true, messageId: 'customer-message', recipient: payload.toEmail }; },
     runOrderTeamNotify: async (id, info) => { calls.pdf++; return { ok: info.emailSent, pdfStored: true, orderId: id, statusAdvanced: info.emailSent }; },
@@ -109,6 +111,28 @@ function fixture(options = {}) {
   };
   return { invoke, calls, orders, jobs, options };
 }
+
+test('local-only checkout saves item notes and includes them in the actual team email PDF and emergency fallback', async () => {
+  for (const polishedPdfFail of [false, true]) {
+    const f = fixture({ renderActualPdf: true, polishedPdfFail });
+    const input = body();
+    input.items[0].product.isExtendedRange = true;
+    input.items[0].preference = 'Dark blue if available; pack separately';
+    input.customerNotes = 'Courier collects Friday; label the packages';
+    const response = await f.invoke(input);
+    assert.equal(response.statusCode, 200);
+    assert.equal(f.orders[0].items[0].preference, input.items[0].preference);
+    assert.equal(f.orders[0].checkout_notification_snapshot.items[0].preference, input.items[0].preference);
+    assert.equal(f.calls.team.length, 1);
+    const attachment = f.calls.team[0].attachment[0];
+    assert.match(attachment.name, /^proto-order-.*\.pdf$/);
+    const pdfText = pdfStandardFontText(Buffer.from(attachment.content, 'base64'));
+    assert.ok(pdfText.includes('Customer item note: ' + input.items[0].preference));
+    assert.ok(pdfText.includes(input.customerNotes));
+    assert.match(pdfText, /Verified notebook/);
+    assert.equal(f.calls.ack.length, 1);
+  }
+});
 
 test('handler replays the original saved result before fresh price, stock or promo checks', async () => {
   const f = fixture(); const input = body(); input.promoCode = 'PROTO75';
@@ -176,7 +200,7 @@ test('fallback attachment binds original protected snapshot and performs no uncl
   f.orders[0].delivery_method = "Customer's own courier";
   const replay = await f.invoke(input); assert.deepEqual(replay.body, first.body);
   assert.equal(f.calls.fallback.length, 2); assert.deepEqual(f.calls.fallback[1], f.calls.fallback[0]);
-  assert.equal(f.calls.fallback[1].items[0].qty, 2); assert.equal(f.calls.fallback[1].items[0].name, 'Verified notebook — Blue');
+  assert.equal(f.calls.fallback[1].items[0].qty, 2); assert.equal(f.calls.fallback[1].items[0].name, 'Verified notebook'); assert.equal(f.calls.fallback[1].items[0].preference, 'Blue');
   assert.equal(f.calls.fallback[1].order.delivery_method, 'In store pick up');
   assert.equal(f.calls.pdf, 1); assert.equal(f.calls.team.length, 1); assert.equal(f.calls.ack.length, 1);
 });
