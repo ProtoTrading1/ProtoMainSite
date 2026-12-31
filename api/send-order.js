@@ -835,7 +835,50 @@ function drawInternalPdfColumnHeader(doc, y) {
   return y + 21;
 }
 
-function drawInternalPdfProductRow(doc, item, rowNumber, y, rowHeight = ORDER_PDF_ROW_HEIGHT) {
+// Customer preferences belong to a specific basket/order line, not to the
+// product description or the staff's handwritten notes.
+const ITEM_NOTE_X = ORDER_PDF_COL.code;
+const ITEM_NOTE_WIDTH = ORDER_PDF_PAGE.width - ORDER_PDF_PAGE.margin - ITEM_NOTE_X - 8;
+function internalPdfItemNote(doc, item) {
+  const preference = normalizeItemPreference(item.preference);
+  if (!preference) return { text: '', height: 0 };
+  const text = 'Customer item note: ' + preference;
+  const height = doc.font('Helvetica-Bold').fontSize(9)
+    .heightOfString(text, { width: ITEM_NOTE_WIDTH, lineGap: 1 });
+  return { text, height: Math.ceil(height) + 10 };
+}
+
+// Notes are measured before pagination so the complete note stays with its
+// line (including on continuation pages), above totals and staff notes.
+function paginateMeasuredOrderRows(rowHeights, firstRowsStart, promo) {
+  const sizes = [];
+  const finalBottom = promo?.code ? 700 : 718;
+  let offset = 0;
+  do {
+    const start = sizes.length === 0 ? firstRowsStart : 72;
+    const remaining = rowHeights.slice(offset);
+    const remainingHeight = remaining.reduce((sum, height) => sum + height, 0);
+    if (start + remainingHeight <= finalBottom) {
+      sizes.push(remaining.length);
+      break;
+    }
+    let y = start;
+    let count = 0;
+    while (count < remaining.length && y + remaining[count] <= 804) {
+      y += remaining[count++];
+    }
+    // Leave a row for the final page if totals will not fit here.
+    if (count === remaining.length && count > 1) count -= 1;
+    // A long customer order note may occupy the first page. Subsequent
+    // pages always have room for a validated item note (max 240 chars).
+    if (count === 0 && sizes.length > 0) throw new Error('Order PDF item note exceeds page height');
+    sizes.push(count);
+    offset += count;
+  } while (offset <= rowHeights.length);
+  return sizes;
+}
+
+function drawInternalPdfProductRow(doc, item, rowNumber, y, rowHeight = ORDER_PDF_ROW_HEIGHT, note = { text: '', height: 0 }) {
   const right = ORDER_PDF_PAGE.width - ORDER_PDF_PAGE.margin;
   const product = item.product || {};
   const qty = Number(item.qty || 0);
@@ -844,7 +887,7 @@ function drawInternalPdfProductRow(doc, item, rowNumber, y, rowHeight = ORDER_PD
   const sku = cleanText(product.sku || product.id);
   const unitLabel = sellingUnitDetails(product.unitsOfIssue).label;
   const productDescription = `${stockRequestNote(product) ? `${stockRequestNote(product)} ` : ''}${cleanText(product.name, 'Unnamed product')} · ${unitLabel}${sku ? ` [SKU: ${sku}]` : ''}`;
-  const verticalOffset = Math.max(0, (rowHeight - ORDER_PDF_ROW_HEIGHT) / 2);
+  const verticalOffset = Math.max(0, (rowHeight - note.height - ORDER_PDF_ROW_HEIGHT) / 2);
 
   doc.font('Helvetica').fontSize(9).fillColor('#64748b')
     .text(String(rowNumber), ORDER_PDF_COL.number + 5, y + 30 + verticalOffset, { width: 12 });
@@ -889,6 +932,12 @@ function drawInternalPdfProductRow(doc, item, rowNumber, y, rowHeight = ORDER_PD
 
   doc.rect(ORDER_PDF_COL.added + 12, y + 23 + verticalOffset, 22, 22)
     .strokeColor('#334155').lineWidth(1).stroke();
+  if (note.text) {
+    const noteY = y + rowHeight - note.height;
+    doc.roundedRect(ITEM_NOTE_X - 4, noteY, right - ITEM_NOTE_X + 4, note.height - 3, 3).fill('#fff7ed');
+    doc.font('Helvetica-Bold').fontSize(9).fillColor('#7c2d12')
+      .text(note.text, ITEM_NOTE_X, noteY + 3, { width: ITEM_NOTE_WIDTH, lineGap: 1 });
+  }
   doc.moveTo(ORDER_PDF_PAGE.margin, y + rowHeight)
     .lineTo(right, y + rowHeight)
     .strokeColor('#e2e8f0').lineWidth(0.6).stroke();
@@ -1065,27 +1114,37 @@ export function buildPdfBuffer({
         ellipsis: true,
         lineGap: 0.4,
       });
+    // Order-wide instructions were previously clipped to a single line in
+    // the address panel. Give them a separate, fully wrapped area.
+    let firstTableHeaderY = panelY + panelHeight + 11;
     if (note) {
-      doc.font('Helvetica-Bold').fontSize(8).fillColor('#475569')
-        .text('Notes:', dividerX + 14, panelY + 119, { width: 38 });
-      doc.font('Helvetica').text(note, dividerX + 53, panelY + 119, {
-        width: 189,
-        height: 12,
-        ellipsis: true,
+      const orderNoteWidth = contentWidth - 20;
+      doc.font('Helvetica').fontSize(9);
+      const noteHeight = Math.ceil(doc.heightOfString(note, { width: orderNoteWidth, lineGap: 1 }));
+      const boxHeight = 26 + noteHeight;
+      doc.roundedRect(ORDER_PDF_PAGE.margin, firstTableHeaderY, contentWidth, boxHeight, 5).fill('#fff7ed');
+      doc.font('Helvetica-Bold').fontSize(9).fillColor('#7c2d12')
+        .text('CUSTOMER ORDER NOTES', ORDER_PDF_PAGE.margin + 10, firstTableHeaderY + 6);
+      doc.font('Helvetica').text(note, ORDER_PDF_PAGE.margin + 10, firstTableHeaderY + 19, {
+        width: orderNoteWidth, lineGap: 1,
       });
+      firstTableHeaderY += boxHeight + 8;
     }
 
-    const firstTableHeaderY = panelY + panelHeight + 11;
     const firstRowsStart = firstTableHeaderY + 21;
+    const itemNotes = safeItems.map(item => internalPdfItemNote(doc, item));
+    const hasMeasuredRows = Boolean(note) || itemNotes.some(item => item.height > 0);
+    const rowHeights = itemNotes.map(item => ORDER_PDF_ROW_HEIGHT + item.height);
     const totalsReserve = promo?.code ? 102 : 84;
     const singlePageLimit = Math.max(1, Math.min(
       7,
       Math.floor((ORDER_PDF_PAGE.height - 24 - totalsReserve - firstRowsStart) / ORDER_PDF_ROW_HEIGHT),
     ));
-    // When an order continues onto another page, page one does not need to
-    // reserve room for totals and staff notes. Eight larger rows fit cleanly.
+    // Preserve the established layout for orders with no customer notes.
     const firstPageLimit = safeItems.length > singlePageLimit ? 8 : singlePageLimit;
-    const pageSizes = paginateOrderItems(safeItems.length, firstPageLimit);
+    const pageSizes = hasMeasuredRows
+      ? paginateMeasuredOrderRows(rowHeights, firstRowsStart, promo)
+      : paginateOrderItems(safeItems.length, firstPageLimit);
 
     let itemOffset = 0;
     let finalContentY = firstRowsStart;
@@ -1121,7 +1180,8 @@ export function buildPdfBuffer({
           item,
           itemOffset + index + 1,
           finalContentY,
-          pageRowHeight,
+          hasMeasuredRows ? rowHeights[itemOffset + index] : pageRowHeight,
+          itemNotes[itemOffset + index],
         );
       });
       itemOffset += pageSize;
@@ -1539,7 +1599,8 @@ export function createSendOrderHandler(overrides = {}) {
         items: orderItems.map(item => ({
           productId: item.product.id,
           code: item.product.code,
-          name: item.preference ? `${item.product.name} — ${item.preference}` : item.product.name,
+          name: item.product.name,
+          ...itemPreferenceFields(item),
           qty: item.qty,
           stockNote: stockRequestNote(item.product),
         })),
