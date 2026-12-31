@@ -165,7 +165,15 @@ export function buildOrderPdfBuffer({ order, customer, items, categoryMap = {} }
       const nameWidth = COL.category - COL.name - 6;
       doc.font('Helvetica-Bold').fontSize(9);
       const nameHeight = doc.heightOfString(productName, { width: nameWidth });
-      const rowHeight = Math.max(20, nameHeight + 8);
+      const preference = typeof item.preference === 'string' ? cleanText(item.preference) : '';
+      const itemNote = preference ? 'Customer item note: ' + preference : '';
+      const noteWidth = PAGE.width - PAGE.margin - COL.name;
+      doc.font('Helvetica-Bold').fontSize(9);
+      const noteHeight = itemNote
+        ? Math.ceil(doc.heightOfString(itemNote, { width: noteWidth, lineGap: 1 })) + 8
+        : 0;
+      const baseHeight = Math.max(20, nameHeight + 8);
+      const rowHeight = baseHeight + noteHeight;
 
       if (y + rowHeight > ROW_BOTTOM_LIMIT) {
         doc.addPage();
@@ -185,10 +193,18 @@ export function buildOrderPdfBuffer({ order, customer, items, categoryMap = {} }
       doc.font('Helvetica').fillColor('#475569').text(category, COL.category, textY, { width: COL.qty - COL.category - 6 });
       doc.font('Helvetica-Bold').fillColor('#0f172a').text(qty, COL.qty, textY, { width: PAGE.width - PAGE.margin - COL.qty, align: 'right' });
 
+      if (itemNote) {
+        doc.font('Helvetica-Bold').fontSize(9).fillColor('#7c2d12')
+          .text(itemNote, COL.name, y + baseHeight + 2, { width: noteWidth, lineGap: 1 });
+      }
       y += rowHeight;
       doc.moveTo(PAGE.margin, y).lineTo(PAGE.width - PAGE.margin, y).strokeColor('#e5e7eb').lineWidth(0.5).stroke();
     });
 
+    if (y + 35 > ROW_BOTTOM_LIMIT) {
+      doc.addPage();
+      y = PAGE.margin + 10;
+    }
     y += 14;
     const totalUnits = visible.reduce((sum, it) => sum + Number(it.finalQty ?? it.qty ?? 0), 0);
     doc.font('Helvetica-Bold').fontSize(11).fillColor('#0f172a')
