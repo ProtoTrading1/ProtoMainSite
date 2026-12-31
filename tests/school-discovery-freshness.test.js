@@ -6,7 +6,7 @@ import {readFile} from 'node:fs/promises';
 import {schoolCategoryForProduct} from '../src/lib/schoolCollection.js';
 import {scrubCachedShowroomStock} from '../src/lib/catalogueStockFreshness.js';
 import {filterSchoolCollection} from '../src/lib/schoolCollection.js';
-import {applyCollection} from '../src/lib/collectionFilter.js';
+import {applyCollection,justAddedStockObserved} from '../src/lib/collectionFilter.js';
 const product=(now,qty=12)=>({sku:'TEST-SCHOOL',id:'TEST-SCHOOL',code:'TEST-SCHOOL',barcode:'TEST-SCHOOL',name:'A4 college exercise book',categoryPath:['Stationery'],schoolCollection:{ready:true,booksEligible:true},stockSource:'positill_live',stockCheckedAt:new Date(now).toISOString(),stockQty:qty,stockOnHand:qty,stockUnitConfigured:true,price:10,unitsOfIssue:'PACK 5'});
 async function actualSchoolClient(t,{now,stored=null,load}){
  const storage=new Map(stored?[['proto_catalog_v15',JSON.stringify(stored)]]:[]),previous=globalThis.localStorage;
@@ -14,7 +14,7 @@ async function actualSchoolClient(t,{now,stored=null,load}){
  t.after(()=>{if(previous===undefined)delete globalThis.localStorage;else globalThis.localStorage=previous;});
  t.mock.method(Date,'now',()=>now.value);
  const source=(await readFile(new URL('../src/lib/products.js',import.meta.url),'utf8')).replace(/^import\s+[\s\S]*?from\s+['"][^'"]+['"];?\s*/gm,'').replace(/\bexport /g,'');
- const deps={numericSkuMatchRank,numericSkuPrefix,literalSkuCandidate,createSchoolCatalogueCache,schoolCategoryForProduct,filterSchoolCollection,scrubCachedShowroomStock,authenticatedGetJson:async url=>({response:{ok:true},data:await load(url)}),getFeaturedProducts:async()=>['8640000255'],invalidateFeaturedCache:()=>{},getActiveTaxonomy:()=>[],preloadProductImages:()=>{},fuzzyFilter:p=>p,applyCollection,sortNewArrivals:p=>p,isIdentifierQuery:query=>/^\d{10}$/.test(query),expandBarcodeSiblings:(_pool,p)=>p,groupProductsByBarcode:p=>p,spotlightChristmasPenCode:p=>p,resolveNavPathForProducts:path=>path,productCountKey:path=>path.join('/'),inferMotarroPathFromRow:()=>[],isMotarroBrowsePath:()=>false,isMotarroProduct:()=>false,motarroPathMatchesFilter:()=>false,applySkuOrder:p=>p,lookupSortOrder:()=>[]};
+ const deps={numericSkuMatchRank,numericSkuPrefix,literalSkuCandidate,createSchoolCatalogueCache,schoolCategoryForProduct,filterSchoolCollection,scrubCachedShowroomStock,authenticatedGetJson:async url=>({response:{ok:true},data:await load(url)}),getFeaturedProducts:async()=>['8640000255'],invalidateFeaturedCache:()=>{},getActiveTaxonomy:()=>[],preloadProductImages:()=>{},fuzzyFilter:p=>p,applyCollection,justAddedStockObserved,sortNewArrivals:p=>p,isIdentifierQuery:query=>/^\d{10}$/.test(query),expandBarcodeSiblings:(_pool,p)=>p,groupProductsByBarcode:p=>p,spotlightChristmasPenCode:p=>p,resolveNavPathForProducts:path=>path,productCountKey:path=>path.join('/'),inferMotarroPathFromRow:()=>[],isMotarroBrowsePath:()=>false,isMotarroProduct:()=>false,motarroPathMatchesFilter:()=>false,applySkuOrder:p=>p,lookupSortOrder:()=>[]};
  return new Function('deps',`const {${Object.keys(deps).join(',')}}=deps;\n${source}\nreturn {refreshSchoolCollection,subscribeCatalogRefresh,invalidateProductCache,fetchProducts,refreshProductCache,fetchProductPage,fetchCategoryCounts,fetchProductsBySkus,fetchIdentifierProducts};`)(deps);
 }
 
@@ -60,4 +60,29 @@ test('invalidation isolates pending old scoped reads and cannot clear new page/c
 test('fresh observed zero remains needs-checking without inventing availability',async t=>{
  const now={value:100000};const client=await actualSchoolClient(t,{now,load:async()=>[product(now.value,0)]});
  assert.equal((await client.fetchProductPage({collection:'back-to-school'})).total,0);assert.equal((await client.fetchProductPage({collection:'back-to-school',schoolAvailability:'needs-checking'})).total,1);
+});
+
+test('Just Added page and counts share the bounded full-catalogue refresh after expiry; zero and unknown remain distinct',async t=>{
+ const now={value:100000};let calls=0,mode='fresh';let resume;
+ const row=(sku,qty,props={})=>({...product(now.value,qty),sku,id:sku,barcode:sku,code:sku,isNew:true,...props});
+ const client=await actualSchoolClient(t,{now,load:async url=>{
+   assert.equal(url,'/api/products');calls++;
+   if(mode==='waiting')await new Promise(resolve=>{resume=resolve;});
+   if(mode==='unavailable')return [row('RECENT',null,{stockSource:'unavailable',stockCheckedAt:null})];
+   return [row('RECENT',12),row('ZERO',0),row('UNKNOWN',null,{stockSource:'unavailable',stockCheckedAt:null})];
+ }});
+ assert.equal((await client.fetchProductPage({collection:'just-added',sort:'name-asc'})).total,1);
+ assert.equal((await client.fetchCategoryCounts({collection:'just-added'}))[''],1); assert.equal(calls,1);
+ now.value+=31000;mode='waiting';
+ const page=client.fetchProductPage({collection:'just-added',sort:'name-asc'}),counts=client.fetchCategoryCounts({collection:'just-added'});
+ await new Promise(resolve=>setImmediate(resolve));assert.equal(calls,2);resume();
+ assert.equal((await page).total,1);assert.equal((await counts)[''],1);
+ now.value+=31000;mode='unavailable';
+ await assert.rejects(client.fetchProductPage({collection:'just-added',sort:'name-asc'}),/stock could not be verified/);
+ assert.equal(calls,3);
+ await assert.rejects(client.fetchCategoryCounts({collection:'just-added'}),/stock could not be verified/);
+ assert.equal(calls,3);
+ mode='fresh';await client.refreshProductCache({maxAgeMs:0});
+ assert.equal((await client.fetchProductPage({collection:'just-added',sort:'name-asc'})).total,1);assert.equal(calls,4);
+ assert.equal((await client.fetchProductPage({sort:'name-asc'})).total,3);
 });

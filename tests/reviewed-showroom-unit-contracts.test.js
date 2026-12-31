@@ -188,12 +188,12 @@ const fixtures=[
     "qty": 115,
     "description": "TISSUE PAPER 10PCS BRIGHT/PASTEL"
   }
-].concat([{"sku":"66-0505","barcode":"66-0505","title":"TREELINE FILE FASTENERS | SILVER | 80mm | 50 SETS","units_of_issue":"50 SETS","pack_description":"50 SETS","price":31,"qty":48,"description":"FILE FASTENER 80MM 50SETS TREELINE","sourceRaw":"50SETS"},{"sku":"708-021","barcode":"708-021","title":"WALDO TRIMMING KNIFE BLADES | 5PCS","units_of_issue":"5PCS","pack_description":"5PCS","price":10.5,"qty":10,"description":"WALDO BLADES 5PC","sourceRaw":"CARD,5"},{"sku":"CANDNEO","barcode":"CANDNEO","title":"CANDLES | NEON CANDLES |  10 CANDLES","units_of_issue":"10PCS","pack_description":"10PCS","price":9.5,"qty":28,"description":"CANDLES NEON COLOURS 10PC","sourceRaw":"CARD"},{"sku":"MF01","barcode":"MF01","title":"MICROFIBRE CLEANING CLOTH | 40×48cm | 2PCS","units_of_issue":"2PCS","pack_description":"2PCS","price":37.5,"qty":13,"description":"DISHCLOTH  MICROFIBER 2PC 40X48CM","sourceRaw":"2PCE"},{"sku":"MF08","barcode":"MF08","title":"MICROFIBRE KITCHEN TOWELS | 40 × 60cm | PACK OF 2 | DESIGNS MAY VARY","units_of_issue":"2PCS","pack_description":"2PCS","price":41,"qty":19,"description":"DISHCLOTH MICROFIBER 2PCE","sourceRaw":"2PCE"},{"sku":"XD2","barcode":"XD2","title":"CHRISTMAS CRACKERS | SMALL | 6PCS","units_of_issue":"6PCS","pack_description":"6PCS","price":45,"qty":38,"description":"XMAS CRACKERS 6PC SMALL","sourceRaw":"BOX,6"}]);
+].concat([{"sku":"MU146-3","barcode":"MU146-3","title":"MOTARRO FLASH CARDS | MULTIPLICATION | 27 SHEETS","units_of_issue":"EACH","pack_description":"EACH","price":18.5,"qty":15,"description":"MOTARRO FLASH CARDS MULTIPLICATION 27-SH","sourceRaw":"27PC"},{"sku":"66-0505","barcode":"66-0505","title":"TREELINE FILE FASTENERS | SILVER | 80mm | 50 SETS","units_of_issue":"50 SETS","pack_description":"50 SETS","price":31,"qty":48,"description":"FILE FASTENER 80MM 50SETS TREELINE","sourceRaw":"50SETS"},{"sku":"708-021","barcode":"708-021","title":"WALDO TRIMMING KNIFE BLADES | 5PCS","units_of_issue":"5PCS","pack_description":"5PCS","price":10.5,"qty":10,"description":"WALDO BLADES 5PC","sourceRaw":"CARD,5"},{"sku":"CANDNEO","barcode":"CANDNEO","title":"CANDLES | NEON CANDLES |  10 CANDLES","units_of_issue":"10PCS","pack_description":"10PCS","price":9.5,"qty":28,"description":"CANDLES NEON COLOURS 10PC","sourceRaw":"CARD"},{"sku":"MF01","barcode":"MF01","title":"MICROFIBRE CLEANING CLOTH | 40×48cm | 2PCS","units_of_issue":"2PCS","pack_description":"2PCS","price":37.5,"qty":13,"description":"DISHCLOTH  MICROFIBER 2PC 40X48CM","sourceRaw":"2PCE"},{"sku":"MF08","barcode":"MF08","title":"MICROFIBRE KITCHEN TOWELS | 40 × 60cm | PACK OF 2 | DESIGNS MAY VARY","units_of_issue":"2PCS","pack_description":"2PCS","price":41,"qty":19,"description":"DISHCLOTH MICROFIBER 2PCE","sourceRaw":"2PCE"},{"sku":"XD2","barcode":"XD2","title":"CHRISTMAS CRACKERS | SMALL | 6PCS","units_of_issue":"6PCS","pack_description":"6PCS","price":45,"qty":38,"description":"XMAS CRACKERS 6PC SMALL","sourceRaw":"BOX,6"}]);
 const raw=(f,overrides={})=>({CODE:f.barcode,ONHAND:f.qty,BOOKED:0,UNITS:f.sourceRaw||'PKT',DESCR:f.description,...overrides});
 const published=f=>({sku:f.sku,barcode:f.barcode,title:f.title, price:f.price,units_of_issue:f.units_of_issue,pack_description:f.pack_description,min_order_qty:1,stock_qty:0,available_stock:0,to_order:false,image_url_one:'https://images.example.test/unchanged.jpg'});
 const proof=f=>new Map([[f.barcode,validateShowroomStockObservation(f.barcode,raw(f))]]);
 function db(values){return {from(table){assert.equal(table,'website_stock');const q={select(){return q;},or(){return q;},eq(){return q;},ilike(){return q;},limit(){return Promise.resolve({data:values});},in(key,ids){return Promise.resolve({data:values.filter(row=>ids.includes(row[key]))});}};return q;},async rpc(){return {data:[]};}};}
-test('all 24 reviewed listings return actual selling-unit quantities without changing label, price or image',()=>{
+test('all 25 reviewed listings return actual selling-unit quantities without changing label, price or image',()=>{
  for (const f of fixtures) {
   const original=adapt(published(f),[]),before=structuredClone(original);
   const [actual]=overlayShowroomLiveStock([original],proof(f));
@@ -243,4 +243,22 @@ test('reviewed packet must still have a fresh balance; zero and booked stock sta
  assert.equal(overlayShowroomLiveStock([p],new Map())[0].stockOnHand,null);
  const stale=validateShowroomStockObservation(f.barcode,raw(f),{now:Date.now()-31000});
  assert.equal(overlayShowroomLiveStock([p],new Map([[f.barcode,stale]]))[0].stockOnHand,null);
+});
+
+test('MU146-3 exact retail box contract; the other 27PC codes remain held and adjacent EACH products agree',()=>{
+  const f=fixtures.find(item=>item.sku==='MU146-3');
+  const p=adapt(published(f),[]), observation=proof(f);
+  const [result]=overlayShowroomLiveStock([p],observation);
+  assert.equal(result.stockOnHand,15); assert.equal(result.unitsOfIssue,'EACH'); assert.equal(result.price,18.5);
+  for(const patch of [{sku:'MU146-2'}, {unitsOfIssue:'27PC',stockUnitConfigured:false}, {unitsOfIssue:'BOX 27'}]){
+    assert.equal(overlayShowroomLiveStock([{...p,...patch}],observation)[0].stockOnHand,null);
+  }
+  for(const row of [raw(f,{DESCR:'OTHER FLASH CARDS 27PC'}),raw(f,{UNITS:'27PCS'}),raw(f,{UNITS:'27'}),raw(f,{UNITS:'PKT'})]){
+    if(row.UNITS==='27') { assert.throws(()=>validateShowroomStockObservation(f.barcode,row)); continue; }
+    assert.equal(overlayShowroomLiveStock([p],new Map([[f.barcode,validateShowroomStockObservation(f.barcode,row)]]))[0].stockOnHand,null);
+  }
+  const controls=[{sku:'ME402-45',qty:8,description:'MOTARRO SEA LIFE DIY BEADS +-50G'},{sku:'ME402-41',qty:10,description:'MOTARRO DIAMOND DIY CRYSTAL BEADS +-50G'}];
+  const products=controls.map(c=>adapt(published({...c,barcode:c.sku,title:c.description,price:11,units_of_issue:'EACH',pack_description:'EACH'}),[]));
+  const records=new Map(controls.map(c=>[c.sku,validateShowroomStockObservation(c.sku,{CODE:c.sku,ONHAND:c.qty,BOOKED:0,UNITS:'EACH',DESCR:c.description})]));
+  assert.deepEqual(overlayShowroomLiveStock(products,records).map(x=>x.stockOnHand),[8,10]);
 });

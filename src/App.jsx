@@ -2530,6 +2530,18 @@ export default function App({
             loading={catalogueResultsPending}
             catalogueError={catalogError}
             onRetryCatalogue={() => {
+              if (activeCollection === 'just-added') {
+                setLoading(true);
+                setCatalogError(false);
+                void refreshProductCache({ maxAgeMs: 0 })
+                  .then(() => setCatalogRefreshKey((key) => key + 1))
+                  .catch(() => {
+                    if (parseHash(window.location.hash).refinements.collection !== 'just-added') return;
+                    setCatalogError(true);
+                    setLoading(false);
+                  });
+                return;
+              }
               if (activeCollection !== 'back-to-school') {
                 setCatalogRefreshKey((key) => key + 1);
                 return;
