@@ -2,7 +2,7 @@ import {createSchoolCatalogueCache} from './schoolCatalogueCache.js';
 import {scrubCachedShowroomStock} from './catalogueStockFreshness.js';
 import { fuzzyFilter } from './fuzzySearch';
 import { filterSchoolCollection, schoolCategoryForProduct } from './schoolCollection.js';
-import { applyCollection } from './collectionFilter.js';
+import { applyCollection, justAddedStockObserved } from './collectionFilter.js';
 import { sortNewArrivals } from './newArrivalOrder.js';
 import { isIdentifierQuery, numericSkuMatchRank, numericSkuPrefix, literalSkuCandidate, matchesLiteralSku } from './identifierNormalize';
 import {
@@ -355,6 +355,19 @@ export function refreshProductCache({ maxAgeMs = CATALOG_REFRESH_MIN_MS } = {}) 
   });
   _refreshPromise = request;
   return request;
+}
+
+// Just Added is stock-filtered. Refresh the existing authenticated batch on
+// entry if its observation window has expired; page and count requests share
+// one in-flight refresh and its normal 30-second throttle. Never perform
+// one SQL request per product or use old balances as availability.
+async function getJustAddedProducts() {
+  const rows = await refreshProductCache();
+  const candidates = rows.filter(row => row.isNew === true);
+  if (candidates.length && !candidates.some(row => justAddedStockObserved(row))) {
+    throw new Error('Just Added stock could not be verified');
+  }
+  return rows;
 }
 
 async function getSortOrders() {
@@ -888,7 +901,7 @@ export async function fetchProductPage({
     ? canFilterCategoryLocally
       ? applyPathFilter(scrubCachedShowroomStock(_cache), categoryPath)
       : await fetchBrowseProducts(categoryPath)
-    : collection === 'back-to-school' ? await getSchoolCollectionProducts() : await withFreshSearchMatches(searchQuery, getAllCached);
+    : collection === 'back-to-school' ? await getSchoolCollectionProducts() : await withFreshSearchMatches(searchQuery, collection === 'just-added' ? getJustAddedProducts : getAllCached);
   const pool = products;
   products = applyCollection(products, collection, specialIds);
   // The fast browse endpoint already returns this branch only. The local
@@ -950,7 +963,7 @@ function collectTaxonomyNavPaths(nodes, prefix = [], out = []) {
 }
 
 export async function fetchCategoryCounts({ collection = 'all', inStockOnly = false, schoolCategory = 'all', schoolBookType = 'all', schoolAvailability = 'available' } = {}) {
-  let products = collection === 'back-to-school' ? await getSchoolCollectionProducts() : await getAllCached();
+  let products = collection === 'back-to-school' ? await getSchoolCollectionProducts() : collection === 'just-added' ? await getJustAddedProducts() : await getAllCached();
   const tree = getActiveTaxonomy();
   let byTree = _categoryCountsMemo.get(products);
   if (!byTree) {

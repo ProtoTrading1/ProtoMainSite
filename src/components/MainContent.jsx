@@ -422,8 +422,9 @@ export default function MainContent({
           </div>
         </div> : <div className="empty-state">
           <Search size={32} />
-          <h3>No products match your current filters.</h3>
+          <h3>{activeCollection === 'just-added' && !searchQuery ? 'No confirmed in-stock new arrivals in this selection.' : 'No products match your current filters.'}</h3>
           {searchQuery && <p>Try a shorter product name or an exact stock code.</p>}
+          {activeCollection === 'just-added' && !searchQuery && <p>New arrivals appear when stock is verified. <a href="/#/">Browse all products</a>.</p>}
           {searchRecoveryTerms(searchQuery).length > 0 && <p>
             Suggested searches (availability may vary):{' '}
             {searchRecoveryTerms(searchQuery).map(term => <a key={term} href={`/#/?q=${encodeURIComponent(term)}`} style={{ marginRight: 12 }}>{term}</a>)}

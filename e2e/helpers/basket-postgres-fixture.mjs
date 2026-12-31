@@ -52,7 +52,7 @@ for (const [file, hash] of [
   ['lib/catalogue-colour-controls.mjs', '73b9f866ed9a0fadb122ca16bc2bd29a748da761949035889dad638dabcdeeb7'],
   ['api/_showroom-stock.js', '486d074a463434e4b46b8eecf9e0c3a25a7332d145a267347765beed6509b21b'],
   ['lib/showroom-live-stock.mjs', 'd091a76b92cb33fe3ccadbecdac950b2bb794927180287b6a42907993b3514d5'],
-  ['lib/reviewed-showroom-unit-contracts.mjs', '51fe116949a7fea631cf68c1773dfcd87b4bb7fab945d71802d50cb04279365c'],
+  ['lib/reviewed-showroom-unit-contracts.mjs', 'bb3077df149df1255fb926f5ec2c90c2a6a61d69c83c2f732029280f84d4b65c'],
   ['lib/stock-unit-comparison.mjs', '7c9e2ad244f45728a1e0ab50eec713764775bb51c2d88d232862f38f378f38fe'],
   ['lib/positill-selling-unit.mjs', '7893db950e86d630eee2081e6b244abed0ae26907524a8fe714ee62100d363c1'],
   ['lib/selling-unit.mjs', 'd6d8d6ba8030d7ee7bccf53f79cce18d1c9e44f407d6b47af084b7157ec554ff'],

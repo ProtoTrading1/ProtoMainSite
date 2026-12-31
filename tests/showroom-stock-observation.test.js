@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {showroomStockTarget,showroomStockTargets,applyShowroomStock,validateShowroomStock,createShowroomStockReader} from '../src/lib/showroomStockObservation.js';
+import {showroomStockTarget,showroomStockTargets,applyShowroomStock,validateShowroomStock,createShowroomStockReader,showroomStockPending,clearCancelledShowroomChecks} from '../src/lib/showroomStockObservation.js';
 const product=(sku='BALLOON',barcode='8640000255')=>({id:sku,sku,barcode,code:barcode,name:'Original name',price:16.5,unitsOfIssue:'PACK,12',stockQty:96,stockOnHand:96,image:'original.jpg',images:['original.jpg','second.jpg'],availability:{state:'in_stock',canOrder:true}});
 const payload=(target,qty=68,time=100000)=>({sku:target.sku,source_code:target.sourceCode,stock_source:'positill_live',qty,available_stock:qty,checked_at:new Date(time).toISOString()});
 const actor={userId:'A',epoch:1};
@@ -21,7 +21,7 @@ test('fresh observations replace96 with68 then63 without changing identity/photo
 });
 test('unavailable, stale, mismatched and missing observations never retain cached96 or inventzero',()=>{
  const p={...product(),stock_qty:96},target=showroomStockTarget(p);for(const data of [{...payload(target),stock_source:'unavailable'},{...payload(target),source_code:'WRONG'},{...payload(target),sku:'OTHER'},{...payload(target),qty:null},{...payload(target),qty:1.2},{...payload(target),checked_at:'bad'},{...payload(target),checked_at:new Date(100001).toISOString()}]){if(data.checked_at===new Date(100001).toISOString())continue;assert.throws(()=>validateShowroomStock(data,target,100000));}
- for(const records of [{},{[target.pool]:{status:'unavailable'}},{[target.pool]:validateShowroomStock(payload(target),target,100000)}]){const updated=applyShowroomStock(p,records,1000001);assert.equal(updated.stockQty,null);assert.equal(updated.stockOnHand,null);assert.equal(updated.stock_qty,null);assert.equal(updated.showroomStockObservation.checkedAt,null);assert.equal(updated.availability.canOrder,false);assert.equal(updated.availability.label,'Stock unavailable');}
+ for(const [records,status,label] of [[{},'unchecked','Stock not checked yet'],[{[target.pool]:{status:'unavailable'}},'unavailable','Unable to verify stock'],[{[target.pool]:validateShowroomStock(payload(target),target,100000)},'unchecked','Stock not checked yet']]){const updated=applyShowroomStock(p,records,1000001);assert.equal(updated.stockQty,null);assert.equal(updated.stockOnHand,null);assert.equal(updated.stock_qty,null);assert.equal(updated.showroomStockObservation.checkedAt,null);assert.equal(updated.availability.canOrder,false);assert.equal(updated.availability.label,label);assert.equal(updated.showroomStockObservation.status,status);assert.equal(showroomStockPending(updated),status==='unchecked');}
 });
 test('ordinary null/zero preserves to-order and landed exceptions and skips existing special/Instore contracts',()=>{
  for(const p of [{...product(),toOrder:true},{...product(),availability:{incomingStatus:'landed_awaiting_grv',incomingQty:100}}])assert.equal(applyShowroomStock(p,{}).availability.canOrder,true);
@@ -43,4 +43,15 @@ test('an observation expires at its source deadline, including a memoized observ
  const p=product(),target=showroomStockTarget(p),records={[target.pool]:validateShowroomStock(payload(target,68,100000),target,129000)};
  assert.equal(applyShowroomStock(p,records,999999).stockQty,68);
  const expired=applyShowroomStock(p,records,1000000);assert.equal(expired.stockQty,null);assert.equal(expired.availability.canOrder,false);assert.equal(expired.showroomStockObservation.checkedAt,null);
+});
+
+test('unchecked, active, cancelled, failed and verified zero are distinct and never orderable without proof',()=>{
+ const p=product(),target=showroomStockTarget(p),pool=target.pool;
+ let records={[pool]:{status:'checking',sourceCode:target.sourceCode,qty:null}};
+ const checking=applyShowroomStock(p,records,100000);assert.equal(checking.availability.label,'Checking availability…');assert.equal(checking.availability.canOrder,false);assert.equal(showroomStockPending(checking),true);
+ records=clearCancelledShowroomChecks(records,[target]);assert.deepEqual(records,{});assert.equal(clearCancelledShowroomChecks(records,[target]),records);
+ const unchecked=applyShowroomStock(p,records,100000);assert.equal(unchecked.availability.label,'Stock not checked yet');assert.equal(unchecked.stockQty,null);assert.equal(unchecked.availability.canOrder,false);
+ const failure=applyShowroomStock(p,{[pool]:{status:'unavailable',sourceCode:target.sourceCode}},100000);assert.equal(failure.availability.label,'Unable to verify stock');assert.equal(failure.availability.canOrder,false);assert.equal(showroomStockPending(failure),false);
+ const zero=applyShowroomStock(p,{[pool]:validateShowroomStock(payload(target,0),target,100000)},100000);assert.equal(zero.availability.label,'Out of stock');assert.equal(zero.stockQty,0);assert.equal(zero.availability.canOrder,false);assert.equal(showroomStockPending(zero),false);
+ const group={isVariantGroup:true,variants:[zero,unchecked]};assert.equal(showroomStockPending(group),true);
 });

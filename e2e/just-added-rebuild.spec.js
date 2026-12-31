@@ -4,6 +4,8 @@ import { catalogueProducts, installAccessibilityServices, signInCatalogue } from
 const rows = [
   { ...catalogueProducts[0], name: 'New blue notebook', title: 'New blue notebook', isNew: true },
   { ...catalogueProducts[1], name: 'Ordinary pink notebook', title: 'Ordinary pink notebook', isNew: false },
+  { ...catalogueProducts[0], id:'E2E-ZERO',sku:'E2E-ZERO',code:'E2E-ZERO',barcode:'E2E-ZERO', name:'Sold out new notebook',title:'Sold out new notebook',isNew:true,stockQty:0,stockOnHand:0,toOrder:false,keepLiveWhenOos:true },
+  { ...catalogueProducts[0], id:'E2E-UNKNOWN',sku:'E2E-UNKNOWN',code:'E2E-UNKNOWN',barcode:'E2E-UNKNOWN',name:'Unverified new notebook',title:'Unverified new notebook',isNew:true,stockQty:null,stockOnHand:null,stockSource:'unavailable',stockCheckedAt:null },
 ];
 
 test('Just Added shows flagged arrivals, keeps scope on refresh and does not invent a special', async ({ page, context }) => {
@@ -24,10 +26,14 @@ test('Just Added shows flagged arrivals, keeps scope on refresh and does not inv
   const grid = page.locator('.catalog-page');
   await expect(grid.getByText('New blue notebook', { exact: true })).toBeVisible();
   await expect(grid.getByText('Ordinary pink notebook', { exact: true })).toHaveCount(0);
+  await expect(grid.getByText('Sold out new notebook', { exact: true })).toHaveCount(0);
+  await expect(grid.getByText('Unverified new notebook', { exact: true })).toHaveCount(0);
   await expect(grid.locator('.pc-special-ribbon')).toHaveCount(0);
   await page.reload();
   await expect(grid.getByText('New blue notebook', { exact: true })).toBeVisible();
   await expect(grid.getByText('Ordinary pink notebook', { exact: true })).toHaveCount(0);
+  await expect(grid.getByText('Sold out new notebook', { exact: true })).toHaveCount(0);
+  await expect(grid.getByText('Unverified new notebook', { exact: true })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
@@ -49,6 +55,8 @@ test('header search leaves Just Added for the whole catalogue, including exact i
   await expect(page).toHaveURL(/#\/\?q=notebook$/);
   await expect(page.locator('.catalog-page').getByText('New blue notebook', { exact: true })).toBeVisible();
   await expect(page.locator('.catalog-page').getByText('Ordinary pink notebook', { exact: true })).toBeVisible();
+  await expect(page.locator('.catalog-page').getByText('Sold out new notebook', { exact: true })).toBeVisible();
+  await expect(page.locator('.catalog-page').getByText('Unverified new notebook', { exact: true })).toBeVisible();
   if ((page.viewportSize()?.width || 1440) < 901 && !await search.isVisible()) {
     await page.getByRole('navigation', { name: 'Mobile navigation' }).getByRole('button', { name: 'Search', exact: true }).click();
   }
